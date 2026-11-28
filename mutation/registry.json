@@ -1,4 +1,19 @@
 {
+ "campaign": {
+  "approval_b_result": {
+   "killed": 62,
+   "survived": 1,
+   "survivor": "MC10"
+  },
+  "baseline_commit": "17330dbb857f1b98ab845c7896a60d746d37fa5e",
+  "behavior_level_note": "MN15 and MN17 are duplicate behavioral targets (identical n27 signature at NetworkSnapshotTest.kt:330): 62 distinct behaviors, 62 killed.",
+  "defined": 69,
+  "excluded": 6,
+  "executable": 63,
+  "killed": 63,
+  "qualification": "Mutation evidence against single-line mutants; not proof of correctness or security.",
+  "survived": 0
+ },
  "concurrency_tests": {
   "MC10": "n15c_a_resource_racing_with_a_violation_is_always_closed_exactly_once",
   "MC8": "n18_counters_are_atomic",
@@ -441,6 +456,36 @@
      "text": "[MC10] the racing resource must be closed exactly once"
     }
    ],
+   "designation": {
+    "historical_note": "The fields cls/designated/corroborating above are the Approval B (frozen) designation: n15c only, result SURVIVED 0/30. They are kept unchanged so classify.py reproduces the historical results.",
+    "primary": {
+     "also": "expected:<1> but was:<0>",
+     "class": "deterministic (monitor-controlled)",
+     "cls": "GuardCtxTest",
+     "kind": "A",
+     "line": 183,
+     "test": "n15d",
+     "test_commit": "b4be540e16242f49c8083f504ab574f3e32f682b",
+     "text": "[MC10] the racing resource must be closed exactly once"
+    },
+    "supplemental": [
+     {
+      "class": "stress, TIMING-DEPENDENT",
+      "cls": "GuardCtxTest",
+      "kind": "A",
+      "note": "killed MC10 once (iteration 90) in the single-JVM rerun, 0/30 in the Approval B single-test-JVM protocol; not a reliability claim",
+      "test": "n15c"
+     }
+    ],
+    "validated_by": {
+     "baseline_commit": "b4be540e16242f49c8083f504ab574f3e32f682b",
+     "branch": "scratch/h1a-3a-mc10-rerun",
+     "ci_run": 46180265644,
+     "commit": "60c73cf4e2aca4034935226609abcb36db8b4786",
+     "job": 141088004260,
+     "observed": "n15d: AssertionError \"[MC10] the racing resource must be closed exactly once expected:<1> but was:<0>\" at GuardCtxTest.kt:183; collateral n15c at :137"
+    }
+   },
    "patch": "mutation/patches/MC10.patch",
    "sha256": "b8688e0fb6d19046e15b4378b5c74a544468bc63fc691d7a60a0ca4f9d87003d",
    "status": "executable"

@@ -1,0 +1,177 @@
+{
+ "source": "CI run 46180265644, job 141088004260 (scratch/h1a-3a-mc10-rerun @ 60c73cf4e2aca4034935226609abcb36db8b4786)",
+ "lines": [
+  {
+   "tag": "@@TREE",
+   "text": "head=60c73cf4e2aca4034935226609abcb36db8b4786 parent=b4be540e16242f49c8083f504ab574f3e32f682b"
+  },
+  {
+   "tag": "@@TREE",
+   "text": "changed_vs_parent=.github/workflows/mc10-rerun.yml mutation/apply_patch.sh mutation/collect.py mutation/emit.py mutation/ensure-sdk.sh mutation/n15d_evidence.py mutation/patches/MC10.patch mutation/registry.json mutation/run_det.sh "
+  },
+  {
+   "tag": "@@TREE",
+   "text": "app_diff_vs_parent=0"
+  },
+  {
+   "tag": "@@DET",
+   "data": {
+    "id": "MC10",
+    "head": "60c73cf4e2aca4034935226609abcb36db8b4786",
+    "status": "mutated_exit=1\ncompile_error=0",
+    "patch_sha256": "b8688e0fb6d19046e15b4378b5c74a544468bc63fc691d7a60a0ca4f9d87003d",
+    "control_exit": "0",
+    "control": {
+     "totals": {
+      "tests": 49,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "files": 7
+     },
+     "failing": []
+    },
+    "mutated_exit": "1",
+    "mutated": {
+     "totals": {
+      "tests": 49,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "files": 7
+     },
+     "failing": [
+      {
+       "cls": "GuardCtxTest",
+       "test": "n15c_a_resource_racing_with_a_violation_is_always_closed_exactly_once",
+       "prefix": "n15c",
+       "tag": "failure",
+       "etype": "java.lang.AssertionError",
+       "message": "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once (iteration 90) expected:<1> but was:<0>",
+       "line": 137,
+       "stack_head": [
+        "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once (iteration 90) expected:<1> but was:<0>",
+        "\tat org.junit.Assert.fail(Assert.java:89)",
+        "\tat org.junit.Assert.failNotEquals(Assert.java:835)",
+        "\tat org.junit.Assert.assertEquals(Assert.java:120)",
+        "\tat dev.jarvis.assistant.net.GuardCtxTest.n15c_a_resource_racing_with_a_violation_is_always_closed_exactly_once(GuardCtxTest.kt:137)",
+        "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+        "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)",
+        "\tat java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+        "\tat java.base/java.lang.reflect.Method.invoke(Method.java:569)",
+        "\tat org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)"
+       ]
+      },
+      {
+       "cls": "GuardCtxTest",
+       "test": "n15d_a_resource_registered_between_the_poison_read_and_the_add_is_closed_exactly_once",
+       "prefix": "n15d",
+       "tag": "failure",
+       "etype": "java.lang.AssertionError",
+       "message": "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once expected:<1> but was:<0>",
+       "line": 183,
+       "stack_head": [
+        "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once expected:<1> but was:<0>",
+        "\tat org.junit.Assert.fail(Assert.java:89)",
+        "\tat org.junit.Assert.failNotEquals(Assert.java:835)",
+        "\tat org.junit.Assert.assertEquals(Assert.java:120)",
+        "\tat dev.jarvis.assistant.net.GuardCtxTest.n15d_a_resource_registered_between_the_poison_read_and_the_add_is_closed_exactly_once(GuardCtxTest.kt:183)",
+        "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+        "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)",
+        "\tat java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+        "\tat java.base/java.lang.reflect.Method.invoke(Method.java:569)",
+        "\tat org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)"
+       ]
+      }
+     ]
+    },
+    "numstat": "2\t5\tapp/src/main/java/dev/jarvis/assistant/net/GuardCtx.kt"
+   }
+  },
+  {
+   "tag": "@@N15D",
+   "data": {
+    "control": {
+     "n15a": {
+      "time": "0.001",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     },
+     "n15c": {
+      "time": "0.046",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     },
+     "n15b": {
+      "time": "0.001",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     },
+     "n15d": {
+      "time": "0.004",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     }
+    },
+    "mutated": {
+     "n15a": {
+      "time": "0.001",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     },
+     "n15c": {
+      "time": "0.008",
+      "failed": true,
+      "etype": "java.lang.AssertionError",
+      "message": "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once (iteration 90) expected:<1> but was:<0>",
+      "stack_head": [
+       "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once (iteration 90) expected:<1> but was:<0>",
+       "\tat org.junit.Assert.fail(Assert.java:89)",
+       "\tat org.junit.Assert.failNotEquals(Assert.java:835)",
+       "\tat org.junit.Assert.assertEquals(Assert.java:120)",
+       "\tat dev.jarvis.assistant.net.GuardCtxTest.n15c_a_resource_racing_with_a_violation_is_always_closed_exactly_once(GuardCtxTest.kt:137)",
+       "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+       "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)",
+       "\tat java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+       "\tat java.base/java.lang.reflect.Method.invoke(Method.java:569)"
+      ]
+     },
+     "n15b": {
+      "time": "0.001",
+      "failed": false,
+      "etype": null,
+      "message": null,
+      "stack_head": null
+     },
+     "n15d": {
+      "time": "0.001",
+      "failed": true,
+      "etype": "java.lang.AssertionError",
+      "message": "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once expected:<1> but was:<0>",
+      "stack_head": [
+       "java.lang.AssertionError: [MC10] the racing resource must be closed exactly once expected:<1> but was:<0>",
+       "\tat org.junit.Assert.fail(Assert.java:89)",
+       "\tat org.junit.Assert.failNotEquals(Assert.java:835)",
+       "\tat org.junit.Assert.assertEquals(Assert.java:120)",
+       "\tat dev.jarvis.assistant.net.GuardCtxTest.n15d_a_resource_registered_between_the_poison_read_and_the_add_is_closed_exactly_once(GuardCtxTest.kt:183)",
+       "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)",
+       "\tat java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)",
+       "\tat java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)",
+       "\tat java.base/java.lang.reflect.Method.invoke(Method.java:569)"
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
