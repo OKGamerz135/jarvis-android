@@ -7,6 +7,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -138,6 +139,49 @@ class GuardCtxTest {
         } finally {
             pool.shutdownNow()
         }
+    }
+
+    /**
+     * Forces, without sleeps or luck, the one interleaving that n15c can only hit by chance: the
+     * context is poisoned and drained after a registering thread has looked at the poison flag
+     * but before it has added its resource.
+     *
+     * The test holds the context's private monitor (`lock`, reached by reflection: a deliberate
+     * coupling to that field name, which a rename turns into a loud NoSuchFieldException). A
+     * registering thread started now can only be parked at the monitor: before its poison read in
+     * the current code, after it in a variant that reads outside the lock. The test then poisons
+     * the context on its own thread (the monitor is reentrant) and releases the monitor.
+     * Whatever the registering thread had already read, the resource must end up closed exactly
+     * once and the registration must be refused with the stored violation.
+     *
+     * Every wait is bounded (30 s) and the registering thread is joined on every path.
+     */
+    @Test
+    fun n15d_a_resource_registered_between_the_poison_read_and_the_add_is_closed_exactly_once() {
+        val ctx = GuardCtx()
+        val monitor = GuardCtx::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(ctx)
+        val probe = Probe()
+        val registerOutcome = AtomicReference<Throwable?>(null)
+        val registrar = Thread {
+            try { ctx.register(probe) } catch (t: Throwable) { registerOutcome.set(t) }
+        }.apply { isDaemon = true }
+        var stored: GuardViolation? = null
+        try {
+            synchronized(monitor) {
+                registrar.start()
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+                while (registrar.state != Thread.State.BLOCKED) {
+                    assertTrue("the registering thread never blocked on the context lock", System.nanoTime() < deadline)
+                    Thread.yield()
+                }
+                stored = violationOf { ctx.violate(GuardReason.PEER_MISMATCH) }
+            }
+        } finally {
+            registrar.join(TimeUnit.SECONDS.toMillis(30))
+        }
+        assertTrue("the registering thread must finish", !registrar.isAlive)
+        assertEquals("[MC10] the racing resource must be closed exactly once", 1, probe.closed.get())
+        assertSame("[MC10] a resource that lost the race must be refused with the stored violation", stored, registerOutcome.get())
     }
 
     @Test
