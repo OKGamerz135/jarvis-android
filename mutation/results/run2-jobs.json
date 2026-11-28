@@ -1,0 +1,258 @@
+{
+ "control": [
+  "completed",
+  "success"
+ ],
+ "conc (MC10, n15c_a_resource_racing_with_a_violation_is_always_closed_exactly_once)": [
+  "completed",
+  "success"
+ ],
+ "conc (MC9, n14_first_violation_wins_when_threads_race)": [
+  "completed",
+  "success"
+ ],
+ "conc (MC8, n18_counters_are_atomic)": [
+  "completed",
+  "success"
+ ],
+ "det (MA2)": [
+  "completed",
+  "success"
+ ],
+ "det (MA6)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR15)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR02)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR01)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR08)": [
+  "completed",
+  "success"
+ ],
+ "det (MA1)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR10)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR06)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR04)": [
+  "completed",
+  "success"
+ ],
+ "det (MA5)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR17)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR18)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR11)": [
+  "completed",
+  "success"
+ ],
+ "det (MA8)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR07)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR05)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR13)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR09)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR12)": [
+  "completed",
+  "success"
+ ],
+ "det (MC11)": [
+  "completed",
+  "success"
+ ],
+ "det (MH5)": [
+  "completed",
+  "success"
+ ],
+ "det (MH7)": [
+  "completed",
+  "success"
+ ],
+ "det (MH4)": [
+  "completed",
+  "success"
+ ],
+ "det (MH3)": [
+  "completed",
+  "success"
+ ],
+ "det (MC2)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR03)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR14)": [
+  "completed",
+  "success"
+ ],
+ "det (MH9)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR19)": [
+  "completed",
+  "success"
+ ],
+ "det (MC1)": [
+  "completed",
+  "success"
+ ],
+ "det (MC6)": [
+  "completed",
+  "success"
+ ],
+ "det (MH10)": [
+  "completed",
+  "success"
+ ],
+ "det (MH1)": [
+  "completed",
+  "success"
+ ],
+ "det (MH6)": [
+  "completed",
+  "success"
+ ],
+ "det (MD1)": [
+  "completed",
+  "success"
+ ],
+ "det (MAR16)": [
+  "completed",
+  "success"
+ ],
+ "det (MC5)": [
+  "completed",
+  "success"
+ ],
+ "det (MN1)": [
+  "completed",
+  "success"
+ ],
+ "det (MN16)": [
+  "completed",
+  "success"
+ ],
+ "det (MN9)": [
+  "completed",
+  "success"
+ ],
+ "det (MR1)": [
+  "completed",
+  "success"
+ ],
+ "det (MN17)": [
+  "completed",
+  "success"
+ ],
+ "det (MR3)": [
+  "completed",
+  "success"
+ ],
+ "det (MN5)": [
+  "completed",
+  "success"
+ ],
+ "det (MN10)": [
+  "completed",
+  "success"
+ ],
+ "det (MC3)": [
+  "completed",
+  "success"
+ ],
+ "det (MC4)": [
+  "completed",
+  "success"
+ ],
+ "det (MN14)": [
+  "completed",
+  "success"
+ ],
+ "det (MN3)": [
+  "completed",
+  "success"
+ ],
+ "det (MN7)": [
+  "completed",
+  "success"
+ ],
+ "det (MR2)": [
+  "completed",
+  "success"
+ ],
+ "det (MN15)": [
+  "completed",
+  "success"
+ ],
+ "det (MN2)": [
+  "completed",
+  "success"
+ ],
+ "det (MN12)": [
+  "completed",
+  "success"
+ ],
+ "det (MN13)": [
+  "completed",
+  "success"
+ ],
+ "det (MN4)": [
+  "completed",
+  "success"
+ ],
+ "det (MN8)": [
+  "completed",
+  "success"
+ ],
+ "det (MN11)": [
+  "completed",
+  "success"
+ ],
+ "det (MC7)": [
+  "completed",
+  "success"
+ ]
+}

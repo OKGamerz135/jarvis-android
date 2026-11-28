@@ -1,0 +1,2863 @@
+{
+ "MA1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n9"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MA1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 66,
+   "message": "::1 must be rejected"
+  },
+  "patch_sha256": "47da8e7cf7d0f58c90fd8a01e403ca306b5c705eb65728a40d5b983919d065d4",
+  "registry_sha256": "47da8e7cf7d0f58c90fd8a01e403ca306b5c705eb65728a40d5b983919d065d4",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MA2": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n36",
+   "AddressPolicyTest.n6",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.n9"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MA2",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 7,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 52,
+   "message": "8.8.8.8 should be allowed"
+  },
+  "patch_sha256": "55e1a95b788aeb984861615b23562b30fbf2fac0dd02672141eca17bb2c0817f",
+  "registry_sha256": "55e1a95b788aeb984861615b23562b30fbf2fac0dd02672141eca17bb2c0817f",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MA5": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n36",
+   "AddressPolicyTest.n5",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MA5",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 6,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 52,
+   "message": "93.184.216.34 should be allowed"
+  },
+  "patch_sha256": "467576c94aa4e04df6f6b0232ca5f041a2ce574df4f3000ea639bf1a0d683e84",
+  "registry_sha256": "467576c94aa4e04df6f6b0232ca5f041a2ce574df4f3000ea639bf1a0d683e84",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MA6": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n36",
+   "AddressPolicyTest.n6",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.n9"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MA6",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 7,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 111,
+   "message": "0.0.0.0/8 (0.0.0.0) expected:<UNSPECIFIED> but was:<PRIVATE>"
+  },
+  "patch_sha256": "a9215c491a8fedc47da7f313b8b3a221d78268d4866d529398a208d1f4d164b9",
+  "registry_sha256": "a9215c491a8fedc47da7f313b8b3a221d78268d4866d529398a208d1f4d164b9",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MA8": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n36",
+   "AddressPolicyTest.n5",
+   "AddressPolicyTest.n6",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.n9"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MA8",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 8,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 66,
+   "message": "127.0.0.1 must be rejected"
+  },
+  "patch_sha256": "5b9e15eb44a22585079aa166af20f44e2d77974cb2319f50c09cfa143a6b2780",
+  "registry_sha256": "5b9e15eb44a22585079aa166af20f44e2d77974cb2319f50c09cfa143a6b2780",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR01": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR01",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "0.0.0.0/8 (0.0.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "47e714e3229220f8e91058c6546d4766cd3aa33e29c2bbe125c0244dd0ccf751",
+  "registry_sha256": "47e714e3229220f8e91058c6546d4766cd3aa33e29c2bbe125c0244dd0ccf751",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR02": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.n9",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR02",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "10.0.0.0/8 (10.0.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "a21c83bcaaa01762b974865164ea7d90d370e893ba3e5319b08529ad10046d52",
+  "registry_sha256": "a21c83bcaaa01762b974865164ea7d90d370e893ba3e5319b08529ad10046d52",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR03": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR03",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "172.16.0.0/12 (172.16.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "09bccfc16f73038c9d2b9d75c2be28c73f47c1d9d202afbe28cdf9d255019134",
+  "registry_sha256": "09bccfc16f73038c9d2b9d75c2be28c73f47c1d9d202afbe28cdf9d255019134",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR04": {
+  "attempt": 2,
+  "attempt1": "CONTROL-FAIL",
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR04",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.168.0.0/16 (192.168.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "dd4cfc4a93f1408f15cbd1e509bbff71e79812d6cc4bbd90398325a14d44fbea",
+  "registry_sha256": "dd4cfc4a93f1408f15cbd1e509bbff71e79812d6cc4bbd90398325a14d44fbea",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR05": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR05",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "100.64.0.0/10 (100.64.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "17d8d9665b0b8dfa409a78009fcb5583ef2ecf69859a642b56d2dc8c8f078f50",
+  "registry_sha256": "17d8d9665b0b8dfa409a78009fcb5583ef2ecf69859a642b56d2dc8c8f078f50",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR06": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.n9",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR06",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "127.0.0.0/8 (127.0.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "06a49f449152f223c1af2e3fe3fc69f47bc27fa9430b82f77e2305e43c556fe3",
+  "registry_sha256": "06a49f449152f223c1af2e3fe3fc69f47bc27fa9430b82f77e2305e43c556fe3",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR07": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n7",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR07",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "169.254.0.0/16 (169.254.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "114e82fe39450d7d20fb9034cfd517aa0b2ffe7dd86164efa62d4ea24aef69a0",
+  "registry_sha256": "114e82fe39450d7d20fb9034cfd517aa0b2ffe7dd86164efa62d4ea24aef69a0",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR08": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR08",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 135,
+   "message": "expected:<METADATA> but was:<PUBLIC>"
+  },
+  "patch_sha256": "f92f0f9521dae4ea3fbce2e17c50d94a9e5176ec3fb32c58d4d412f3724951e9",
+  "registry_sha256": "f92f0f9521dae4ea3fbce2e17c50d94a9e5176ec3fb32c58d4d412f3724951e9",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR09": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR09",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 228,
+   "message": "expected:<MULTICAST> but was:<PUBLIC>"
+  },
+  "patch_sha256": "82d8f787a925d2324363fc3b22ac01681947ffecc0c09de2c2a5b1bb08d2228d",
+  "registry_sha256": "82d8f787a925d2324363fc3b22ac01681947ffecc0c09de2c2a5b1bb08d2228d",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR10": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR10",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.0.0.0/24 (192.0.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "7497570520639befc30802a43284df14ff49052bf3c866d2763200ebbfd46b55",
+  "registry_sha256": "7497570520639befc30802a43284df14ff49052bf3c866d2763200ebbfd46b55",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR11": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR11",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.0.2.0/24 (192.0.2.0) must not be PUBLIC"
+  },
+  "patch_sha256": "37c154df8821f8bb0f9917378a625a7957263a61d1675d4820bae4e073afd654",
+  "registry_sha256": "37c154df8821f8bb0f9917378a625a7957263a61d1675d4820bae4e073afd654",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR12": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR12",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.31.196.0/24 (192.31.196.0) must not be PUBLIC"
+  },
+  "patch_sha256": "0735cd1e25e0123ba7501a112cbe66feaf1b76a496a87f448748cb994b31093a",
+  "registry_sha256": "0735cd1e25e0123ba7501a112cbe66feaf1b76a496a87f448748cb994b31093a",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR13": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR13",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.52.193.0/24 (192.52.193.0) must not be PUBLIC"
+  },
+  "patch_sha256": "6d3060a96bf04993a63ddcadc6cd74e7a72a8a85f8f60a7b1cee79bd6ea5a7c8",
+  "registry_sha256": "6d3060a96bf04993a63ddcadc6cd74e7a72a8a85f8f60a7b1cee79bd6ea5a7c8",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR14": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR14",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.88.99.0/24 (192.88.99.0) must not be PUBLIC"
+  },
+  "patch_sha256": "2a67f9198723397e68b381a7622776cf0812b961984eaa521338f20a0cfd1dfb",
+  "registry_sha256": "2a67f9198723397e68b381a7622776cf0812b961984eaa521338f20a0cfd1dfb",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR15": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR15",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "192.175.48.0/24 (192.175.48.0) must not be PUBLIC"
+  },
+  "patch_sha256": "58558da68455e1e3f92cb89740c776676de66b17b6ad4c50ce401450001493ff",
+  "registry_sha256": "58558da68455e1e3f92cb89740c776676de66b17b6ad4c50ce401450001493ff",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR16": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n6",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR16",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "198.18.0.0/15 (198.18.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "33b5c2acf29d7e11955ea7cfb9d1ed24beacaf89427985ccc8d0e897934bbe1f",
+  "registry_sha256": "33b5c2acf29d7e11955ea7cfb9d1ed24beacaf89427985ccc8d0e897934bbe1f",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR17": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.n8",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR17",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "198.51.100.0/24 (198.51.100.0) must not be PUBLIC"
+  },
+  "patch_sha256": "a0edb3b06704d7291c09d2181b007b8326297309158c36d2f6927a1cf1e0de16",
+  "registry_sha256": "a0edb3b06704d7291c09d2181b007b8326297309158c36d2f6927a1cf1e0de16",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR18": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR18",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "203.0.113.0/24 (203.0.113.0) must not be PUBLIC"
+  },
+  "patch_sha256": "b817599a6cad51e05309e8b7cf3c17c2698559484d26e486b8a3b260f8e96835",
+  "registry_sha256": "b817599a6cad51e05309e8b7cf3c17c2698559484d26e486b8a3b260f8e96835",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MAR19": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "AddressPolicyTest.n10",
+   "AddressPolicyTest.t02a"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MAR19",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 110,
+   "message": "240.0.0.0/4 (240.0.0.0) must not be PUBLIC"
+  },
+  "patch_sha256": "ad59b50a40da46deb4ce52fd1a4c24dff44f11519239ab50bd9d8bcd75a0761c",
+  "registry_sha256": "ad59b50a40da46deb4ce52fd1a4c24dff44f11519239ab50bd9d8bcd75a0761c",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.n14"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 199,
+   "message": "[MC1] the first violation must win expected same:<dev.jarvis.assistant.net.GuardViolation: DNS_PROHIBITED_ADDRESS> was not:<dev.jarvis.assistant.net.GuardViolation: PEER_MISMATCH>"
+  },
+  "patch_sha256": "693aaec7b80b4aec872d544077c8421131ca60527462995169bb6e3aee43cc8a",
+  "registry_sha256": "693aaec7b80b4aec872d544077c8421131ca60527462995169bb6e3aee43cc8a",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC10": {
+  "attempt": 1,
+  "baseline": "baseline_pass=30/30",
+  "cls": "conc",
+  "counts": {
+   "INFRA": 0,
+   "KILL": 0,
+   "PASS": 30,
+   "WRONG": 0
+  },
+  "id": "MC10",
+  "patch_sha256": "b8688e0fb6d19046e15b4378b5c74a544468bc63fc691d7a60a0ca4f9d87003d",
+  "registry_sha256": "b8688e0fb6d19046e15b4378b5c74a544468bc63fc691d7a60a0ca4f9d87003d",
+  "reps": [
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 1
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 2
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 3
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 4
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 5
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 6
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 7
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 8
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 9
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 10
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 11
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 12
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 13
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 14
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 15
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 16
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 17
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 18
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 19
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 20
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 21
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 22
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 23
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 24
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 25
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 26
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 27
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 28
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 29
+   },
+   {
+    "detail": "designated test passed",
+    "exit": "0",
+    "kind": "PASS",
+    "rep": 30
+   }
+  ],
+  "status_file": "DONE",
+  "verdict": "SURVIVED"
+ },
+ "MC11": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC11",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.IllegalStateException",
+   "keys": null,
+   "line": 213,
+   "message": "hook failed"
+  },
+  "patch_sha256": "d89d2171a8984e09471193a165c3a0386b558b193805a614619d8b102f962758",
+  "registry_sha256": "d89d2171a8984e09471193a165c3a0386b558b193805a614619d8b102f962758",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC2": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.n15c",
+   "GuardCtxTest.n20",
+   "GuardCtxTest.t13",
+   "NetworkSnapshotTest.n22",
+   "NetworkSnapshotTest.n28",
+   "NetworkSnapshotTest.t12c",
+   "NetworkSnapshotTest.t12e",
+   "NetworkSnapshotTest.t12f"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC2",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 9,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 103,
+   "message": "[MC2] resource 0 must be closed exactly once expected:<1> but was:<0>"
+  },
+  "patch_sha256": "f920cd3e5d381f35ccdd64385f9fee61a372ef9bd4a281c9bb1f7948a80746ec",
+  "registry_sha256": "f920cd3e5d381f35ccdd64385f9fee61a372ef9bd4a281c9bb1f7948a80746ec",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC3": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.n15c",
+   "GuardCtxTest.t13"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC3",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 115,
+   "message": "[MC3] the late resource must be closed immediately expected:<1> but was:<0>"
+  },
+  "patch_sha256": "82a87a1d5bcd9fe6153f8874bcf5020fe0cbadb3093a9f70d4931908f48514e9",
+  "registry_sha256": "82a87a1d5bcd9fe6153f8874bcf5020fe0cbadb3093a9f70d4931908f48514e9",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC4": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.n20",
+   "GuardCtxTest.t13",
+   "NetworkSnapshotTest.n22",
+   "NetworkSnapshotTest.t12f"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC4",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 148,
+   "message": "[MC4] the hook must run on the first violation expected:<1> but was:<0>"
+  },
+  "patch_sha256": "a19d76e6519d84f05dd07fb4954d8974bd8eba2f426a1d0479bb6f4afa9e4e1a",
+  "registry_sha256": "a19d76e6519d84f05dd07fb4954d8974bd8eba2f426a1d0479bb6f4afa9e4e1a",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC5": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC5",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 151,
+   "message": "[MC5] the hook must not run again expected:<1> but was:<3>"
+  },
+  "patch_sha256": "84a4cb8598aa4ae4d51484ae46077ef8d91608705c17f368aa2e283027661f73",
+  "registry_sha256": "84a4cb8598aa4ae4d51484ae46077ef8d91608705c17f368aa2e283027661f73",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC6": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.t13"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC6",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 162,
+   "message": "[MC6] check must throw the stored violation expected same:<dev.jarvis.assistant.net.GuardViolation: PROTOCOL_NOT_HTTP11> was not:<dev.jarvis.assistant.net.GuardViolation: BIND_FAILED>"
+  },
+  "patch_sha256": "adcca5d5f926c15f337ab7ba6c5107b85b6b3a017062e4f04b5acdf4600e947c",
+  "registry_sha256": "adcca5d5f926c15f337ab7ba6c5107b85b6b3a017062e4f04b5acdf4600e947c",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC7": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MC7",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.RuntimeException",
+   "keys": null,
+   "line": 213,
+   "message": "close failed"
+  },
+  "patch_sha256": "adb157284d5e45bd7ac4d931311db91f51471c8cd8798c3a68d815ac0756bd3f",
+  "registry_sha256": "adb157284d5e45bd7ac4d931311db91f51471c8cd8798c3a68d815ac0756bd3f",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MC8": {
+  "attempt": 1,
+  "baseline": "baseline_pass=30/30",
+  "cls": "conc",
+  "counts": {
+   "INFRA": 0,
+   "KILL": 30,
+   "PASS": 0,
+   "WRONG": 0
+  },
+  "id": "MC8",
+  "patch_sha256": "a59bbd4a97e4fd018758d322cdd7c712d4aed66dde47af071e40aa21ce29df11",
+  "registry_sha256": "a59bbd4a97e4fd018758d322cdd7c712d4aed66dde47af071e40aa21ce29df11",
+  "reps": [
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 1
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 2
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 3
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 4
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 5
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 6
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 7
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 8
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 9
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 10
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 11
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 12
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 13
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 14
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 15
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 16
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 17
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 18
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 19
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 20
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 21
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 22
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 23
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 24
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 25
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 26
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 27
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 28
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 29
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 30
+   }
+  ],
+  "status_file": "DONE",
+  "verdict": "KILLED"
+ },
+ "MC9": {
+  "attempt": 1,
+  "baseline": "baseline_pass=30/30",
+  "cls": "conc",
+  "counts": {
+   "INFRA": 0,
+   "KILL": 30,
+   "PASS": 0,
+   "WRONG": 0
+  },
+  "id": "MC9",
+  "patch_sha256": "21a92586c50a1ca77d07c2da8edfafa53ac26d57cea6e153a6756701e6cf799a",
+  "registry_sha256": "21a92586c50a1ca77d07c2da8edfafa53ac26d57cea6e153a6756701e6cf799a",
+  "reps": [
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 1
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 2
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 3
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 4
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 5
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 6
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 7
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 8
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 9
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 10
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 11
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 12
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 13
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 14
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 15
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 16
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 17
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 18
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 19
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 20
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 21
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 22
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 23
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 24
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 25
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 26
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 27
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 28
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 29
+   },
+   {
+    "detail": "signature matched",
+    "exit": "1",
+    "kind": "KILL",
+    "rep": 30
+   }
+  ],
+  "status_file": "DONE",
+  "verdict": "KILLED"
+ },
+ "MD1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.n19"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MD1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "org.junit.ComparisonFailure",
+   "keys": null,
+   "line": 42,
+   "message": "expected:<...S_PROHIBITED_ADDRESS[]> but was:<...S_PROHIBITED_ADDRESS[PRIVATE]>"
+  },
+  "patch_sha256": "b9e9eafc6dc7debc96929744a13b59da027d7dade798476f607fcf40a1551307",
+  "registry_sha256": "b9e9eafc6dc7debc96929744a13b59da027d7dade798476f607fcf40a1551307",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 49,
+   "message": "'\u212aey.example.com' must be rejected expected null, but was:<key.example.com>"
+  },
+  "patch_sha256": "66977744ef560cdb596bc3b4ac044deccfb00152bd7974e982ca5d537c31e8fe",
+  "registry_sha256": "66977744ef560cdb596bc3b4ac044deccfb00152bd7974e982ca5d537c31e8fe",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH10": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH10",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 26,
+   "message": "'-a.com' must be rejected expected null, but was:<-a.com>"
+  },
+  "patch_sha256": "74e10ce960ce7832e18dfec6667b61242b5807f5d81af2691e375a419f087473",
+  "registry_sha256": "74e10ce960ce7832e18dfec6667b61242b5807f5d81af2691e375a419f087473",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH3": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH3",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 79,
+   "message": "254-char host is rejected expected null, but was:<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb>"
+  },
+  "patch_sha256": "1dfd0d98b4b02aa67dd75cca8fc0eb7924841407f6d069617c34b2273aa523bf",
+  "registry_sha256": "1dfd0d98b4b02aa67dd75cca8fc0eb7924841407f6d069617c34b2273aa523bf",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH4": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH4",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 72,
+   "message": "64-char label is rejected expected null, but was:<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com>"
+  },
+  "patch_sha256": "ecfba3e9b3eb7904ac42a879fc51ae124c8f447e9da2f803bf6896a276febb30",
+  "registry_sha256": "ecfba3e9b3eb7904ac42a879fc51ae124c8f447e9da2f803bf6896a276febb30",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH5": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH5",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 26,
+   "message": "'localhost' must be rejected expected null, but was:<localhost>"
+  },
+  "patch_sha256": "bf3e9c73c49fba1682e87d6554a50e762ec9efa0ca6b2686040c11c60d7ea3de",
+  "registry_sha256": "bf3e9c73c49fba1682e87d6554a50e762ec9efa0ca6b2686040c11c60d7ea3de",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH6": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH6",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 26,
+   "message": "'ab--cd.com' must be rejected expected null, but was:<ab--cd.com>"
+  },
+  "patch_sha256": "1050b55b9fff96c0cc34d7e17d90094a67f701b23e5edf638a21ab325a7a2e2f",
+  "registry_sha256": "1050b55b9fff96c0cc34d7e17d90094a67f701b23e5edf638a21ab325a7a2e2f",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH7": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH7",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 26,
+   "message": "'0x7f.0.0.1' must be rejected expected null, but was:<0x7f.0.0.1>"
+  },
+  "patch_sha256": "b7e52dafbe7e791043f35e46d8a7e67ac3aef0256a4d2c52aae3102cfb55163e",
+  "registry_sha256": "b7e52dafbe7e791043f35e46d8a7e67ac3aef0256a4d2c52aae3102cfb55163e",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MH9": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "HostRuleTest.n12"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MH9",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 2,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 38,
+   "message": "'API.Example.COM' must be accepted"
+  },
+  "patch_sha256": "584a6a1541403a068bde9c2937bae7cef16c1d890a8544979f32502594da9ad9",
+  "registry_sha256": "584a6a1541403a068bde9c2937bae7cef16c1d890a8544979f32502594da9ad9",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n21",
+   "NetworkSnapshotTest.n24",
+   "NetworkSnapshotTest.n26",
+   "NetworkSnapshotTest.t12c",
+   "NetworkSnapshotTest.t12d"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.t12c@106": "match",
+   "NetworkSnapshotTest.t12d@118": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 6,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C1/dns-set",
+    "C1/handle",
+    "C1/interface",
+    "C1/private-dns-name",
+    "C1/private-dns-state"
+   ],
+   "line": 207,
+   "message": "[MN1][MN13] C1/handle: reason=null actionRan=true\n[MN1][MN14] C1/interface: reason=null actionRan=true\n[MN1][MN5] C1/dns-set: reason=null actionRan=true\n[MN1][MN8] C1/private-dns-state: reason=null actionRan=true\n[MN1][MN8] C1/private-dns-name: reason=null actionRan=true"
+  },
+  "patch_sha256": "e3721b2ae8b33ba3c547e4e23fec7072d3e13fb7ba237c06889ce5a7fb10006d",
+  "registry_sha256": "e3721b2ae8b33ba3c547e4e23fec7072d3e13fb7ba237c06889ce5a7fb10006d",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN10": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN10",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 275,
+   "message": "expected a GuardViolation"
+  },
+  "patch_sha256": "8a88f0bd5a15ce5a67af3a92558d2b7b3cf7eda798f7cfefe07a78a7e85ff854",
+  "registry_sha256": "8a88f0bd5a15ce5a67af3a92558d2b7b3cf7eda798f7cfefe07a78a7e85ff854",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN11": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN11",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 308,
+   "message": "[MN11] C0 security exception on the first read expected same:<NETWORK_STATE_UNAVAILABLE> was not:<NETWORK_CHANGED>"
+  },
+  "patch_sha256": "26e6ddd46c44c271079b8bd233ab0462e2c4f8018b9e63e0a58f7a5b92452ab6",
+  "registry_sha256": "26e6ddd46c44c271079b8bd233ab0462e2c4f8018b9e63e0a58f7a5b92452ab6",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN12": {
+  "attempt": 2,
+  "attempt1": "KILLED",
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN12",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "dev.jarvis.assistant.net.GuardViolation",
+   "keys": null,
+   "line": 154,
+   "message": "NETWORK_CHANGED"
+  },
+  "patch_sha256": "5a231179791d7b33c407f56fa9329b67f7d02d1d68e44871936842b106e3f012",
+  "registry_sha256": "5a231179791d7b33c407f56fa9329b67f7d02d1d68e44871936842b106e3f012",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN13": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n25",
+   "NetworkSnapshotTest.t12c",
+   "NetworkSnapshotTest.t12d",
+   "NetworkSnapshotTest.t12e",
+   "NetworkSnapshotTest.t12f"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.n25@293": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN13",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 6,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C1/handle",
+    "C2/handle",
+    "C3/handle",
+    "C4/handle"
+   ],
+   "line": 207,
+   "message": "[MN1][MN13] C1/handle: reason=null actionRan=true\n[MN2][MN13] C2/handle: reason=null actionRan=true\n[MN3][MN13] C3/handle: reason=null actionRan=true\n[MN4][MN13] C4/handle: reason=null actionRan=true"
+  },
+  "patch_sha256": "582fe8783e5de2c22e484e22e843ef3a2a29dae3425975931148b9f1fd86b6ae",
+  "registry_sha256": "582fe8783e5de2c22e484e22e843ef3a2a29dae3425975931148b9f1fd86b6ae",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN14": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN14",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C1/interface",
+    "C2/interface",
+    "C3/interface",
+    "C4/interface"
+   ],
+   "line": 207,
+   "message": "[MN1][MN14] C1/interface: reason=null actionRan=true\n[MN2][MN14] C2/interface: reason=null actionRan=true\n[MN3][MN14] C3/interface: reason=null actionRan=true\n[MN4][MN14] C4/interface: reason=null actionRan=true"
+  },
+  "patch_sha256": "96646ffd0ef88ec797c2481831e91c7ec8c82c55536ae7eab1608f07dcf85bae",
+  "registry_sha256": "96646ffd0ef88ec797c2481831e91c7ec8c82c55536ae7eab1608f07dcf85bae",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN15": {
+  "attempt": 2,
+  "attempt1": "KILLED",
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN15",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "dev.jarvis.assistant.net.GuardViolation",
+   "keys": null,
+   "line": 330,
+   "message": "NETWORK_CHANGED"
+  },
+  "patch_sha256": "89a2d3b7353c318fdd02e174ca199f46a9da133a7bfaa0aac75dc5aaf418c2de",
+  "registry_sha256": "89a2d3b7353c318fdd02e174ca199f46a9da133a7bfaa0aac75dc5aaf418c2de",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN16": {
+  "attempt": 2,
+  "attempt1": "CONTROL-FAIL",
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN16",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 308,
+   "message": "[MN11] C0 security exception on the second read expected same:<NETWORK_STATE_UNAVAILABLE> was not:<NETWORK_CHANGED>"
+  },
+  "patch_sha256": "524e1bed96aaabab4d475ba59501b8c353af35f3ce2bb5009bc3f7105e18583e",
+  "registry_sha256": "524e1bed96aaabab4d475ba59501b8c353af35f3ce2bb5009bc3f7105e18583e",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN17": {
+  "attempt": 2,
+  "attempt1": "KILLED",
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN17",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "dev.jarvis.assistant.net.GuardViolation",
+   "keys": null,
+   "line": 330,
+   "message": "NETWORK_CHANGED"
+  },
+  "patch_sha256": "2198d58361b0701cb6b1014e61708a24efbd7c74020c870b559e2c805782e278",
+  "registry_sha256": "2198d58361b0701cb6b1014e61708a24efbd7c74020c870b559e2c805782e278",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN2": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n21",
+   "NetworkSnapshotTest.n23",
+   "NetworkSnapshotTest.n24",
+   "NetworkSnapshotTest.n25",
+   "NetworkSnapshotTest.n26",
+   "NetworkSnapshotTest.t12e"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.t12e@131": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN2",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 7,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C2/dns-set",
+    "C2/handle",
+    "C2/interface",
+    "C2/private-dns-name",
+    "C2/private-dns-state"
+   ],
+   "line": 207,
+   "message": "[MN2][MN13] C2/handle: reason=null actionRan=true\n[MN2][MN14] C2/interface: reason=null actionRan=true\n[MN2][MN5] C2/dns-set: reason=null actionRan=true\n[MN2][MN8] C2/private-dns-state: reason=null actionRan=true\n[MN2][MN8] C2/private-dns-name: reason=null actionRan=true"
+  },
+  "patch_sha256": "54deb6dc669e886c250253ffdbafc6e102007c43e9331fe0e1b276e5d5b93e01",
+  "registry_sha256": "54deb6dc669e886c250253ffdbafc6e102007c43e9331fe0e1b276e5d5b93e01",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN3": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n21",
+   "NetworkSnapshotTest.n24",
+   "NetworkSnapshotTest.n26",
+   "NetworkSnapshotTest.t12f"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.t12f@143": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN3",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C3/dns-set",
+    "C3/handle",
+    "C3/interface",
+    "C3/private-dns-name",
+    "C3/private-dns-state"
+   ],
+   "line": 207,
+   "message": "[MN3][MN13] C3/handle: reason=null actionRan=true\n[MN3][MN14] C3/interface: reason=null actionRan=true\n[MN3][MN5] C3/dns-set: reason=null actionRan=true\n[MN3][MN8] C3/private-dns-state: reason=null actionRan=true\n[MN3][MN8] C3/private-dns-name: reason=null actionRan=true"
+  },
+  "patch_sha256": "7743332109dd70b92c5eb2cdc53f7a5885a7b7a008725a598cb692c7f0aeed0c",
+  "registry_sha256": "7743332109dd70b92c5eb2cdc53f7a5885a7b7a008725a598cb692c7f0aeed0c",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN4": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n21",
+   "NetworkSnapshotTest.n24",
+   "NetworkSnapshotTest.n26",
+   "NetworkSnapshotTest.n28"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.n28@345": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN4",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 5,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C4/dns-set",
+    "C4/handle",
+    "C4/interface",
+    "C4/private-dns-name",
+    "C4/private-dns-state"
+   ],
+   "line": 207,
+   "message": "[MN4][MN13] C4/handle: reason=null actionRan=true\n[MN4][MN14] C4/interface: reason=null actionRan=true\n[MN4][MN5] C4/dns-set: reason=null actionRan=true\n[MN4][MN8] C4/private-dns-state: reason=null actionRan=true\n[MN4][MN8] C4/private-dns-name: reason=null actionRan=true"
+  },
+  "patch_sha256": "c5680471822749336d71f2834b4cfd98f1e3f70b8c58a24b1ec60edc0a984c4e",
+  "registry_sha256": "c5680471822749336d71f2834b4cfd98f1e3f70b8c58a24b1ec60edc0a984c4e",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN5": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "NetworkSnapshotTest.n23",
+   "NetworkSnapshotTest.n28"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {
+   "NetworkSnapshotTest.n23@234": "match"
+  },
+  "detail": "signature matched",
+  "id": "MN5",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 3,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C1/dns-set",
+    "C2/dns-set",
+    "C3/dns-set",
+    "C4/dns-set"
+   ],
+   "line": 207,
+   "message": "[MN1][MN5] C1/dns-set: reason=null actionRan=true\n[MN2][MN5] C2/dns-set: reason=null actionRan=true\n[MN3][MN5] C3/dns-set: reason=null actionRan=true\n[MN4][MN5] C4/dns-set: reason=null actionRan=true"
+  },
+  "patch_sha256": "2667366cb556d0dfab9d55b86e153eb6a7c238bd288364e359bf1cfda3179f21",
+  "registry_sha256": "2667366cb556d0dfab9d55b86e153eb6a7c238bd288364e359bf1cfda3179f21",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN7": {
+  "attempt": 2,
+  "attempt1": "WRONG-FAILURE",
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN7",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "dev.jarvis.assistant.net.GuardViolation",
+   "keys": null,
+   "line": 227,
+   "message": "NETWORK_CHANGED"
+  },
+  "patch_sha256": "3bcb50b180475331f7b500af158376e8082fddbec24df26d25c57d132b7763e6",
+  "registry_sha256": "3bcb50b180475331f7b500af158376e8082fddbec24df26d25c57d132b7763e6",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN8": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN8",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": [
+    "C1/private-dns-name",
+    "C1/private-dns-state",
+    "C2/private-dns-name",
+    "C2/private-dns-state",
+    "C3/private-dns-name",
+    "C3/private-dns-state",
+    "C4/private-dns-name",
+    "C4/private-dns-state"
+   ],
+   "line": 207,
+   "message": "[MN1][MN8] C1/private-dns-state: reason=null actionRan=true\n[MN1][MN8] C1/private-dns-name: reason=null actionRan=true\n[MN2][MN8] C2/private-dns-state: reason=null actionRan=true\n[MN2][MN8] C2/private-dns-name: reason=null actionRan=true\n[MN3][MN8] C3/private-dns-state: reason=null actionRan=true\n[MN3][MN8] C3/private-dns-name: reason=null actionRan=true\n[MN4][MN8] C4/private-dns-state: reason=null actionRan=true\n[MN4][MN8] C4/private-dns-name: reason=null actionRan=true"
+  },
+  "patch_sha256": "9165396281b6709e6caa99a645e42019902f6df85430a957d018555b5725ecb6",
+  "registry_sha256": "9165396281b6709e6caa99a645e42019902f6df85430a957d018555b5725ecb6",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MN9": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MN9",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 268,
+   "message": "expected a GuardViolation"
+  },
+  "patch_sha256": "70b60cbb7c2239d835a1e61a34cee388d4bc8f5b0f3f143b5af40ade8689688c",
+  "registry_sha256": "70b60cbb7c2239d835a1e61a34cee388d4bc8f5b0f3f143b5af40ade8689688c",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MR1": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MR1",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 16,
+   "message": "java.lang.AssertionError"
+  },
+  "patch_sha256": "19759bd9928c642523ccdf2763cfc6786e9a12963e8dad0b527abb9bde286cf8",
+  "registry_sha256": "19759bd9928c642523ccdf2763cfc6786e9a12963e8dad0b527abb9bde286cf8",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MR2": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MR2",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 1,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 23,
+   "message": "java.lang.AssertionError"
+  },
+  "patch_sha256": "9b21258f6239facca9fe33e5324d8f7b6a9296a6d9b2b802a80f0b8bca20bb6c",
+  "registry_sha256": "9b21258f6239facca9fe33e5324d8f7b6a9296a6d9b2b802a80f0b8bca20bb6c",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ },
+ "MR3": {
+  "attempt": 1,
+  "cls": "det",
+  "collateral": [
+   "GuardCtxTest.t13",
+   "GuardReasonTest.n2",
+   "GuardReasonTest.n3"
+  ],
+  "control_totals": {
+   "errors": 0,
+   "failures": 0,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "corroborating": {},
+  "detail": "signature matched",
+  "id": "MR3",
+  "mutated_exit": "1",
+  "mutated_totals": {
+   "errors": 0,
+   "failures": 4,
+   "files": 7,
+   "skipped": 0,
+   "tests": 48
+  },
+  "observed": {
+   "etype": "java.lang.AssertionError",
+   "keys": null,
+   "line": 75,
+   "message": "expected:<[DNS_PROHIBITED_ADDRESS, DNS_NO_IPV4, BIND_FAILED, CONNECT_PROHIBITED, PEER_MISMATCH, DNS_SECOND_LOOKUP, PROTOCOL_NOT_HTTP11, SECOND_NETWORK_PASS, NETWORK_CHANGED, NETWORK_STATE_UNAVAILABLE]> but was:<[DNS_PROHIBITED_ADDRESS, DNS_NO_IPV4, BIND_FAILED, CONNECT_PROHIBITED, PEER_MISMATCH, DNS_SECOND_LOOKUP, PROTOCOL_NOT_HTTP11, SECOND_NETWORK_PASS, NETWORK_CHANGED, NETWORK_STATE_UNAVAILABLE, EXTRA_REASON]>"
+  },
+  "patch_sha256": "eee993cc6cab5cb8994dacc6bb67ee487fa33a17d52e342cae1157f09aa72072",
+  "registry_sha256": "eee993cc6cab5cb8994dacc6bb67ee487fa33a17d52e342cae1157f09aa72072",
+  "status_file": "mutated_exit=1\ncompile_error=0",
+  "test_count_consistent": true,
+  "verdict": "KILLED"
+ }
+}
