@@ -15,10 +15,53 @@ import org.junit.Test
  * directory can never turn them into passes. They are textual: they catch the patterns described
  * in each test and nothing else. The scope is the five H1a-3a files only. A later stage that adds
  * files to net/ extends this list on purpose, with its own approval.
+ *
+ * Structure. Each gate is a function over a root directory and returns findings of the form
+ * (gate, rule, file, detail). The live tests below run the gates over the real main source root and
+ * require no findings. The same functions can be pointed at any other root.
+ *
+ * Known limitation, unchanged. [stripComments] is a regular-expression pass. It does not know about
+ * string literals, so a "//" inside a string literal is treated as the start of a comment and the
+ * rest of that line is dropped before the code-based gates (N11, N31, N33) look at it. The five
+ * files contain no such string today. This stage documents the limitation and does not change it.
+ *
+ * Role mismatch. The manifest holds one role, PURE. Role-mismatch detection is NOT exercised or
+ * validated by this stage. It is deferred until more than one role exists.
  */
 class NetGateTest {
 
-    private val files = listOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt")
+    /** A gate result: which gate, which rule inside it, which file, and a readable detail. */
+    private data class Finding(val gate: String, val rule: String, val file: String, val detail: String)
+
+    /** Stable rule identifiers. */
+    private object RuleId {
+        const val N11_COUNT = "N11.implementer-count"
+        const val N11_POLICY_NAME = "N11.policy-name"
+        const val N11_SOURCE_FLOOR = "N11.source-floor"
+        const val N31_IMPORT = "N31.import"
+        const val N31_NAMED_IN_CODE = "N31.named-in-code"
+        const val N32_BANNED_PHRASE = "N32.banned-phrase"
+        const val N33_BYPASS_NAME = "N33.bypass-name"
+        const val N33_LOOPBACK_TOKEN = "N33.loopback-token"
+        const val N33_EXEMPTION_SET = "N33.exemption-set"
+        const val N34_UNEXPECTED = "N34.unexpected"
+        const val N34_MISSING = "N34.missing"
+    }
+
+    private enum class Role { PURE }
+
+    /** File name to role. One role only (see the class comment on role mismatch). */
+    private val manifest: Map<String, Role> = linkedMapOf(
+        "GuardReason.kt" to Role.PURE,
+        "HostRule.kt" to Role.PURE,
+        "AddressPolicy.kt" to Role.PURE,
+        "GuardCtx.kt" to Role.PURE,
+        "NetworkSnapshot.kt" to Role.PURE,
+    )
+
+    private val files: List<String> = manifest.keys.toList()
+
+    private val pureFiles: List<String> = manifest.filterValues { it == Role.PURE }.keys.toList()
 
     private fun mainRoot(): File {
         val candidates = listOf(File("src/main"), File("app/src/main"))
@@ -26,13 +69,26 @@ class NetGateTest {
             ?: throw AssertionError("cannot find src/main/java/dev/jarvis/assistant/net from ${File(".").absoluteFile}")
     }
 
-    private fun netDir() = File(mainRoot(), "java/dev/jarvis/assistant/net")
+    private fun netDirOf(root: File) = File(root, "java/dev/jarvis/assistant/net")
 
-    private fun text(name: String): String {
-        val f = File(netDir(), name)
-        assertTrue("${f.path} must exist", f.isFile)
-        return f.readText()
+    private fun netDir() = netDirOf(mainRoot())
+
+    /** The live tests require every manifest file to exist, with the original message. */
+    private fun assertManifestFilesExist() {
+        for (name in files) {
+            val f = File(netDir(), name)
+            assertTrue("${f.path} must exist", f.isFile)
+        }
     }
+
+    /** Text of a manifest file under [root], or null if it is absent (N34 reports absence). */
+    private fun gateText(root: File, name: String): String? {
+        val f = File(netDirOf(root), name)
+        return if (f.isFile) f.readText() else null
+    }
+
+    private fun describe(findings: List<Finding>): String =
+        findings.joinToString("\n") { "${it.gate} ${it.rule} ${it.file}: ${it.detail}" }
 
     private fun stripComments(s: String): String =
         s.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), " ").replace(Regex("//[^\\n]*"), " ")
@@ -42,6 +98,107 @@ class NetGateTest {
     private val implementer = Regex(
         "\\b(?:object|class)\\s+\\w+(?:\\s*\\([^)]*\\))?\\s*:\\s*[^{=]*?\\bAddressPolicy\\b|\\bobject\\s*:\\s*[^{=]*?\\bAddressPolicy\\b",
     )
+
+    // ---- Gates: functions over a root directory ----
+
+    /** N11: exactly one AddressPolicy implementation under [root], and it is ProductionAddressPolicy. */
+    private fun gateN11(root: File, sourceFloor: Int): List<Finding> {
+        val out = ArrayList<Finding>()
+        val sources = root.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.toList()
+        if (!(sources.size > sourceFloor)) {
+            out += Finding("N11", RuleId.N11_SOURCE_FLOOR, "(main sources)", "main sources found: ${sources.size}, need more than $sourceFloor")
+        }
+        val hits = sources.flatMap { f -> implementer.findAll(stripComments(f.readText())).map { f.name to it.value }.toList() }
+        if (hits.size != 1) {
+            out += Finding("N11", RuleId.N11_COUNT, "(main sources)", "implementations: $hits")
+        } else if (!hits[0].second.contains("ProductionAddressPolicy")) {
+            out += Finding("N11", RuleId.N11_POLICY_NAME, hits[0].first, hits[0].second)
+        }
+        return out
+    }
+
+    /** N31: no okhttp3, okio or android import in the pure files, and no such package named in code. */
+    private fun gateN31(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        for (name in pureFiles) {
+            val code = stripComments(gateText(root, name) ?: continue)
+            val imports = code.lines().map { it.trim() }.filter { it.startsWith("import ") }
+            for (i in imports) {
+                if (i.startsWith("import okhttp3") || i.startsWith("import okio") || i.startsWith("import android.")) {
+                    out += Finding("N31", RuleId.N31_IMPORT, name, "'$i'")
+                }
+            }
+            if (Regex("\\bokhttp3\\.").containsMatchIn(code)) {
+                out += Finding("N31", RuleId.N31_NAMED_IN_CODE, name, "must not name okhttp3 in code")
+            }
+            if (Regex("\\bandroid\\.\\w").containsMatchIn(code)) {
+                out += Finding("N31", RuleId.N31_NAMED_IN_CODE, name, "must not name an android package in code")
+            }
+        }
+        return out
+    }
+
+    /** N32: none of the banned wording, searched in the raw lowercased text, comments included. */
+    private fun gateN32(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val banned = listOf("guarantee", "ensures", "a network change is detected")
+        for (name in files) {
+            val t = (gateText(root, name) ?: continue).lowercase()
+            for (b in banned) {
+                if (t.contains(b)) out += Finding("N32", RuleId.N32_BANNED_PHRASE, name, "must not contain '$b'")
+            }
+        }
+        return out
+    }
+
+    /**
+     * N33: no identifier that names a test bypass. A token is classified once, with the bypass
+     * names checked before the loopback spelling. The remaining loopback-like tokens must be
+     * exactly {LOOPBACK}, the one exempt class name.
+     */
+    private fun gateN33(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val token = Regex("[A-Za-z_][A-Za-z0-9_]*")
+        val loopbackLike = ArrayList<String>()
+        for (name in files) {
+            val reported = LinkedHashSet<String>()
+            for (t in token.findAll(stripComments(gateText(root, name) ?: continue)).map { it.value }) {
+                if (t.contains("allowLoopback") || t.contains("TestGuardConfig")) {
+                    if (reported.add(t)) out += Finding("N33", RuleId.N33_BYPASS_NAME, name, "identifier '$t'")
+                } else if (t.contains("loopback") || t.contains("Loopback")) {
+                    if (reported.add(t)) out += Finding("N33", RuleId.N33_LOOPBACK_TOKEN, name, "identifier '$t' (mixed or lower case)")
+                } else if (t.contains("loopback", ignoreCase = true)) {
+                    loopbackLike += t
+                }
+            }
+        }
+        // The one exemption: the class name for 127.0.0.0/8, the loopback category of the H1 design
+        // (section 7). It labels a denied range and allows nothing.
+        if (loopbackLike.toSet() != setOf("LOOPBACK")) {
+            out += Finding("N33", RuleId.N33_EXEMPTION_SET, "(manifest files)", "expected [LOOPBACK], found ${loopbackLike.toSet()}")
+        }
+        return out
+    }
+
+    /** N34: the net directory holds exactly the manifest files, no more and no fewer. */
+    private fun gateN34(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val dir = netDirOf(root)
+        for (name in files) {
+            if (!File(dir, name).isFile) out += Finding("N34", RuleId.N34_MISSING, name, "$name must exist")
+        }
+        val present = (dir.listFiles() ?: emptyArray()).map { it.name }.sorted()
+        for (name in present) {
+            if (name !in manifest) out += Finding("N34", RuleId.N34_UNEXPECTED, name, "$name is not in the manifest")
+        }
+        return out
+    }
+
+    /** All gates over [root]. */
+    private fun allGates(root: File, sourceFloor: Int): List<Finding> =
+        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root)
+
+    // ---- Live tests: the gates over the real main source root ----
 
     @Test
     fun n11_production_code_has_exactly_one_address_policy_implementation() {
@@ -58,55 +215,36 @@ class NetGateTest {
             "internal interface AddressPolicy {",
         )) assertFalse("detector must not match: $negative", implementer.containsMatchIn(negative))
 
-        val sources = mainRoot().walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.toList()
-        assertTrue("main sources found", sources.size > 5)
-        val hits = sources.flatMap { f -> implementer.findAll(stripComments(f.readText())).map { f.name to it.value }.toList() }
-        assertEquals("implementations: $hits", 1, hits.size)
-        assertTrue(hits[0].second, hits[0].second.contains("ProductionAddressPolicy"))
+        val findings = gateN11(mainRoot(), 5)
+        assertTrue(describe(findings), findings.isEmpty())
     }
 
     @Test
     fun n31_the_pure_files_import_no_okhttp_and_no_android_type() {
-        for (name in files) {
-            val code = stripComments(text(name))
-            val imports = code.lines().map { it.trim() }.filter { it.startsWith("import ") }
-            for (i in imports) {
-                assertFalse("$name: '$i'", i.startsWith("import okhttp3") || i.startsWith("import okio") || i.startsWith("import android."))
-            }
-            assertFalse("$name must not name okhttp3 in code", Regex("\\bokhttp3\\.").containsMatchIn(code))
-            assertFalse("$name must not name an android package in code", Regex("\\bandroid\\.\\w").containsMatchIn(code))
-        }
+        assertManifestFilesExist()
+        val findings = gateN31(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
     }
 
     @Test
     fun n32_the_files_use_none_of_the_banned_wording() {
-        val banned = listOf("guarantee", "ensures", "a network change is detected")
-        for (name in files) {
-            val t = text(name).lowercase()
-            for (b in banned) assertFalse("$name must not contain '$b'", t.contains(b))
-        }
+        assertManifestFilesExist()
+        val findings = gateN32(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
     }
 
     @Test
     fun n33_the_files_name_no_identifier_that_suggests_a_test_bypass() {
-        val token = Regex("[A-Za-z_][A-Za-z0-9_]*")
-        val loopbackLike = ArrayList<String>()
-        for (name in files) {
-            for (t in token.findAll(stripComments(text(name))).map { it.value }) {
-                assertFalse("$name: identifier '$t'", t.contains("allowLoopback") || t.contains("TestGuardConfig"))
-                assertFalse("$name: identifier '$t' (mixed or lower case)", t.contains("loopback") || t.contains("Loopback"))
-                if (t.contains("loopback", ignoreCase = true)) loopbackLike += t
-            }
-        }
-        // The one exemption: the class name for 127.0.0.0/8, the loopback category of the H1 design
-        // (section 7). It labels a denied range and allows nothing.
-        assertEquals(setOf("LOOPBACK"), loopbackLike.toSet())
+        assertManifestFilesExist()
+        val findings = gateN33(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
     }
 
     @Test
     fun n34_the_net_directory_holds_exactly_the_five_files_of_this_stage() {
-        for (name in files) assertTrue("$name must exist", File(netDir(), name).isFile)
-        val present = netDir().listFiles()!!.map { it.name }.toSet()
-        assertEquals(files.toSet(), present)
+        val findings = gateN34(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+        // The manifest itself is the five files of this stage.
+        assertEquals(setOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt"), manifest.keys)
     }
 }
