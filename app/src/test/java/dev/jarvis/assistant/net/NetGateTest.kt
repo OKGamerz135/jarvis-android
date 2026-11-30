@@ -1,10 +1,15 @@
 package dev.jarvis.assistant.net
 
 import java.io.File
+import java.security.MessageDigest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Tier N. Static gates over the source text of the H1a-3a files, as listed in the H1 plan:
@@ -246,5 +251,243 @@ class NetGateTest {
         assertTrue(describe(findings), findings.isEmpty())
         // The manifest itself is the five files of this stage.
         assertEquals(setOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt"), manifest.keys)
+    }
+
+    // ---- Live-tree isolation guard (read-only, runs around every test in this class) ----
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private var liveBaseline: Map<String, String>? = null
+
+    @Before
+    fun snapshotLiveNetTree() {
+        liveBaseline = snapshotNet(netDir())
+    }
+
+    @After
+    fun verifyLiveNetTreeUnchanged() {
+        val before = liveBaseline ?: throw AssertionError("LIVE-TREE ISOLATION: baseline was not taken")
+        val diff = describeSnapshotDiff(before, snapshotNet(netDir()))
+        if (diff.isNotEmpty()) throw AssertionError("LIVE-TREE ISOLATION VIOLATION:\n$diff")
+    }
+
+    /**
+     * Read-only snapshot of a directory tree. Key: path relative to [dir] with '/' separators.
+     * Value: "dir" for a directory, or "file|size|mtime|sha256" for a file. Live files are opened for
+     * reading only; nothing is created, written, renamed, deleted or touched.
+     */
+    private fun snapshotNet(dir: File): Map<String, String> {
+        val out = sortedMapOf<String, String>()
+        for (f in dir.walkTopDown()) {
+            if (f == dir) continue
+            val rel = f.relativeTo(dir).path.replace(File.separatorChar, '/')
+            out[rel] = if (f.isDirectory) "dir" else "file|${f.length()}|${f.lastModified()}|${sha256(f)}"
+        }
+        return out
+    }
+
+    private fun sha256(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        f.inputStream().use { input ->
+            val buf = ByteArray(8192)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Added, removed and changed relative paths between two snapshots. Empty if they are equal. */
+    private fun describeSnapshotDiff(before: Map<String, String>, after: Map<String, String>): String {
+        val lines = ArrayList<String>()
+        for (k in after.keys - before.keys) lines += "added: $k"
+        for (k in before.keys - after.keys) lines += "removed: $k"
+        for (k in before.keys.intersect(after.keys)) {
+            val x = before[k]!!
+            val y = after[k]!!
+            if (x != y) lines += "changed: $k (${describeEntryChange(x, y)})"
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun describeEntryChange(x: String, y: String): String {
+        val a = x.split('|')
+        val b = y.split('|')
+        if (a[0] != b[0]) return "kind ${a[0]} -> ${b[0]}"
+        val names = listOf("size", "mtime", "sha256")
+        return (1..3).filter { a.getOrNull(it) != b.getOrNull(it) }
+            .joinToString(", ") { "${names[it - 1]} ${a.getOrNull(it)} -> ${b.getOrNull(it)}" }
+    }
+
+    // ---- Temporary-tree fixtures: each gate must fail on a violating tree and pass on a clean one ----
+
+    // Fixture trees hold five or fewer sources, so the source-count floor is a parameter. Five clean
+    // files pass; four (one deleted) must also pass so a missing file is reported only by N34.
+    private val fixtureFloor = 3
+
+    private val cleanTree: Map<String, String> = linkedMapOf(
+        "GuardReason.kt" to "package dev.jarvis.assistant.net\n\ninternal enum class GuardReason { FIRST, SECOND }\n",
+        "HostRule.kt" to "package dev.jarvis.assistant.net\n\ninternal object HostRule\n",
+        "AddressPolicy.kt" to "package dev.jarvis.assistant.net\n\n" +
+            "internal interface AddressPolicy\n\n" +
+            "internal enum class AddressClass { LOOPBACK, PUBLIC }\n\n" +
+            "internal object ProductionAddressPolicy : AddressPolicy\n",
+        "GuardCtx.kt" to "package dev.jarvis.assistant.net\n\nimport java.io.Closeable\n\ninternal class GuardCtx\n",
+        "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class NetworkSnapshot\n",
+    )
+
+    /** A clean five-file tree under a fresh temporary directory. Returns the fixture main root. */
+    private fun buildCleanTree(): File {
+        val root = tmp.newFolder("fixture")
+        val dir = netDirOf(root)
+        dir.mkdirs()
+        for ((name, text) in cleanTree) File(dir, name).writeText(text)
+        return root
+    }
+
+    private fun appendToFixture(root: File, name: String, extra: String) {
+        File(netDirOf(root), name).appendText(extra)
+    }
+
+    private fun assertExactly(findings: List<Finding>, vararg expected: Pair<String, String>) {
+        assertEquals(
+            describe(findings),
+            expected.map { "${it.first}@${it.second}" }.sorted(),
+            findings.map { "${it.rule}@${it.file}" }.sorted(),
+        )
+    }
+
+    @Test
+    fun f01_clean_tree_produces_no_findings() {
+        val findings = allGates(buildCleanTree(), fixtureFloor)
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun f02_n11_second_address_policy_implementer_is_flagged() {
+        val root = buildCleanTree()
+        val other = File(root, "java/dev/jarvis/assistant/other")
+        other.mkdirs()
+        File(other, "Second.kt").writeText(
+            "package dev.jarvis.assistant.other\n\ninternal object SecondPolicy : dev.jarvis.assistant.net.AddressPolicy\n",
+        )
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N11_COUNT to "(main sources)")
+        assertTrue(describe(findings), findings[0].detail.contains("Second.kt"))
+    }
+
+    @Test
+    fun f03_n31_okhttp3_import_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nimport okhttp3.OkHttpClient\n")
+        val findings = allGates(root, fixtureFloor)
+        // An import line is also code, so the import rule and the named-in-code rule both match it.
+        // Two distinct N31 findings is the intended behavior of the current gate rules.
+        assertExactly(findings, RuleId.N31_IMPORT to "GuardCtx.kt", RuleId.N31_NAMED_IN_CODE to "GuardCtx.kt")
+        assertTrue(describe(findings), findings.all { it.gate == "N31" })
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N31_IMPORT }.detail.contains("import okhttp3.OkHttpClient"))
+    }
+
+    @Test
+    fun f04_n31_android_reference_in_code_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nfun x() = android.os.Build.VERSION.SDK_INT\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N31_NAMED_IN_CODE to "GuardCtx.kt")
+        assertFalse(describe(findings), findings.any { it.rule == RuleId.N31_IMPORT })
+        assertTrue(describe(findings), findings[0].detail.contains("android"))
+    }
+
+    @Test
+    fun f05_n32_banned_wording_in_a_comment_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "HostRule.kt", "// this check ensures nothing\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N32_BANNED_PHRASE to "HostRule.kt")
+        assertTrue(describe(findings), findings[0].detail.contains("ensures"))
+    }
+
+    @Test
+    fun f06_n33_allowLoopback_identifier_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nval allowLoopback = false\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N33_BYPASS_NAME to "GuardCtx.kt")
+        assertTrue(describe(findings), findings[0].detail.contains("allowLoopback"))
+    }
+
+    @Test
+    fun f07_n33_mixed_case_loopback_identifier_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "NetworkSnapshot.kt", "\nval loopbackMode = false\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N33_LOOPBACK_TOKEN to "NetworkSnapshot.kt")
+        assertTrue(describe(findings), findings[0].detail.contains("loopbackMode"))
+    }
+
+    @Test
+    fun f08_n33_missing_loopback_exemption_token_is_flagged() {
+        val root = buildCleanTree()
+        val f = File(netDirOf(root), "AddressPolicy.kt")
+        f.writeText(f.readText().replace("{ LOOPBACK, PUBLIC }", "{ PUBLIC }"))
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N33_EXEMPTION_SET to "(manifest files)")
+        assertTrue(describe(findings), findings[0].detail.contains("LOOPBACK"))
+    }
+
+    @Test
+    fun f09_n34_unexpected_file_is_flagged() {
+        val root = buildCleanTree()
+        File(netDirOf(root), "Extra.kt").writeText("package dev.jarvis.assistant.net\n\ninternal object Extra\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N34_UNEXPECTED to "Extra.kt")
+    }
+
+    @Test
+    fun f10_n34_missing_manifest_file_is_flagged() {
+        val root = buildCleanTree()
+        assertTrue(File(netDirOf(root), "NetworkSnapshot.kt").delete())
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N34_MISSING to "NetworkSnapshot.kt")
+    }
+
+    @Test
+    fun f11_n34_unexpected_subdirectory_is_flagged() {
+        val root = buildCleanTree()
+        assertTrue(File(netDirOf(root), "extra").mkdirs())
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N34_UNEXPECTED to "extra")
+    }
+
+    @Test
+    fun f12_fixtures_are_isolated_from_the_live_tree() {
+        // Exact before/after comparison of the live net/ tree: recursive entries, sizes, mtimes and
+        // SHA-256 of every file. The live tree is only read.
+        val before = snapshotNet(netDir())
+        assertTrue("live snapshot must contain files", before.values.any { it.startsWith("file|") })
+
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nval allowLoopback = false\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N33_BYPASS_NAME to "GuardCtx.kt")
+
+        val live = mainRoot().canonicalFile
+        val fixture = root.canonicalFile
+        assertFalse(
+            "fixture root ${fixture.path} must not be inside the live main root ${live.path}",
+            fixture == live || fixture.path.startsWith(live.path + File.separator),
+        )
+        assertTrue(
+            "fixture AddressPolicy.kt must differ from the live file",
+            File(netDirOf(root), "AddressPolicy.kt").readText() != File(netDir(), "AddressPolicy.kt").readText(),
+        )
+
+        val after = snapshotNet(netDir())
+        val diff = describeSnapshotDiff(before, after)
+        assertTrue("live net/ tree changed:\n$diff", diff.isEmpty())
+        assertEquals(before, after)
     }
 }
