@@ -12,14 +12,14 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Tier N. Static gates over the source text of the H1a-3a files, as listed in the H1 plan:
+ * Tier N. Static gates over the source text of the files listed in the manifest below:
  * one AddressPolicy implementation, no OkHttp or android imports in the pure files, none of the
  * banned wording, and none of the identifiers that would name a test bypass.
  *
  * These read source files. They fail loudly if the files cannot be found, so a bad working
  * directory can never turn them into passes. They are textual: they catch the patterns described
- * in each test and nothing else. The scope is the five H1a-3a files only. A later stage that adds
- * files to net/ extends this list on purpose, with its own approval.
+ * in each test and nothing else. The scope is the manifest files only. A stage that adds files to
+ * net/ extends the manifest on purpose, with its own approval.
  *
  * Structure. Each gate is a function over a root directory and returns findings of the form
  * (gate, rule, file, detail). The live tests below run the gates over the real main source root and
@@ -62,6 +62,7 @@ class NetGateTest {
         "AddressPolicy.kt" to Role.PURE,
         "GuardCtx.kt" to Role.PURE,
         "NetworkSnapshot.kt" to Role.PURE,
+        "Transport.kt" to Role.PURE,
     )
 
     private val files: List<String> = manifest.keys.toList()
@@ -246,11 +247,14 @@ class NetGateTest {
     }
 
     @Test
-    fun n34_the_net_directory_holds_exactly_the_five_files_of_this_stage() {
+    fun n34_the_net_directory_holds_exactly_the_manifest_files() {
         val findings = gateN34(mainRoot())
         assertTrue(describe(findings), findings.isEmpty())
-        // The manifest itself is the five files of this stage.
-        assertEquals(setOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt"), manifest.keys)
+        // The manifest itself is the exact set of files in net/, written out here on purpose.
+        assertEquals(
+            setOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt", "Transport.kt"),
+            manifest.keys,
+        )
     }
 
     // ---- Live-tree isolation guard (read-only, runs around every test in this class) ----
@@ -324,8 +328,8 @@ class NetGateTest {
 
     // ---- Temporary-tree fixtures: each gate must fail on a violating tree and pass on a clean one ----
 
-    // Fixture trees hold five or fewer sources, so the source-count floor is a parameter. Five clean
-    // files pass; four (one deleted) must also pass so a missing file is reported only by N34.
+    // Fixture trees hold few sources, so the source-count floor is a parameter. The full clean tree
+    // passes; a tree with one file deleted must also pass so a missing file is reported only by N34.
     private val fixtureFloor = 3
 
     private val cleanTree: Map<String, String> = linkedMapOf(
@@ -337,9 +341,10 @@ class NetGateTest {
             "internal object ProductionAddressPolicy : AddressPolicy\n",
         "GuardCtx.kt" to "package dev.jarvis.assistant.net\n\nimport java.io.Closeable\n\ninternal class GuardCtx\n",
         "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class NetworkSnapshot\n",
+        "Transport.kt" to "package dev.jarvis.assistant.net\n\ninternal interface Transport\n",
     )
 
-    /** A clean five-file tree under a fresh temporary directory. Returns the fixture main root. */
+    /** A clean tree of the manifest files under a fresh temporary directory. Returns the fixture main root. */
     private fun buildCleanTree(): File {
         val root = tmp.newFolder("fixture")
         val dir = netDirOf(root)
@@ -399,6 +404,17 @@ class NetGateTest {
         assertExactly(findings, RuleId.N31_NAMED_IN_CODE to "GuardCtx.kt")
         assertFalse(describe(findings), findings.any { it.rule == RuleId.N31_IMPORT })
         assertTrue(describe(findings), findings[0].detail.contains("android"))
+    }
+
+    @Test
+    fun f13_n31_okhttp3_import_in_transport_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "Transport.kt", "\nimport okhttp3.OkHttpClient\n")
+        val findings = allGates(root, fixtureFloor)
+        // Same two distinct N31 rules as f03, here for the transport file.
+        assertExactly(findings, RuleId.N31_IMPORT to "Transport.kt", RuleId.N31_NAMED_IN_CODE to "Transport.kt")
+        assertTrue(describe(findings), findings.all { it.gate == "N31" })
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N31_IMPORT }.detail.contains("import okhttp3.OkHttpClient"))
     }
 
     @Test
