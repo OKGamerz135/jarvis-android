@@ -30,8 +30,9 @@ import org.junit.rules.TemporaryFolder
  * rest of that line is dropped before the code-based gates (N11, N31, N33) look at it. The five
  * files contain no such string today. This stage documents the limitation and does not change it.
  *
- * Role mismatch. The manifest holds one role, PURE. Role-mismatch detection is NOT exercised or
- * validated by this stage. It is deferred until more than one role exists.
+ * Roles. The manifest holds two roles. A PURE file may import no android type (N31, exercised by
+ * f04 and f14). An ANDROID file may import android types but no okhttp3 or okio (N35, exercised by
+ * f15). Nothing beyond these import rules is checked about a file's role.
  */
 class NetGateTest {
 
@@ -49,13 +50,15 @@ class NetGateTest {
         const val N33_BYPASS_NAME = "N33.bypass-name"
         const val N33_LOOPBACK_TOKEN = "N33.loopback-token"
         const val N33_EXEMPTION_SET = "N33.exemption-set"
+        const val N35_IMPORT = "N35.import"
+        const val N35_NAMED_IN_CODE = "N35.named-in-code"
         const val N34_UNEXPECTED = "N34.unexpected"
         const val N34_MISSING = "N34.missing"
     }
 
-    private enum class Role { PURE }
+    private enum class Role { PURE, ANDROID }
 
-    /** File name to role. One role only (see the class comment on role mismatch). */
+    /** File name to role (see the class comment on roles). */
     private val manifest: Map<String, Role> = linkedMapOf(
         "GuardReason.kt" to Role.PURE,
         "HostRule.kt" to Role.PURE,
@@ -63,11 +66,14 @@ class NetGateTest {
         "GuardCtx.kt" to Role.PURE,
         "NetworkSnapshot.kt" to Role.PURE,
         "Transport.kt" to Role.PURE,
+        "AndroidNetworkSnapshot.kt" to Role.ANDROID,
     )
 
     private val files: List<String> = manifest.keys.toList()
 
     private val pureFiles: List<String> = manifest.filterValues { it == Role.PURE }.keys.toList()
+
+    private val androidFiles: List<String> = manifest.filterValues { it == Role.ANDROID }.keys.toList()
 
     private fun mainRoot(): File {
         val candidates = listOf(File("src/main"), File("app/src/main"))
@@ -186,6 +192,23 @@ class NetGateTest {
         return out
     }
 
+    /** N35: the ANDROID-role files import no okhttp3 or okio, and name no okhttp3 package in code. */
+    private fun gateN35(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        for (name in androidFiles) {
+            val code = stripComments(gateText(root, name) ?: continue)
+            for (i in code.lines().map { it.trim() }.filter { it.startsWith("import ") }) {
+                if (i.startsWith("import okhttp3") || i.startsWith("import okio")) {
+                    out += Finding("N35", RuleId.N35_IMPORT, name, "'$i'")
+                }
+            }
+            if (Regex("\\bokhttp3\\.").containsMatchIn(code)) {
+                out += Finding("N35", RuleId.N35_NAMED_IN_CODE, name, "must not name okhttp3 in code")
+            }
+        }
+        return out
+    }
+
     /** N34: the net directory holds exactly the manifest files, no more and no fewer. */
     private fun gateN34(root: File): List<Finding> {
         val out = ArrayList<Finding>()
@@ -202,7 +225,7 @@ class NetGateTest {
 
     /** All gates over [root]. */
     private fun allGates(root: File, sourceFloor: Int): List<Finding> =
-        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root)
+        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root) + gateN35(root)
 
     // ---- Live tests: the gates over the real main source root ----
 
@@ -247,12 +270,22 @@ class NetGateTest {
     }
 
     @Test
+    fun n35_android_role_file_imports_no_okhttp() {
+        assertManifestFilesExist()
+        val findings = gateN35(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
     fun n34_the_net_directory_holds_exactly_the_manifest_files() {
         val findings = gateN34(mainRoot())
         assertTrue(describe(findings), findings.isEmpty())
         // The manifest itself is the exact set of files in net/, written out here on purpose.
         assertEquals(
-            setOf("GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt", "Transport.kt"),
+            setOf(
+                "GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt", "Transport.kt",
+                "AndroidNetworkSnapshot.kt",
+            ),
             manifest.keys,
         )
     }
@@ -342,6 +375,7 @@ class NetGateTest {
         "GuardCtx.kt" to "package dev.jarvis.assistant.net\n\nimport java.io.Closeable\n\ninternal class GuardCtx\n",
         "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class NetworkSnapshot\n",
         "Transport.kt" to "package dev.jarvis.assistant.net\n\ninternal interface Transport\n",
+        "AndroidNetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class AndroidNetworkSnapshot\n",
     )
 
     /** A clean tree of the manifest files under a fresh temporary directory. Returns the fixture main root. */
@@ -415,6 +449,28 @@ class NetGateTest {
         assertExactly(findings, RuleId.N31_IMPORT to "Transport.kt", RuleId.N31_NAMED_IN_CODE to "Transport.kt")
         assertTrue(describe(findings), findings.all { it.gate == "N31" })
         assertTrue(describe(findings), findings.first { it.rule == RuleId.N31_IMPORT }.detail.contains("import okhttp3.OkHttpClient"))
+    }
+
+    @Test
+    fun f14_n31_android_import_in_a_pure_file_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nimport android.net.Network\n")
+        val findings = allGates(root, fixtureFloor)
+        // A PURE file importing an android type: the import rule and the named-in-code rule both match.
+        assertExactly(findings, RuleId.N31_IMPORT to "GuardCtx.kt", RuleId.N31_NAMED_IN_CODE to "GuardCtx.kt")
+        assertTrue(describe(findings), findings.all { it.gate == "N31" })
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N31_IMPORT }.detail.contains("import android.net.Network"))
+    }
+
+    @Test
+    fun f15_n35_okhttp3_import_in_the_android_role_file_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "AndroidNetworkSnapshot.kt", "\nimport okhttp3.OkHttpClient\n")
+        val findings = allGates(root, fixtureFloor)
+        // Two distinct N35 findings, for the import and for the name in code. N31 does not scan this file.
+        assertExactly(findings, RuleId.N35_IMPORT to "AndroidNetworkSnapshot.kt", RuleId.N35_NAMED_IN_CODE to "AndroidNetworkSnapshot.kt")
+        assertTrue(describe(findings), findings.all { it.gate == "N35" })
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N35_IMPORT }.detail.contains("import okhttp3.OkHttpClient"))
     }
 
     @Test
