@@ -50,6 +50,12 @@ class NetGateTest {
         const val N33_BYPASS_NAME = "N33.bypass-name"
         const val N33_LOOPBACK_TOKEN = "N33.loopback-token"
         const val N33_EXEMPTION_SET = "N33.exemption-set"
+        const val N36_COUNT = "N36.implementer-count"
+        const val N36_NAME = "N36.config-name"
+        const val N37_PRODUCTION_SOURCE = "N37.production-source"
+        const val N37_SOURCE_PARAMETER = "N37.source-parameter"
+        const val N37_SOURCE_IMPLEMENTER = "N37.source-implementer"
+        const val N38_TRUST_CONSTRUCTION = "N38.trust-construction"
         const val N35_IMPORT = "N35.import"
         const val N35_NAMED_IN_CODE = "N35.named-in-code"
         const val N34_UNEXPECTED = "N34.unexpected"
@@ -67,6 +73,7 @@ class NetGateTest {
         "NetworkSnapshot.kt" to Role.PURE,
         "Transport.kt" to Role.PURE,
         "AndroidNetworkSnapshot.kt" to Role.ANDROID,
+        "GuardConfig.kt" to Role.PURE,
     )
 
     private val files: List<String> = manifest.keys.toList()
@@ -110,6 +117,18 @@ class NetGateTest {
     private val implementer = Regex(
         "\\b(?:object|class)\\s+\\w+(?:\\s*\\([^)]*\\))?\\s*:\\s*[^{=]*?\\bAddressPolicy\\b|\\bobject\\s*:\\s*[^{=]*?\\bAddressPolicy\\b",
     )
+
+    // Same shape as [implementer], for a supertype named GuardConfig or NetworkStateSource. The
+    // supertype list may not cross a closing brace, so an earlier declaration cannot reach a later type.
+    private fun implementerOf(type: String) = Regex(
+        "\\b(?:object|class)\\s+\\w+(?:\\s*\\([^)]*\\))?\\s*:\\s*[^{=}]*?\\b$type\\b|\\bobject\\s*:\\s*[^{=}]*?\\b$type\\b",
+    )
+
+    private val configImplementer = implementerOf("GuardConfig")
+    private val sourceImplementer = implementerOf("NetworkStateSource")
+
+    private fun mainSources(root: File): List<File> =
+        root.walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.toList()
 
     // ---- Gates: functions over a root directory ----
 
@@ -192,6 +211,61 @@ class NetGateTest {
         return out
     }
 
+    /** N36: exactly one GuardConfig implementation under [root], and it is ProductionGuardConfig. */
+    private fun gateN36(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val hits = mainSources(root).flatMap { f -> configImplementer.findAll(stripComments(f.readText())).map { f.name to it.value }.toList() }
+        if (hits.size != 1) {
+            out += Finding("N36", RuleId.N36_COUNT, "(main sources)", "implementations: $hits")
+        } else if (!hits[0].second.contains("ProductionGuardConfig")) {
+            out += Finding("N36", RuleId.N36_NAME, hits[0].first, hits[0].second)
+        }
+        return out
+    }
+
+    /**
+     * N37: ProductionGuardConfig is built from AndroidNetworkSnapshot and takes no NetworkStateSource
+     * parameter (A2 section 3.4 (i)), and AndroidNetworkSnapshot is the only implementer of
+     * NetworkStateSource in main. This reads text. It cannot show which source is used at run time.
+     */
+    private fun gateN37(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val header = Regex("\\bclass\\s+ProductionGuardConfig\\s*\\(([^)]*)\\)")
+        val sources = mainSources(root)
+        val found = sources.firstNotNullOfOrNull { f -> header.find(stripComments(f.readText()))?.let { f.name to it.groupValues[1] } }
+        if (found == null) {
+            out += Finding("N37", RuleId.N37_PRODUCTION_SOURCE, "(main sources)", "ProductionGuardConfig with a constructor was not found")
+        } else {
+            val params = found.second
+            if (!Regex("\\bAndroidNetworkSnapshot\\b").containsMatchIn(params)) {
+                out += Finding("N37", RuleId.N37_PRODUCTION_SOURCE, found.first, "constructor must take AndroidNetworkSnapshot: '$params'")
+            }
+            if (Regex("\\bNetworkStateSource\\b").containsMatchIn(params)) {
+                out += Finding("N37", RuleId.N37_SOURCE_PARAMETER, found.first, "constructor must not take NetworkStateSource: '$params'")
+            }
+        }
+        val hits = sources.flatMap { f -> sourceImplementer.findAll(stripComments(f.readText())).map { f.name to it.value }.toList() }
+        if (hits.size != 1 || !hits[0].second.contains("AndroidNetworkSnapshot")) {
+            out += Finding("N37", RuleId.N37_SOURCE_IMPLEMENTER, "(main sources)", "NetworkStateSource implementations: $hits")
+        }
+        return out
+    }
+
+    /** N38: no file in the manifest names SSLContext, a trust manager or a HostnameVerifier. */
+    private fun gateN38(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val token = Regex("[A-Za-z_][A-Za-z0-9_]*")
+        for (name in files) {
+            val reported = LinkedHashSet<String>()
+            for (t in token.findAll(stripComments(gateText(root, name) ?: continue)).map { it.value }) {
+                if (t.contains("SSLContext") || t.contains("TrustManager") || t.contains("HostnameVerifier")) {
+                    if (reported.add(t)) out += Finding("N38", RuleId.N38_TRUST_CONSTRUCTION, name, "identifier '$t'")
+                }
+            }
+        }
+        return out
+    }
+
     /** N35: the ANDROID-role files import no okhttp3 or okio, and name no okhttp3 package in code. */
     private fun gateN35(root: File): List<Finding> {
         val out = ArrayList<Finding>()
@@ -225,7 +299,7 @@ class NetGateTest {
 
     /** All gates over [root]. */
     private fun allGates(root: File, sourceFloor: Int): List<Finding> =
-        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root) + gateN35(root)
+        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root) + gateN35(root) + gateN36(root) + gateN37(root) + gateN38(root)
 
     // ---- Live tests: the gates over the real main source root ----
 
@@ -277,6 +351,49 @@ class NetGateTest {
     }
 
     @Test
+    fun n36_exactly_one_guard_config_implementation() {
+        // The detector must see what it is meant to see.
+        for (positive in listOf(
+            "internal class ProductionGuardConfig(snapshot: AndroidNetworkSnapshot) : GuardConfig {",
+            "internal object X : GuardConfig {",
+            "val p = object : GuardConfig {",
+        )) assertTrue("detector must match: $positive", configImplementer.containsMatchIn(positive))
+        for (negative in listOf(
+            "class Z(private val config: GuardConfig) {",
+            "fun f(c: GuardConfig) {",
+            "internal interface GuardConfig {",
+            "internal class OtherGuardConfigHolder {",
+        )) assertFalse("detector must not match: $negative", configImplementer.containsMatchIn(negative))
+
+        val findings = gateN36(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun n37_production_config_uses_android_snapshot() {
+        for (positive in listOf(
+            "internal class AndroidNetworkSnapshot(private val c: ConnectivityManager) : NetworkStateSource {",
+            "val s = object : NetworkStateSource {",
+        )) assertTrue("detector must match: $positive", sourceImplementer.containsMatchIn(positive))
+        for (negative in listOf(
+            "private val source: NetworkStateSource,",
+            "internal interface NetworkStateSource {",
+            "object NoNetwork : Baseline\n}\ninternal class X(\n    private val s: NetworkStateSource,\n) {",
+        )) assertFalse("detector must not match: $negative", sourceImplementer.containsMatchIn(negative))
+
+        assertManifestFilesExist()
+        val findings = gateN37(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun n38_no_trust_construction_in_net() {
+        assertManifestFilesExist()
+        val findings = gateN38(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
     fun n34_the_net_directory_holds_exactly_the_manifest_files() {
         val findings = gateN34(mainRoot())
         assertTrue(describe(findings), findings.isEmpty())
@@ -284,7 +401,7 @@ class NetGateTest {
         assertEquals(
             setOf(
                 "GuardReason.kt", "HostRule.kt", "AddressPolicy.kt", "GuardCtx.kt", "NetworkSnapshot.kt", "Transport.kt",
-                "AndroidNetworkSnapshot.kt",
+                "AndroidNetworkSnapshot.kt", "GuardConfig.kt",
             ),
             manifest.keys,
         )
@@ -373,9 +490,12 @@ class NetGateTest {
             "internal enum class AddressClass { LOOPBACK, PUBLIC }\n\n" +
             "internal object ProductionAddressPolicy : AddressPolicy\n",
         "GuardCtx.kt" to "package dev.jarvis.assistant.net\n\nimport java.io.Closeable\n\ninternal class GuardCtx\n",
-        "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class NetworkSnapshot\n",
+        "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal interface NetworkStateSource\n\ninternal class NetworkSnapshot\n",
         "Transport.kt" to "package dev.jarvis.assistant.net\n\ninternal interface Transport\n",
-        "AndroidNetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class AndroidNetworkSnapshot\n",
+        "AndroidNetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class AndroidNetworkSnapshot : NetworkStateSource\n",
+        "GuardConfig.kt" to "package dev.jarvis.assistant.net\n\ninternal interface GuardConfig\n\n" +
+            "internal class ProductionGuardConfig(snapshot: AndroidNetworkSnapshot) : GuardConfig {\n" +
+            "    val source: NetworkStateSource = snapshot\n}\n",
     )
 
     /** A clean tree of the manifest files under a fresh temporary directory. Returns the fixture main root. */
@@ -471,6 +591,54 @@ class NetGateTest {
         assertExactly(findings, RuleId.N35_IMPORT to "AndroidNetworkSnapshot.kt", RuleId.N35_NAMED_IN_CODE to "AndroidNetworkSnapshot.kt")
         assertTrue(describe(findings), findings.all { it.gate == "N35" })
         assertTrue(describe(findings), findings.first { it.rule == RuleId.N35_IMPORT }.detail.contains("import okhttp3.OkHttpClient"))
+    }
+
+    @Test
+    fun f16_n36_second_guard_config_implementer_is_flagged() {
+        val root = buildCleanTree()
+        val other = File(root, "java/dev/jarvis/assistant/other")
+        other.mkdirs()
+        File(other, "SecondConfig.kt").writeText(
+            "package dev.jarvis.assistant.other\n\ninternal object SecondConfig : dev.jarvis.assistant.net.GuardConfig\n",
+        )
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N36_COUNT to "(main sources)")
+        assertTrue(describe(findings), findings[0].detail.contains("SecondConfig.kt"))
+    }
+
+    @Test
+    fun f17_n37_production_config_source_rules_are_flagged() {
+        val root = buildCleanTree()
+        // The production config takes the interface instead of the concrete type, and a second
+        // implementer of the source interface exists elsewhere in main.
+        val config = File(netDirOf(root), "GuardConfig.kt")
+        config.writeText(config.readText().replace("snapshot: AndroidNetworkSnapshot", "snapshot: NetworkStateSource"))
+        val other = File(root, "java/dev/jarvis/assistant/other")
+        other.mkdirs()
+        File(other, "FakeSource.kt").writeText(
+            "package dev.jarvis.assistant.other\n\ninternal object FakeSource : dev.jarvis.assistant.net.NetworkStateSource\n",
+        )
+        val findings = allGates(root, fixtureFloor)
+        // Three distinct N37 rules, each asserted by its identifier.
+        assertExactly(
+            findings,
+            RuleId.N37_PRODUCTION_SOURCE to "GuardConfig.kt",
+            RuleId.N37_SOURCE_PARAMETER to "GuardConfig.kt",
+            RuleId.N37_SOURCE_IMPLEMENTER to "(main sources)",
+        )
+        assertTrue(describe(findings), findings.all { it.gate == "N37" })
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_PRODUCTION_SOURCE }.detail.contains("must take AndroidNetworkSnapshot"))
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_SOURCE_PARAMETER }.detail.contains("must not take NetworkStateSource"))
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_SOURCE_IMPLEMENTER }.detail.contains("FakeSource.kt"))
+    }
+
+    @Test
+    fun f18_n38_trust_construction_in_net_is_flagged() {
+        val root = buildCleanTree()
+        appendToFixture(root, "GuardCtx.kt", "\nval c = javax.net.ssl.SSLContext.getInstance(\"TLS\")\n")
+        val findings = allGates(root, fixtureFloor)
+        assertExactly(findings, RuleId.N38_TRUST_CONSTRUCTION to "GuardCtx.kt")
+        assertTrue(describe(findings), findings[0].detail.contains("SSLContext"))
     }
 
     @Test
