@@ -33,6 +33,25 @@ import org.junit.rules.TemporaryFolder
  * Roles. The manifest holds two roles. A PURE file may import no android type (N31, exercised by
  * f04 and f14). An ANDROID file may import android types but no okhttp3 or okio (N35, exercised by
  * f15). Nothing beyond these import rules is checked about a file's role.
+ *
+ * N39. Two checks on the configuration seam, both over code lines (see [codeLines]).
+ * (1) Shape pin: the normalized code of GuardConfig.kt must equal [guardConfigGolden].
+ * (2) Naming census: GuardConfig and ProductionGuardConfig may be named only in net/GuardConfig.kt;
+ * NetworkStateSource only in net/NetworkSnapshot.kt, net/AndroidNetworkSnapshot.kt and
+ * net/GuardConfig.kt; AddressPolicy only in net/AddressPolicy.kt and net/GuardConfig.kt. The census
+ * is deliberately conservative: a string literal, a trailing comment or an unstarred block-comment
+ * line that names one of these types is reported. Own-line comments and starred KDoc are not.
+ * Reflection, test sources and run-time behavior are not covered.
+ *
+ * Maintenance of the golden and the allow-lists. A mismatch is always a stop-and-review condition.
+ * Never regenerate or accept a new golden automatically. Any update needs, in this order:
+ * a comparison against A2 section 4 (the four allowed differences: address policy, resolver, trust
+ * factory, network-state source); an explanation of the structural difference; and separate owner
+ * approval. The stage plan lists the new golden in full beside the old one, each allow-list
+ * addition as an exact path with a reason, the fixtures changed or added, and the test arithmetic.
+ * A new GuardConfig member that is not one of the four allowed differences means stop. The change
+ * lands in the same commit as the main-code change. Allow-lists stay exact paths and are never
+ * relaxed by deletion or wildcard. Fixtures derive their configuration from the clean tree.
  */
 class NetGateTest {
 
@@ -56,6 +75,10 @@ class NetGateTest {
         const val N37_SOURCE_PARAMETER = "N37.source-parameter"
         const val N37_SOURCE_IMPLEMENTER = "N37.source-implementer"
         const val N38_TRUST_CONSTRUCTION = "N38.trust-construction"
+        const val N39_CONFIG_SHAPE = "N39.config-shape"
+        const val N39_CONFIG_NAMED_OUTSIDE = "N39.config-named-outside"
+        const val N39_SOURCE_NAMED_OUTSIDE = "N39.source-named-outside"
+        const val N39_POLICY_NAMED_OUTSIDE = "N39.policy-named-outside"
         const val N35_IMPORT = "N35.import"
         const val N35_NAMED_IN_CODE = "N35.named-in-code"
         const val N34_UNEXPECTED = "N34.unexpected"
@@ -278,6 +301,73 @@ class NetGateTest {
         return out
     }
 
+    /**
+     * The lines of [source] that can hold code. Blank lines and lines that start with "//" are
+     * dropped. For a line that starts with "/*" or "*", only the text after the last "*/" is kept, if
+     * any. Every other line is kept whole. Nothing is stripped inside a line, so a "//" inside a
+     * string literal cannot hide code. A trailing comment stays on its code line.
+     */
+    private fun codeLines(source: String): List<String> = source.lines().mapNotNull { raw ->
+        val t = raw.trim()
+        when {
+            t.isEmpty() || t.startsWith("//") -> null
+            t.startsWith("/*") || t.startsWith("*") -> {
+                val i = t.lastIndexOf("*/")
+                if (i >= 0) t.substring(i + 2).trim().ifEmpty { null } else null
+            }
+            else -> t
+        }
+    }
+
+    /** The code of a file as one normalized line: whitespace collapsed, no trailing comma, no padding inside parentheses. */
+    private fun normalizeShape(source: String): String =
+        codeLines(source).joinToString(" ").replace(Regex("\\s+"), " ")
+            .replace(Regex(",\\s*\\)"), ")").replace(Regex("\\(\\s+"), "(").replace(Regex("\\s+\\)"), ")").trim()
+
+    /** The approved code of net/GuardConfig.kt (A2 section 4: address policy and network-state source). See the class comment for how it changes. */
+    private val guardConfigGolden =
+        "package dev.jarvis.assistant.net internal interface GuardConfig { " +
+            "val addressPolicy: AddressPolicy val networkState: NetworkStateSource } " +
+            "internal class ProductionGuardConfig(snapshot: AndroidNetworkSnapshot) : GuardConfig { " +
+            "override val addressPolicy: AddressPolicy = ProductionAddressPolicy " +
+            "override val networkState: NetworkStateSource = snapshot }"
+
+    private val netPrefix = "java/dev/jarvis/assistant/net/"
+    private val n39ConfigAllowed = setOf(netPrefix + "GuardConfig.kt")
+    private val n39SourceAllowed = setOf(netPrefix + "NetworkSnapshot.kt", netPrefix + "AndroidNetworkSnapshot.kt", netPrefix + "GuardConfig.kt")
+    private val n39PolicyAllowed = setOf(netPrefix + "AddressPolicy.kt", netPrefix + "GuardConfig.kt")
+
+    /** N39: the GuardConfig.kt shape pin and the naming census. A mismatch is a stop-and-review condition. */
+    private fun gateN39(root: File): List<Finding> {
+        val out = ArrayList<Finding>()
+        val config = File(netDirOf(root), "GuardConfig.kt")
+        if (config.isFile) {
+            val actual = normalizeShape(config.readText())
+            if (actual != guardConfigGolden) {
+                out += Finding(
+                    "N39", RuleId.N39_CONFIG_SHAPE, "GuardConfig.kt",
+                    "STOP AND REVIEW. Do not regenerate the golden. See the maintenance rule in the class comment.\n" +
+                        "expected: $guardConfigGolden\nactual:   $actual",
+                )
+            }
+        }
+        for (f in mainSources(root)) {
+            val rel = f.relativeTo(root).path.replace(File.separatorChar, '/')
+            val lines = codeLines(f.readText())
+            fun names(type: String) = lines.any { Regex("\\b$type\\b").containsMatchIn(it) }
+            if (rel !in n39ConfigAllowed && (names("GuardConfig") || names("ProductionGuardConfig"))) {
+                out += Finding("N39", RuleId.N39_CONFIG_NAMED_OUTSIDE, f.name, "$rel names GuardConfig or ProductionGuardConfig")
+            }
+            if (rel !in n39SourceAllowed && names("NetworkStateSource")) {
+                out += Finding("N39", RuleId.N39_SOURCE_NAMED_OUTSIDE, f.name, "$rel names NetworkStateSource")
+            }
+            if (rel !in n39PolicyAllowed && names("AddressPolicy")) {
+                out += Finding("N39", RuleId.N39_POLICY_NAMED_OUTSIDE, f.name, "$rel names AddressPolicy")
+            }
+        }
+        return out
+    }
+
     /** N35: the ANDROID-role files import no okhttp3 or okio, and name no okhttp3 package in code. */
     private fun gateN35(root: File): List<Finding> {
         val out = ArrayList<Finding>()
@@ -311,7 +401,7 @@ class NetGateTest {
 
     /** All gates over [root]. */
     private fun allGates(root: File, sourceFloor: Int): List<Finding> =
-        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root) + gateN35(root) + gateN36(root) + gateN37(root) + gateN38(root)
+        gateN11(root, sourceFloor) + gateN31(root) + gateN32(root) + gateN33(root) + gateN34(root) + gateN35(root) + gateN36(root) + gateN37(root) + gateN38(root) + gateN39(root)
 
     // ---- Live tests: the gates over the real main source root ----
 
@@ -404,6 +494,27 @@ class NetGateTest {
     fun n38_no_trust_construction_in_net() {
         assertManifestFilesExist()
         val findings = gateN38(mainRoot())
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun n39_guard_config_shape_and_naming_census_on_the_real_tree() {
+        // The line filter must keep what it is meant to keep and drop what it is meant to drop.
+        assertEquals(
+            listOf("val a = 1", "val b = 2 // trailing"),
+            codeLines("// own line\n\n/**\n * doc\n */\nval a = 1\n   val b = 2 // trailing\n"),
+        )
+        assertEquals(listOf("val c = 3"), codeLines("/* x */ val c = 3"))
+        assertEquals(listOf("unstarred line"), codeLines("/*\nunstarred line\n*/"))
+        // The shape normalization ignores layout, comments and a trailing comma, and nothing else.
+        assertEquals(
+            normalizeShape("// note\nclass A(\n    x: Int,\n)\n/* other note */\n"),
+            normalizeShape("class A(x: Int)"),
+        )
+        assertFalse(normalizeShape("class A(x: Int)") == normalizeShape("class A(x: Long)"))
+
+        assertManifestFilesExist()
+        val findings = gateN39(mainRoot())
         assertTrue(describe(findings), findings.isEmpty())
     }
 
@@ -507,9 +618,13 @@ class NetGateTest {
         "NetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal interface NetworkStateSource\n\ninternal class NetworkSnapshot\n",
         "Transport.kt" to "package dev.jarvis.assistant.net\n\ninternal interface Transport\n",
         "AndroidNetworkSnapshot.kt" to "package dev.jarvis.assistant.net\n\ninternal class AndroidNetworkSnapshot : NetworkStateSource\n",
-        "GuardConfig.kt" to "package dev.jarvis.assistant.net\n\ninternal interface GuardConfig\n\n" +
+        "GuardConfig.kt" to "package dev.jarvis.assistant.net\n\n" +
+            "internal interface GuardConfig {\n" +
+            "    val addressPolicy: AddressPolicy\n" +
+            "    val networkState: NetworkStateSource\n}\n\n" +
             "internal class ProductionGuardConfig(snapshot: AndroidNetworkSnapshot) : GuardConfig {\n" +
-            "    val source: NetworkStateSource = snapshot\n}\n",
+            "    override val addressPolicy: AddressPolicy = ProductionAddressPolicy\n" +
+            "    override val networkState: NetworkStateSource = snapshot\n}\n",
     )
 
     /** A clean tree of the manifest files under a fresh temporary directory. Returns the fixture main root. */
@@ -548,8 +663,9 @@ class NetGateTest {
             "package dev.jarvis.assistant.other\n\ninternal object SecondPolicy : dev.jarvis.assistant.net.AddressPolicy\n",
         )
         val findings = allGates(root, fixtureFloor)
-        assertExactly(findings, RuleId.N11_COUNT to "(main sources)")
-        assertTrue(describe(findings), findings[0].detail.contains("Second.kt"))
+        // The census also reports the file that names AddressPolicy outside its allowed files.
+        assertExactly(findings, RuleId.N11_COUNT to "(main sources)", RuleId.N39_POLICY_NAMED_OUTSIDE to "Second.kt")
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N11_COUNT }.detail.contains("Second.kt"))
     }
 
     @Test
@@ -616,8 +732,9 @@ class NetGateTest {
             "package dev.jarvis.assistant.other\n\ninternal object SecondConfig : dev.jarvis.assistant.net.GuardConfig\n",
         )
         val findings = allGates(root, fixtureFloor)
-        assertExactly(findings, RuleId.N36_COUNT to "(main sources)")
-        assertTrue(describe(findings), findings[0].detail.contains("SecondConfig.kt"))
+        // The census also reports the file that names GuardConfig outside net/GuardConfig.kt.
+        assertExactly(findings, RuleId.N36_COUNT to "(main sources)", RuleId.N39_CONFIG_NAMED_OUTSIDE to "SecondConfig.kt")
+        assertTrue(describe(findings), findings.first { it.rule == RuleId.N36_COUNT }.detail.contains("SecondConfig.kt"))
     }
 
     @Test
@@ -633,14 +750,18 @@ class NetGateTest {
             "package dev.jarvis.assistant.other\n\ninternal object FakeSource : dev.jarvis.assistant.net.NetworkStateSource\n",
         )
         val findings = allGates(root, fixtureFloor)
-        // Three distinct N37 rules, each asserted by its identifier.
+        // Three distinct N37 rules, each asserted by its identifier. N39 reports the same two edits
+        // from its own side: the changed shape of GuardConfig.kt and the extra source implementer.
         assertExactly(
             findings,
             RuleId.N37_PRODUCTION_SOURCE to "GuardConfig.kt",
             RuleId.N37_SOURCE_PARAMETER to "GuardConfig.kt",
             RuleId.N37_SOURCE_IMPLEMENTER to "(main sources)",
+            RuleId.N39_CONFIG_SHAPE to "GuardConfig.kt",
+            RuleId.N39_SOURCE_NAMED_OUTSIDE to "FakeSource.kt",
         )
-        assertTrue(describe(findings), findings.all { it.gate == "N37" })
+        assertTrue(describe(findings), findings.all { it.gate == "N37" || it.gate == "N39" })
+        assertEquals(3, findings.count { it.gate == "N37" })
         assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_PRODUCTION_SOURCE }.detail.contains("must take AndroidNetworkSnapshot"))
         assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_SOURCE_PARAMETER }.detail.contains("must not take NetworkStateSource"))
         assertTrue(describe(findings), findings.first { it.rule == RuleId.N37_SOURCE_IMPLEMENTER }.detail.contains("FakeSource.kt"))
@@ -670,6 +791,184 @@ class NetGateTest {
         // The gate on its own: the one real implementer is counted and the fixture adds none.
         val findings = gateN11(root, fixtureFloor)
         assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    // ---- N39 fixtures (f20-f34) ----
+
+    private val otherPackage = "package dev.jarvis.assistant.other\n\n"
+    private val netType = "dev.jarvis.assistant.net."
+
+    private fun treeText(root: File): Map<String, String> =
+        root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).path.replace(File.separatorChar, '/') to it.readText() }
+
+    /** Adds a file under other/ and checks that it was written and that the tree changed. */
+    private fun addOther(root: File, name: String, text: String) {
+        val before = treeText(root)
+        val dir = File(root, "java/dev/jarvis/assistant/other")
+        dir.mkdirs()
+        val file = File(dir, name)
+        assertFalse("$name must not exist before the fixture adds it", file.exists())
+        file.writeText(text)
+        assertTrue("$name must be written", file.isFile)
+        assertTrue("the fixture must change the tree", treeText(root) != before)
+    }
+
+    /** Replaces text in net/GuardConfig.kt and checks that the replaced text was there and that the source changed. */
+    private fun editConfig(root: File, from: String, to: String) {
+        val file = File(netDirOf(root), "GuardConfig.kt")
+        val before = file.readText()
+        assertTrue("the text to replace must be present: $from", before.contains(from))
+        file.writeText(before.replace(from, to))
+        assertTrue("the fixture must change the source", file.readText() != before)
+    }
+
+    /** What the gates that existed before N39 report. Used to show that a fixture exposed a gap. */
+    private fun earlierGates(root: File): List<Finding> = gateN11(root, fixtureFloor) + gateN36(root) + gateN37(root)
+
+    private fun assertEarlierGatesSilent(root: File) {
+        val earlier = earlierGates(root)
+        assertTrue("the earlier gates must report nothing here: ${describe(earlier)}", earlier.isEmpty())
+    }
+
+    @Test
+    fun f20_n39_secondary_constructor_on_the_production_config_is_flagged() {
+        val root = buildCleanTree()
+        editConfig(
+            root, "    override val networkState",
+            "    constructor(s: NetworkStateSource) : this(s as AndroidNetworkSnapshot)\n    override val networkState",
+        )
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_SHAPE to "GuardConfig.kt")
+    }
+
+    @Test
+    fun f21_n39_default_valued_constructor_parameter_is_flagged() {
+        val root = buildCleanTree()
+        editConfig(root, "snapshot: AndroidNetworkSnapshot)", "snapshot: AndroidNetworkSnapshot = AndroidNetworkSnapshot(cm))")
+        // The nested parenthesis also hides the implementer from the older count, which reports it.
+        assertExactly(
+            allGates(root, fixtureFloor),
+            RuleId.N36_COUNT to "(main sources)",
+            RuleId.N39_CONFIG_SHAPE to "GuardConfig.kt",
+        )
+    }
+
+    @Test
+    fun f22_n39_generic_guard_config_implementer_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Second.kt", otherPackage + "internal class Second<T> : ${netType}GuardConfig\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Second.kt")
+    }
+
+    @Test
+    fun f23_n39_guard_config_implementer_with_a_nested_default_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Second.kt", otherPackage + "internal class Second(val a: Foo = Foo()) : ${netType}GuardConfig\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Second.kt")
+    }
+
+    @Test
+    fun f24_n39_generic_network_state_source_implementer_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Fake.kt", otherPackage + "internal class Fake<T> : ${netType}NetworkStateSource\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_SOURCE_NAMED_OUTSIDE to "Fake.kt")
+    }
+
+    @Test
+    fun f25_n39_generic_address_policy_implementer_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Lenient.kt", otherPackage + "internal class Lenient<T> : ${netType}AddressPolicy\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_POLICY_NAMED_OUTSIDE to "Lenient.kt")
+    }
+
+    @Test
+    fun f26_n39_a_string_before_a_declaration_on_one_line_does_not_hide_it() {
+        val root = buildCleanTree()
+        addOther(root, "Evasion.kt", otherPackage + "val u = \"https://x\"; internal object Evil : ${netType}GuardConfig\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Evasion.kt")
+    }
+
+    @Test
+    fun f27_n39_code_after_a_block_comment_on_one_line_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Evasion2.kt", otherPackage + "/* note */ internal object Evil2 : ${netType}GuardConfig\n")
+        // The older gate sees this one, so it reports it too.
+        assertExactly(
+            allGates(root, fixtureFloor),
+            RuleId.N36_COUNT to "(main sources)",
+            RuleId.N39_CONFIG_NAMED_OUTSIDE to "Evasion2.kt",
+        )
+    }
+
+    @Test
+    fun f28_n39_a_typealias_of_guard_config_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "Alias.kt", otherPackage + "typealias Alias = ${netType}GuardConfig\n")
+        assertEarlierGatesSilent(root)
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Alias.kt")
+    }
+
+    @Test
+    fun f29_n39_a_file_named_guard_config_in_another_directory_is_flagged() {
+        val root = buildCleanTree()
+        addOther(root, "GuardConfig.kt", otherPackage + "internal object Imposter : ${netType}GuardConfig\n")
+        // The file name alone does not earn the allowance: only the exact path net/GuardConfig.kt does.
+        assertExactly(
+            allGates(root, fixtureFloor),
+            RuleId.N36_COUNT to "(main sources)",
+            RuleId.N39_CONFIG_NAMED_OUTSIDE to "GuardConfig.kt",
+        )
+    }
+
+    @Test
+    fun f30_n39_own_line_comments_kdoc_and_lookalike_names_are_not_flagged() {
+        val root = buildCleanTree()
+        addOther(
+            root, "Notes.kt",
+            otherPackage +
+                "// GuardConfig and AddressPolicy are only mentioned here\n" +
+                "/**\n * Notes on NetworkStateSource, AddressPolicy and ProductionGuardConfig.\n */\n" +
+                "val GuardConfigs = 1\nval NotAddressPolicy = 2\nval MyNetworkStateSourceHelper = 3\n",
+        )
+        val findings = allGates(root, fixtureFloor)
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun f31_n39_a_string_literal_naming_a_protected_type_is_flagged_by_design() {
+        val root = buildCleanTree()
+        addOther(root, "Label.kt", otherPackage + "val label = \"GuardConfig\"\n")
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Label.kt")
+    }
+
+    @Test
+    fun f32_n39_a_reformatted_config_with_comments_still_matches_the_pin() {
+        val root = buildCleanTree()
+        val file = File(netDirOf(root), "GuardConfig.kt")
+        val before = file.readText()
+        file.writeText("// leading note\n" + before.replace("snapshot: AndroidNetworkSnapshot", "\n        snapshot: AndroidNetworkSnapshot,\n    "))
+        assertTrue("the fixture must change the source", file.readText() != before)
+        val findings = allGates(root, fixtureFloor)
+        assertTrue(describe(findings), findings.isEmpty())
+    }
+
+    @Test
+    fun f33_n39_a_trailing_comment_naming_a_protected_type_is_flagged_by_design() {
+        val root = buildCleanTree()
+        addOther(root, "Trailing.kt", otherPackage + "val handle = 1 // see GuardConfig for the details\n")
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Trailing.kt")
+    }
+
+    @Test
+    fun f34_n39_an_unstarred_block_comment_line_naming_a_protected_type_is_flagged_by_design() {
+        val root = buildCleanTree()
+        addOther(root, "Block.kt", otherPackage + "/*\nGuardConfig is described here on a line without a leading star\n*/\nval x = 1\n")
+        assertExactly(allGates(root, fixtureFloor), RuleId.N39_CONFIG_NAMED_OUTSIDE to "Block.kt")
     }
 
     @Test
