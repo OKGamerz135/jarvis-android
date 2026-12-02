@@ -113,10 +113,22 @@ class NetGateTest {
         s.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), " ").replace(Regex("//[^\\n]*"), " ")
 
     // Class header with a supertype list naming AddressPolicy. The optional (...) swallows a flat
-    // constructor parameter list so a parameter of type AddressPolicy does not count.
+    // constructor parameter list so a parameter of type AddressPolicy does not count. The supertype
+    // list may not cross a closing brace, so an earlier declaration cannot reach a later type.
     private val implementer = Regex(
+        "\\b(?:object|class)\\s+\\w+(?:\\s*\\([^)]*\\))?\\s*:\\s*[^{=}]*?\\bAddressPolicy\\b|\\bobject\\s*:\\s*[^{=}]*?\\bAddressPolicy\\b",
+    )
+
+    // The pattern as it was before the boundary fix. It is kept only as a positive control: it must
+    // still match the brace-crossing sample, which shows that the sample exercises the defect.
+    private val legacyImplementer = Regex(
         "\\b(?:object|class)\\s+\\w+(?:\\s*\\([^)]*\\))?\\s*:\\s*[^{=]*?\\bAddressPolicy\\b|\\bobject\\s*:\\s*[^{=]*?\\bAddressPolicy\\b",
     )
+
+    // An earlier declaration, a closing brace, then a later class that only takes an AddressPolicy
+    // parameter. It implements nothing.
+    private val braceCrossingSample =
+        "object NoNetwork : Baseline\n}\ninternal class Holder(\n    private val policy: AddressPolicy,\n) {"
 
     // Same shape as [implementer], for a supertype named GuardConfig or NetworkStateSource. The
     // supertype list may not cross a closing brace, so an earlier declaration cannot reach a later type.
@@ -316,7 +328,9 @@ class NetGateTest {
             "fun f(p: AddressPolicy) {",
             "val q: AddressPolicy = X",
             "internal interface AddressPolicy {",
+            braceCrossingSample,
         )) assertFalse("detector must not match: $negative", implementer.containsMatchIn(negative))
+        assertTrue("the old pattern must match the brace-crossing sample", legacyImplementer.containsMatchIn(braceCrossingSample))
 
         val findings = gateN11(mainRoot(), 5)
         assertTrue(describe(findings), findings.isEmpty())
@@ -639,6 +653,23 @@ class NetGateTest {
         val findings = allGates(root, fixtureFloor)
         assertExactly(findings, RuleId.N38_TRUST_CONSTRUCTION to "GuardCtx.kt")
         assertTrue(describe(findings), findings[0].detail.contains("SSLContext"))
+    }
+
+    @Test
+    fun f19_n11_a_closing_brace_stops_the_supertype_search() {
+        val root = buildCleanTree()
+        val other = File(root, "java/dev/jarvis/assistant/other")
+        other.mkdirs()
+        val text = "package dev.jarvis.assistant.other\n\n$braceCrossingSample\n}\n"
+        val file = File(other, "Holder.kt")
+        file.writeText(text)
+        assertTrue("the fixture file must be written", file.isFile)
+        assertTrue("the fixture file must hold the sample", file.readText().contains(braceCrossingSample))
+        assertTrue("the old pattern must match the fixture text", legacyImplementer.containsMatchIn(stripComments(file.readText())))
+        assertFalse("the new pattern must not match the fixture text", implementer.containsMatchIn(stripComments(file.readText())))
+        // The gate on its own: the one real implementer is counted and the fixture adds none.
+        val findings = gateN11(root, fixtureFloor)
+        assertTrue(describe(findings), findings.isEmpty())
     }
 
     @Test
