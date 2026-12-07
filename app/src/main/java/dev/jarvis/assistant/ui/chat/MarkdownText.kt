@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.jarvis.assistant.ui.theme.JarvisTokens
 
 /** Renders assistant text. Parsed again only when [text] changes, so streaming stays smooth. */
 @Composable
@@ -53,7 +53,7 @@ fun MarkdownText(text: String, streaming: Boolean, modifier: Modifier = Modifier
                     softWrap = false,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(codeBackground, RoundedCornerShape(8.dp))
+                        .background(codeBackground, JarvisTokens.current.shapes.small)
                         .horizontalScroll(rememberScrollState())
                         .padding(8.dp),
                 )

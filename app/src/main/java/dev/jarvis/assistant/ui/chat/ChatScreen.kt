@@ -15,7 +15,6 @@ import dev.jarvis.assistant.chat.SendResult
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,6 +42,7 @@ import dev.jarvis.assistant.ai.ChatRole
 import dev.jarvis.assistant.chat.ChatProblem
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.ui.common.ActionRow
+import dev.jarvis.assistant.ui.theme.JarvisTokens
 import dev.jarvis.assistant.chat.StoredMessage
 import java.time.Instant
 import java.time.ZoneId
@@ -261,7 +261,7 @@ private fun LiveBubble(text: String?, note: String?) {
             if (!text.isNullOrEmpty()) {
                 BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true)
             } else {
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Surface(shape = JarvisTokens.current.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -275,7 +275,7 @@ private fun LiveBubble(text: String?, note: String?) {
 @Composable
 private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, streaming: Boolean = false) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = JarvisTokens.current.shapes.medium,
         color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(if (mine) 0.85f else 0.88f),

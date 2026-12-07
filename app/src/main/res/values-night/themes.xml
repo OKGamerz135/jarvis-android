@@ -1,0 +1,6 @@
+<resources>
+    <!-- Night variant of Theme.Jarvis (day variant: values/themes.xml). -->
+    <style name="Theme.Jarvis" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/jarvis_background_dark</item>
+    </style>
+</resources>

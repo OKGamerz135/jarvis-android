@@ -2,36 +2,36 @@ package dev.jarvis.assistant.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.colorResource
+import dev.jarvis.assistant.R
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF4FD8EB),
-    onPrimary = Color(0xFF00363D),
-    background = Color(0xFF0B1115),
-    onBackground = Color(0xFFDDE4E8),
-    surface = Color(0xFF0B1115),
-    onSurface = Color(0xFFDDE4E8),
-    surfaceVariant = Color(0xFF1C272D),
-    onSurfaceVariant = Color(0xFFB4C0C6),
-    error = Color(0xFFFFB4AB),
-)
-
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF006874),
-    onPrimary = Color(0xFFFFFFFF),
-    background = Color(0xFFF5FAFB),
-    onBackground = Color(0xFF171D1E),
-    surface = Color(0xFFF5FAFB),
-    onSurface = Color(0xFF171D1E),
-)
-
+/**
+ * The app theme. D-1 follows the Android system setting exactly as before (nothing is stored and there is no mode
+ * setting); [darkTheme] exists so D-2 can pass a user's choice without changing any call site.
+ *
+ * The base background is read from the XML resources, where it is defined once. Both variants are plain (not night
+ * qualified) resources, so either can be read regardless of the system setting.
+ */
 @Composable
-fun JarvisTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        content = content,
-    )
+fun JarvisTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val background = colorResource(if (darkTheme) R.color.jarvis_background_dark else R.color.jarvis_background_light).toArgb()
+    val colorScheme = remember(darkTheme, background) {
+        val roles = if (darkTheme) JarvisPalettes.dark(background) else JarvisPalettes.light(background)
+        roles.toColorScheme(darkTheme)
+    }
+    val tokens = remember { JarvisTokens() }
+    CompositionLocalProvider(LocalJarvisTokens provides tokens) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = jarvisTypography(),
+            content = content,
+        )
+    }
 }
