@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -17,9 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +40,15 @@ import dev.jarvis.assistant.ai.ChatRole
 import dev.jarvis.assistant.chat.ChatProblem
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.ui.common.ActionRow
+import dev.jarvis.assistant.ui.components.CardSize
+import dev.jarvis.assistant.ui.components.EmptyState
+import dev.jarvis.assistant.ui.components.JarvisCard
+import dev.jarvis.assistant.ui.components.LoadingState
+import dev.jarvis.assistant.ui.components.Notice
+import dev.jarvis.assistant.ui.components.NoticeKind
+import dev.jarvis.assistant.ui.layout.ResponsiveLayout
+import dev.jarvis.assistant.ui.layout.contentMaxWidth
+import dev.jarvis.assistant.ui.layout.rememberWidthClass
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 import dev.jarvis.assistant.chat.StoredMessage
 import java.time.Instant
@@ -74,47 +81,44 @@ fun ChatScreen(
     }
 
     if (!ui.loaded) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        LoadingState(modifier)
         return
     }
 
-    Column(modifier.fillMaxSize().imePadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (messages.isEmpty() && !ui.generating) {
-                EmptyState()
-            } else {
-                LazyColumn(
-                    state = listState,
-                    reverseLayout = true,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (ui.generating) {
-                        item(key = "live") { LiveBubble(streaming, ui.note) }
+    WidthLimited(modifier) { columnModifier ->
+        Column(columnModifier.imePadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (messages.isEmpty() && !ui.generating) {
+                    WelcomeState()
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        reverseLayout = true,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (ui.generating) {
+                            item(key = "live") { LiveBubble(streaming, ui.note) }
+                        }
+                        items(messages.asReversed(), key = { it.id }) { Bubble(it) }
                     }
-                    items(messages.asReversed(), key = { it.id }) { Bubble(it) }
                 }
             }
-        }
 
-        ui.memoryNotice?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-            )
-        }
+            ui.memoryNotice?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                )
+            }
 
-        MemoryApprovalBanner()
+            MemoryApprovalBanner()
 
-        ui.failover?.let { f ->
-            Card(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ui.failover?.let { f ->
+                JarvisCard(Modifier.padding(horizontal = 12.dp), size = CardSize.Compact) {
                     Text(f.announcement, style = MaterialTheme.typography.titleSmall)
                     Text(f.disclosure, style = MaterialTheme.typography.bodySmall)
                     Text(
@@ -125,107 +129,110 @@ fun ChatScreen(
                     OutlinedButton(onClick = vm::cancelFailover) { Text("Cancel") }
                 }
             }
-        }
 
-        ui.dispatch?.let { d ->
-            Text(
-                "Last request: ${d.line}" + if (d.simulated) " (simulated, nothing sent)" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-            Text(
-                "Confirmed by the adapter: ${d.stageText}." + if (d.mismatch) " WARNING: adapter does not match the provider." else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            )
-        }
-
-        val temp = ui.temporaryProvider
-        if (temp != null && !ui.generating) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val offer = ui.recoveryOffer
+            ui.dispatch?.let { d ->
                 Text(
-                    if (offer != null) "${vm.labelOf(offer)} should be available again. Switch back to it?"
-                    else "Temporarily using ${vm.labelOf(temp)} (${ui.preferredProvider?.let { vm.labelOf(it) } ?: "your preferred provider"} used up its quota).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (offer != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
+                    "Last request: ${d.line}" + if (d.simulated) " (simulated, nothing sent)" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
-                if (offer != null) {
-                    TextButton(onClick = vm::acceptRecovery) { Text("Switch back") }
-                    TextButton(onClick = vm::declineRecovery) { Text("Stay") }
+                Text(
+                    "Confirmed by the adapter: ${d.stageText}." + if (d.mismatch) " WARNING: adapter does not match the provider." else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                )
+            }
+
+            val temp = ui.temporaryProvider
+            if (temp != null && !ui.generating) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val offer = ui.recoveryOffer
+                    Text(
+                        if (offer != null) "${vm.labelOf(offer)} should be available again. Switch back to it?"
+                        else "Temporarily using ${vm.labelOf(temp)} (${ui.preferredProvider?.let { vm.labelOf(it) } ?: "your preferred provider"} used up its quota).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (offer != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (offer != null) {
+                        TextButton(onClick = vm::acceptRecovery) { Text("Switch back") }
+                        TextButton(onClick = vm::declineRecovery) { Text("Stay") }
+                    }
                 }
             }
-        }
 
-        ui.problem?.let { p ->
-            ProblemBanner(
-                problem = p,
-                canRetry = ui.conversation.awaitingReply && !ui.generating,
-                onRetry = vm::retry,
-                onOpenProvider = { vm.dismissProblem(); onOpenProvider() },
-                onDismiss = vm::dismissProblem,
-            )
-        }
+            ui.problem?.let { p ->
+                ProblemBanner(
+                    problem = p,
+                    canRetry = ui.conversation.awaitingReply && !ui.generating,
+                    onRetry = vm::retry,
+                    onOpenProvider = { vm.dismissProblem(); onOpenProvider() },
+                    onDismiss = vm::dismissProblem,
+                )
+            }
 
-        if (ui.generating) {
+            if (ui.generating) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (ui.stopping) "Stopping..." else "JARVIS is answering...",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(enabled = !ui.stopping, onClick = vm::stop) { Text("Stop") }
+                }
+            }
+            ui.rejection?.let { text ->
+                Notice(text, NoticeKind.Error, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    TextButton(onClick = vm::dismissRejection) { Text("OK") }
+                }
+            }
+
+            // The button and the keyboard's Send action share this one function, and so the same lock.
+            val submit: () -> Unit = {
+                if (vm.send(input) == SendResult.ACCEPTED) {
+                    input = ""
+                }
+            }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    if (ui.stopping) "Stopping..." else "JARVIS is answering...",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it.take(8000) },
+                    placeholder = { Text("Message JARVIS") },
                     modifier = Modifier.weight(1f),
+                    maxLines = 5,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submit() }),
                 )
-                OutlinedButton(enabled = !ui.stopping, onClick = vm::stop) { Text("Stop") }
+                Button(enabled = input.isNotBlank() && !ui.generating, onClick = { submit() }) { Text("Send") }
             }
-        }
-        ui.rejection?.let { text ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = vm::dismissRejection) { Text("OK") }
-            }
-        }
-
-        // The button and the keyboard's Send action share this one function, and so the same lock.
-        val submit: () -> Unit = {
-            if (vm.send(input) == SendResult.ACCEPTED) {
-                input = ""
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it.take(8000) },
-                placeholder = { Text("Message JARVIS") },
-                modifier = Modifier.weight(1f),
-                maxLines = 5,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
-            )
-            Button(enabled = input.isNotBlank() && !ui.generating, onClick = { submit() }) { Text("Send") }
         }
     }
 }
 
+/** Centres the screen's content and limits its width on tablets and landscape; on phones it fills the window as before. */
 @Composable
-private fun EmptyState() {
+private fun WidthLimited(modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+    val limit = rememberWidthClass().contentMaxWidth()
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        content(if (limit != null) Modifier.widthIn(max = limit).fillMaxSize() else Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun WelcomeState() {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -257,7 +264,7 @@ private fun Bubble(m: StoredMessage) {
 @Composable
 private fun LiveBubble(text: String?, note: String?) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        Column(Modifier.fillMaxWidth(0.88f)) {
+        Column(Modifier.fillMaxWidth(0.88f).widthIn(max = ResponsiveLayout.BUBBLE_MAX_DP.dp)) {
             if (!text.isNullOrEmpty()) {
                 BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true)
             } else {
@@ -278,7 +285,7 @@ private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted
         shape = JarvisTokens.current.shapes.medium,
         color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth(if (mine) 0.85f else 0.88f),
+        modifier = Modifier.fillMaxWidth(if (mine) 0.85f else 0.88f).widthIn(max = ResponsiveLayout.BUBBLE_MAX_DP.dp),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             // The user's own text is shown exactly as typed; only the assistant's reply is rendered as Markdown.
@@ -313,24 +320,19 @@ private fun ProblemBanner(
     onOpenProvider: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(problem.message, color = MaterialTheme.colorScheme.error)
-            if (problem.details != null) {
-                Text(
-                    problem.details,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            ActionRow {
-                if (canRetry) Button(onClick = onRetry) { Text("Retry") }
-                if (problem.needsSetup) OutlinedButton(onClick = onOpenProvider) { Text("Open AI providers") }
-                TextButton(onClick = onDismiss) { Text("Dismiss") }
-            }
+    JarvisCard(Modifier.padding(horizontal = 12.dp), size = CardSize.Compact) {
+        Text(problem.message, color = MaterialTheme.colorScheme.error)
+        if (problem.details != null) {
+            Text(
+                problem.details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ActionRow {
+            if (canRetry) Button(onClick = onRetry) { Text("Retry") }
+            if (problem.needsSetup) OutlinedButton(onClick = onOpenProvider) { Text("Open AI providers") }
+            TextButton(onClick = onDismiss) { Text("Dismiss") }
         }
     }
 }
@@ -344,32 +346,28 @@ fun HistoryScreen(
     val ui by vm.state.collectAsStateWithLifecycle()
     val format = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.getDefault())
     if (ui.history.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No saved chats yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { EmptyState("No saved chats yet.") }
         return
     }
-    LazyColumn(
-        modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(ui.history, key = { it.id }) { c ->
-            Card(
-                onClick = { vm.open(c.id); onOpened() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        Text(
-                            "${format.format(Instant.ofEpochMilli(c.updatedAt).atZone(ZoneId.systemDefault()))} · ${c.messageCount} messages",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+    WidthLimited(modifier) { columnModifier ->
+        LazyColumn(
+            columnModifier,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(ui.history, key = { it.id }) { c ->
+                JarvisCard(onClick = { vm.open(c.id); onOpened() }, size = CardSize.Compact) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                            Text(
+                                "${format.format(Instant.ofEpochMilli(c.updatedAt).atZone(ZoneId.systemDefault()))} · ${c.messageCount} messages",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = { vm.delete(c.id) }) { Text("Delete") }
                     }
-                    TextButton(onClick = { vm.delete(c.id) }) { Text("Delete") }
                 }
             }
         }
