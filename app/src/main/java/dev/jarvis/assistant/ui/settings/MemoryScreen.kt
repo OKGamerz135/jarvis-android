@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -157,8 +159,8 @@ private fun MemoryCard(m: Memory, onEdit: () -> Unit, onDelete: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row {
-            TextButton(onClick = onEdit) { Text("Edit") }
-            TextButton(onClick = onDelete) { Text("Delete") }
+            TextButton(onClick = onEdit, modifier = Modifier.semantics { contentDescription = "Edit memory: ${m.content}" }) { Text("Edit") }
+            TextButton(onClick = onDelete, modifier = Modifier.semantics { contentDescription = "Delete memory: ${m.content}" }) { Text("Delete") }
         }
     }
 }

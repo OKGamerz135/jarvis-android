@@ -33,6 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +54,7 @@ import dev.jarvis.assistant.ui.components.NoticeKind
 import dev.jarvis.assistant.ui.layout.ResponsiveLayout
 import dev.jarvis.assistant.ui.layout.contentMaxWidth
 import dev.jarvis.assistant.ui.layout.rememberWidthClass
+import dev.jarvis.assistant.ui.theme.rememberReducedMotion
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 import dev.jarvis.assistant.chat.StoredMessage
 import java.time.Instant
@@ -185,7 +191,7 @@ fun ChatScreen(
                         if (ui.stopping) "Stopping..." else "JARVIS is answering...",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     OutlinedButton(enabled = !ui.stopping, onClick = vm::stop) { Text("Stop") }
                 }
@@ -238,7 +244,12 @@ private fun WelcomeState() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("JARVIS", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "JARVIS",
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             "At your service. Type a message below. Your replies come from the provider selected in Settings.",
             style = MaterialTheme.typography.bodyMedium,
@@ -271,7 +282,8 @@ private fun LiveBubble(text: String?, note: String?) {
                 Surface(shape = JarvisTokens.current.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium)
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        // The note above already says what is happening; with animations turned off the moving bar is left out.
+                        if (!rememberReducedMotion()) LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -321,7 +333,11 @@ private fun ProblemBanner(
     onDismiss: () -> Unit,
 ) {
     JarvisCard(Modifier.padding(horizontal = 12.dp), size = CardSize.Compact) {
-        Text(problem.message, color = MaterialTheme.colorScheme.error)
+        Text(
+            problem.message,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         if (problem.details != null) {
             Text(
                 problem.details,
@@ -366,7 +382,10 @@ fun HistoryScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { vm.delete(c.id) }) { Text("Delete") }
+                        TextButton(
+                            onClick = { vm.delete(c.id) },
+                            modifier = Modifier.semantics { contentDescription = "Delete chat ${c.title}" },
+                        ) { Text("Delete") }
                     }
                 }
             }
