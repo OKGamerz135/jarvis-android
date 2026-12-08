@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** Layer 1: pure calculation checks on the accent helper. They say nothing about how anything is drawn. */
 class AccentDerivationTest {
-    private val darkSurface = 0xFF0A0F1A.toInt()
+    private val darkSurface = 0xFF060B1A.toInt()
     private val lightSurface = 0xFFF4F8FC.toInt()
     private val seeds = listOf(0x5BA8FF, 0x4FD8EB, 0x0A5BC4, 0x00687A, 0xFF0000, 0x00FF00, 0xFFFF00, 0x7A00CC, 0x808080)
         .map { 0xFF000000.toInt() or it }

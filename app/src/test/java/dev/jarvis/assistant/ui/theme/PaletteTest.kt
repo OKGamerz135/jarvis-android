@@ -133,4 +133,34 @@ class PaletteTest {
     @Test fun darkPaletteMeetsContrastThresholds() = check("dark", dark)
 
     @Test fun lightPaletteMeetsContrastThresholds() = check("light", light)
+
+    // ---- dark-blue identity (structure only; exact hex stays revisable) -------------------------------------------
+
+    private fun ch(argb: Int, shift: Int) = (argb ushr shift) and 0xFF
+
+    @Test fun darkSurfacesCarryAClearBlueUndertone() {
+        val d = dark
+        for ((name, v) in listOf("background" to d.background, "surfaceDim" to d.surfaceDim, "surfaceContainerLowest" to d.surfaceContainerLowest,
+            "surfaceContainerLow" to d.surfaceContainerLow, "surfaceContainer" to d.surfaceContainer, "surfaceContainerHigh" to d.surfaceContainerHigh,
+            "surfaceContainerHighest" to d.surfaceContainerHighest, "surfaceVariant" to d.surfaceVariant, "surfaceBright" to d.surfaceBright)) {
+            val r = ch(v, 16); val g = ch(v, 8); val b = ch(v, 0)
+            assertTrue("$name must be blue-dominant: r=$r g=$g b=$b", b >= g + 8 && g >= r)
+            assertTrue("$name must stay dark", Contrast.relativeLuminance(v) < 0.05)
+        }
+    }
+
+    @Test fun darkSurfaceStepsRiseInOrderAndAreTellApart() {
+        val d = dark
+        val steps = listOf(d.surfaceDim, d.background, d.surfaceContainerLow, d.surfaceContainer, d.surfaceContainerHigh, d.surfaceContainerHighest, d.surfaceBright)
+        for (i in 0 until steps.size - 1)
+            assertTrue("surface step $i must be lighter than the one before", Contrast.relativeLuminance(steps[i + 1]) > Contrast.relativeLuminance(steps[i]))
+        assertTrue("cards must stand off the background", Contrast.ratio(d.surfaceContainerHigh, d.background) >= 1.2)
+    }
+
+    @Test fun primaryIsBlueAndSecondaryIsCyan() {
+        for (p in listOf(dark, light)) {
+            assertTrue("primary must be blue-dominant", ch(p.primary, 0) > ch(p.primary, 8) && ch(p.primary, 8) > ch(p.primary, 16))
+            assertTrue("secondary must be cyan (g and b both well above r)", ch(p.secondary, 8) > ch(p.secondary, 16) + 30 && ch(p.secondary, 0) > ch(p.secondary, 16) + 30)
+        }
+    }
 }

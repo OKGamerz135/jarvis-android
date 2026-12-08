@@ -2,7 +2,7 @@
     <!-- The base window/app background, defined once here. The window needs it before any Kotlin runs, and the
          Compose theme reads these same two values (JarvisTheme), so there is no second copy to keep in step.
          Both are plain resources, not night-qualified, so either can always be read. -->
-    <color name="jarvis_background_dark">#0A0F1A</color>
+    <color name="jarvis_background_dark">#060B1A</color>
     <color name="jarvis_background_light">#F4F8FC</color>
     <!-- Launcher icon background. Launcher artwork, deliberately separate from the in-app palette. -->
     <color name="ic_background">#0B1115</color>
