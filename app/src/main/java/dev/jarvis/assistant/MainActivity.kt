@@ -1,7 +1,16 @@
 package dev.jarvis.assistant
 
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.content.res.Resources
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -35,7 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.chat.ChatScreen
@@ -47,6 +59,11 @@ import dev.jarvis.assistant.ui.NavState
 import dev.jarvis.assistant.ui.Screen
 import dev.jarvis.assistant.providers.ProviderSetup
 import dev.jarvis.assistant.providers.ProviderSetupResolver
+import dev.jarvis.assistant.settings.AppearanceResolver
+import dev.jarvis.assistant.settings.AppearanceStartup
+import dev.jarvis.assistant.settings.AppearanceState
+import dev.jarvis.assistant.settings.AppearanceViewModel
+import dev.jarvis.assistant.settings.ResolvedAppearance
 import dev.jarvis.assistant.settings.SettingsViewModel
 import dev.jarvis.assistant.ui.settings.ProviderScreen
 import dev.jarvis.assistant.ui.settings.UnavailableProviderCard
@@ -55,15 +72,68 @@ import dev.jarvis.assistant.ui.settings.SettingsHubScreen
 import dev.jarvis.assistant.ui.theme.JarvisTheme
 
 class MainActivity : ComponentActivity() {
+    private val appearance: AppearanceViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The phone's mode is read once per activity. A change of the phone's mode recreates the activity (the manifest
+        // declares no configChanges), which runs this again.
+        val systemDark = isSystemDark(resources.configuration)
+        applyWindowAppearance(resolve(appearance.state.value, systemDark))
+        holdFirstFrameUntilAppearanceRead()
         DiagnosticsLog.init(applicationContext)
+        // Window background and system-bar icons follow the very same resolved value as Compose below, including the
+        // late switch when the saved value arrives after a timeout.
+        lifecycleScope.launch { appearance.state.collect { applyWindowAppearance(resolve(it, systemDark)) } }
         setContent {
-            JarvisTheme {
+            val state by appearance.state.collectAsStateWithLifecycle()
+            JarvisTheme(darkTheme = resolve(state, systemDark).dark) {
                 JarvisApp()
             }
         }
+    }
+
+    private fun resolve(state: AppearanceState, systemDark: Boolean): ResolvedAppearance =
+        AppearanceResolver.resolve(state.mode, systemDark)
+
+    private fun isSystemDark(c: Configuration): Boolean =
+        (c.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** Window background (the two plain XML colours) and system-bar icon style, both from one resolved value. */
+    private fun applyWindowAppearance(resolved: ResolvedAppearance) {
+        val dark = resolved.dark
+        window.setBackgroundDrawable(
+            ColorDrawable(getColor(if (dark) R.color.jarvis_background_dark else R.color.jarvis_background_light)),
+        )
+        val detectDark: (Resources) -> Boolean = { dark }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT, detectDark),
+            // The same scrim colours enableEdgeToEdge() uses by default.
+            navigationBarStyle = SystemBarStyle.auto(Color.argb(0xe6, 0xFF, 0xFF, 0xFF), Color.argb(0x80, 0x1b, 0x1b, 0x1b), detectDark),
+        )
+    }
+
+    /**
+     * Keeps the first app frame (and so the system splash) from finishing until the saved appearance has been read, for at
+     * most [AppearanceStartup.DEFAULT_HOLD_TIMEOUT_MS]. Nothing here blocks the main thread: each frame asks again, and the
+     * read happens on a background coroutine in [AppearanceViewModel]. The splash itself is drawn by Android from the
+     * system-qualified theme, so it follows the phone's mode, not a forced app mode. After a timeout the app starts in
+     * System mode and switches in place when the saved value arrives (a brief wrong-theme frame is possible).
+     */
+    private fun holdFirstFrameUntilAppearanceRead() {
+        val content = findViewById<View>(android.R.id.content)
+        val start = SystemClock.uptimeMillis()
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val hold = AppearanceStartup.shouldHold(appearance.state.value.status, SystemClock.uptimeMillis() - start)
+                if (hold) return false
+                val observer = content.viewTreeObserver
+                if (observer.isAlive) observer.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        // Make sure a frame is requested at the time limit even if nothing else would trigger one.
+        content.postDelayed({ content.invalidate() }, AppearanceStartup.DEFAULT_HOLD_TIMEOUT_MS)
     }
 }
 

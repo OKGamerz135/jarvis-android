@@ -31,7 +31,16 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    /**
+     * Saves the appearance the user picked. A separate, single-key write on purpose: it always stores the explicit choice and
+     * touches nothing else, so no provider setting can be affected.
+     */
+    suspend fun setAppearance(mode: AppearanceMode) {
+        store.edit { it[APPEARANCE] = AppearanceCodec.encode(mode) }
+    }
+
     private companion object {
+        val APPEARANCE = stringPreferencesKey(AppearanceCodec.KEY_NAME)
         val PERSONALITY = stringPreferencesKey("personality")
         val TONE = stringPreferencesKey("tone")
         val HUMOUR = intPreferencesKey("humour")
@@ -80,6 +89,7 @@ class SettingsRepository(context: Context) {
                 memoryEnabled = this[MEMORY_ENABLED] ?: d.memoryEnabled,
                 providerOrder = providers.order,
                 disabledProviders = providers.disabled,
+                appearance = AppearanceCodec.decode(this[APPEARANCE]),
             )
         }
 
@@ -108,6 +118,8 @@ class SettingsRepository(context: Context) {
             this[MEMORY_ENABLED] = s.memoryEnabled
             this[ORDER] = providers.order
             this[DISABLED] = providers.disabled
+            // Written only when it really changed, so an unreadable stored value is left alone by unrelated updates.
+            if (s.appearance != before.appearance) this[APPEARANCE] = AppearanceCodec.encode(s.appearance)
         }
     }
 }

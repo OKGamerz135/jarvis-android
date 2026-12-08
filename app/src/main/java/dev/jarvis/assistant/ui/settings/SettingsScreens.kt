@@ -113,6 +113,7 @@ fun SettingsHubScreen(
             subtitle = if (s == null) "" else "What JARVIS remembers about you. Use memory: ${if (s.memoryEnabled) "on" else "off"}",
             onClick = onOpenMemory,
         )
+        AppearanceCard()
         NavCard(
             title = "Diagnostics log",
             subtitle = "Metadata of recent AI calls. No keys, prompts or replies.",

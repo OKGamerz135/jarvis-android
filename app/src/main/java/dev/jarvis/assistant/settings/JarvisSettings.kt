@@ -253,6 +253,8 @@ data class JarvisSettings(
     val providerOrder: List<AiProvider> = AiProvider.entries,
     /** Providers the user does not want used as failover targets. */
     val disabledProviders: Set<AiProvider> = emptySet(),
+    /** Light, Dark, or follow the phone. Stored as `appearance_mode`; anything unreadable counts as System. */
+    val appearance: AppearanceMode = AppearanceMode.System,
 ) {
     /** Every provider exactly once, in the user's order (new providers added later land at the end). */
     fun orderedProviders(): List<AiProvider> = (providerOrder + AiProvider.entries).distinct()
