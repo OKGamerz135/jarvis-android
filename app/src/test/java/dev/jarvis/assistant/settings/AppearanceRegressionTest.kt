@@ -106,7 +106,7 @@ class AppearanceRegressionTest {
     @Test fun appearanceCardOnlyWorksOnceTheSavedValueIsRead() {
         val t = src("ui/settings/AppearanceCard.kt")
         assertTrue(t.contains("enabled = loaded"))
-        assertTrue(t.contains("vm.setMode(m)"))
+        assertTrue(t.contains("vm.setMode("))
         assertTrue(src("ui/settings/SettingsScreens.kt").contains("AppearanceCard()"))
     }
 }

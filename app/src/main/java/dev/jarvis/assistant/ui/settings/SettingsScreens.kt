@@ -1,6 +1,5 @@
 package dev.jarvis.assistant.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,23 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -68,6 +61,13 @@ import dev.jarvis.assistant.settings.Personality
 import dev.jarvis.assistant.settings.ResponseLength
 import dev.jarvis.assistant.settings.SettingsViewModel
 import dev.jarvis.assistant.settings.Tone
+import dev.jarvis.assistant.ui.components.ChipGroup
+import dev.jarvis.assistant.ui.components.JarvisCard
+import dev.jarvis.assistant.ui.components.LoadingState
+import dev.jarvis.assistant.ui.components.NavCard
+import dev.jarvis.assistant.ui.components.ScreenContainer
+import dev.jarvis.assistant.ui.components.SectionHeader
+import dev.jarvis.assistant.ui.components.SelectRow
 import dev.jarvis.assistant.update.UpdateSection
 import kotlin.math.roundToInt
 
@@ -91,7 +91,7 @@ fun SettingsHubScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshKeys() }
     val s = settings
 
-    ScreenColumn(modifier) {
+    ScreenContainer(modifier) {
         NavCard(
             title = "Personal Intelligence",
             subtitle = if (s == null) "" else "${s.personality.label}, humour: ${Humour.of(s.humour).label}, profanity: ${Profanity.of(s.profanity).label}",
@@ -130,7 +130,7 @@ fun PersonalIntelligenceScreen(modifier: Modifier = Modifier, vm: SettingsViewMo
     val settings by vm.settings.collectAsStateWithLifecycle()
     val current = settings
     if (current == null) {
-        Loading(modifier)
+        LoadingState(modifier)
     } else {
         PersonalIntelligenceContent(current, vm, modifier)
     }
@@ -144,10 +144,10 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
     var custom by remember { mutableStateOf(s.customInstructions) }
     var showPrompt by remember { mutableStateOf(false) }
 
-    ScreenColumn(modifier) {
-        SectionTitle("Personality")
+    ScreenContainer(modifier) {
+        SectionHeader("Personality")
         Personality.entries.forEach { p ->
-            RadioRow(
+            SelectRow(
                 selected = s.personality == p,
                 title = p.label,
                 subtitle = p.blurb,
@@ -155,18 +155,15 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             )
         }
 
-        SectionTitle("Tone")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Tone.entries.forEach { t ->
-                FilterChip(
-                    selected = s.tone == t,
-                    onClick = { vm.update { it.copy(tone = t) } },
-                    label = { Text(t.label) },
-                )
-            }
-        }
+        SectionHeader("Tone")
+        ChipGroup(
+            options = Tone.entries,
+            selected = s.tone,
+            label = { it.label },
+            onSelect = { t -> vm.update { it.copy(tone = t) } },
+        )
 
-        SectionTitle("Humour and sarcasm: ${Humour.of(s.humour).label}")
+        SectionHeader("Humour and sarcasm: ${Humour.of(s.humour).label}")
         Slider(
             value = s.humour.toFloat(),
             onValueChange = { v -> vm.update { it.copy(humour = v.roundToInt()) } },
@@ -174,7 +171,7 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             steps = Humour.MAX - 1,
         )
 
-        SectionTitle("Profanity and roast intensity: ${Profanity.of(s.profanity).label}")
+        SectionHeader("Profanity and roast intensity: ${Profanity.of(s.profanity).label}")
         Slider(
             value = s.profanity.toFloat(),
             onValueChange = { v -> vm.update { it.copy(profanity = v.roundToInt()) } },
@@ -188,18 +185,15 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        SectionTitle("Response length")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ResponseLength.entries.forEach { l ->
-                FilterChip(
-                    selected = s.length == l,
-                    onClick = { vm.update { it.copy(length = l) } },
-                    label = { Text(l.label) },
-                )
-            }
-        }
+        SectionHeader("Response length")
+        ChipGroup(
+            options = ResponseLength.entries,
+            selected = s.length,
+            label = { it.label },
+            onSelect = { l -> vm.update { it.copy(length = l) } },
+        )
 
-        SectionTitle("Language and name")
+        SectionHeader("Language and name")
         OutlinedTextField(
             value = language,
             onValueChange = { v ->
@@ -224,7 +218,7 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             modifier = Modifier.fillMaxWidth(),
         )
 
-        SectionTitle("Your own instructions")
+        SectionHeader("Your own instructions")
         OutlinedTextField(
             value = custom,
             onValueChange = { v ->
@@ -242,15 +236,8 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             Text(if (showPrompt) "Hide what JARVIS is told" else "Show exactly what JARVIS is told")
         }
         if (showPrompt) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Text(
-                    PromptBuilder.build(s),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(16.dp),
-                )
+            JarvisCard {
+                Text(PromptBuilder.build(s), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -460,52 +447,4 @@ internal fun Loading(modifier: Modifier) {
 @Composable
 internal fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-}
-
-@Composable
-private fun NavCard(title: String, subtitle: String, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-        }
-    }
-}
-
-@Composable
-private fun RadioRow(selected: Boolean, title: String, subtitle: String?, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 6.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }

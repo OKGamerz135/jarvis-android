@@ -4,8 +4,6 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -18,11 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jarvis.assistant.BuildConfig
 import dev.jarvis.assistant.diag.DiagnosticsFormat
 import dev.jarvis.assistant.diag.DiagnosticsLog
+import dev.jarvis.assistant.ui.common.ActionRow
+import dev.jarvis.assistant.ui.components.EmptyState
+import dev.jarvis.assistant.ui.components.Notice
+import dev.jarvis.assistant.ui.components.NoticeKind
+import dev.jarvis.assistant.ui.components.ScreenContainer
 import java.time.Instant
 import java.time.ZoneId
 
@@ -33,14 +35,14 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     var copied by remember { mutableStateOf(false) }
     val text = DiagnosticsFormat.toText(entries, "build ${BuildConfig.VERSION_CODE}", Instant.now(), ZoneId.systemDefault())
 
-    ScreenColumn(modifier) {
+    ScreenContainer(modifier) {
         Text(
             "Metadata of the last ${entries.size} AI calls (max 100), newest first. Never contains API keys, " +
                 "prompts or replies. Stored only on this phone.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ActionRow {
             Button(enabled = entries.isNotEmpty(), onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("JARVIS diagnostics", text))
@@ -50,11 +52,11 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 Text("Clear")
             }
         }
-        if (copied) Text("Copied. Paste it into the chat with me.", color = MaterialTheme.colorScheme.primary)
-        Text(
-            if (entries.isEmpty()) "No calls recorded yet." else text,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (copied) Notice("Copied. Paste it into the chat with me.", NoticeKind.Success)
+        if (entries.isEmpty()) {
+            EmptyState("No calls recorded yet.")
+        } else {
+            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
