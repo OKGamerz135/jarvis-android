@@ -33,11 +33,17 @@ class ComposerWiringTest {
         assertTrue("the old separate Stop button is gone", !t.contains("OutlinedButton(enabled = !ui.stopping, onClick = vm::stop)"))
     }
 
-    @Test fun theKeyboardSendActionAndTheButtonShareOneGuardedPath() {
-        assertTrue(t.contains("keyboardActions = KeyboardActions(onSend = { onSend() })"))
+    @Test fun onlyTheRoundButtonSendsAndItUsesTheGuardedPath() {
         assertTrue(t.contains("a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED"))
-        assertTrue(t.contains("ImeAction.Send"))
         assertEquals("send is called from exactly one place", 1, Regex("""vm\.send\(""").findAll(t).count())
+        assertEquals("the guarded submit is reached only from the round button", 1, Regex("""onClick = if \(isStop\) onStop else onSend""").findAll(t).count())
+    }
+
+    @Test fun theKeyboardEnterKeyIsANewLineAndCannotSubmit() {
+        assertTrue(t.contains("keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default)"))
+        assertTrue("no Send IME action anywhere", !t.contains("ImeAction.Send"))
+        assertTrue("no keyboard action handler anywhere", !t.contains("KeyboardActions") && !t.contains("keyboardActions"))
+        assertTrue("the field is multi-line, never single-line", !t.contains("singleLine = true") && t.contains("maxLines = 6"))
     }
 
     @Test fun bothDoubleTapGuardsAreRecordedAndTimedOut() {

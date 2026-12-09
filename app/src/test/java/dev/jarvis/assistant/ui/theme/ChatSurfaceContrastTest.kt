@@ -40,6 +40,17 @@ class ChatSurfaceContrastTest {
         need(f, mode, m, "outlineVariant", "surfaceContainerLowest", 3.0)
         // Problem banner.
         need(f, mode, m, "onErrorContainer", "errorContainer", 4.5)
+        // Banners: problem banner uses onErrorContainer for every control (primary on errorContainer is only 3.4:1 in Dark),
+        // with an error border; memory banner uses secondaryContainer, an outline border and primary buttons.
+        need(f, mode, m, "error", "background", 3.0)
+        need(f, mode, m, "outline", "background", 3.0)
+        need(f, mode, m, "outline", "secondaryContainer", 3.0)
+        need(f, mode, m, "primary", "secondaryContainer", 4.5)
+        need(f, mode, m, "onPrimary", "primary", 4.5)
+        need(f, mode, m, "onSecondaryContainer", "secondaryContainer", 4.5)
+        // Welcome and dispatch captions sit on the background.
+        need(f, mode, m, "primary", "background", 4.5)
+        need(f, mode, m, "onSurfaceVariant", "background", 4.5)
         // History: secondary text and the open-chat bar on the card surface.
         need(f, mode, m, "onSurfaceVariant", "surfaceVariant", 4.5)
         need(f, mode, m, "primary", "surfaceVariant", 3.0)

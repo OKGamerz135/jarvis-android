@@ -1,5 +1,6 @@
 package dev.jarvis.assistant.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,6 +27,7 @@ fun JarvisCard(
     size: CardSize = CardSize.Standard,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     onClick: (() -> Unit)? = null,
+    border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = JarvisTokens.current.spacing
@@ -36,8 +38,8 @@ fun JarvisCard(
         Column(Modifier.padding(inner), verticalArrangement = Arrangement.spacedBy(gap), content = content)
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, content = body)
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = colors, content = body)
+        Card(modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
     }
 }

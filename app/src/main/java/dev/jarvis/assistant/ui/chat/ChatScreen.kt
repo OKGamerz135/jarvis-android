@@ -32,15 +32,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import dev.jarvis.assistant.chat.SendResult
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilledIconButton
@@ -124,7 +125,7 @@ fun ChatScreen(
         Column(columnModifier.imePadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (messages.isEmpty() && !ui.generating) {
-                    WelcomeState()
+                    WelcomeState(ui.preferredProvider?.let { vm.labelOf(it) })
                 } else {
                     LazyColumn(
                         state = listState,
@@ -170,18 +171,23 @@ fun ChatScreen(
             }
 
             ui.dispatch?.let { d ->
-                Text(
-                    "Last request: ${d.line}" + if (d.simulated) " (simulated, nothing sent)" else "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                )
-                Text(
-                    "Confirmed by the adapter: ${d.stageText}." + if (d.mismatch) " WARNING: adapter does not match the provider." else "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                )
+                // Both diagnostic lines, unchanged in wording, as one muted caption block read as a single item.
+                val captionColor = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) { },
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        "Last request: ${d.line}" + if (d.simulated) " (simulated, nothing sent)" else "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = captionColor,
+                    )
+                    Text(
+                        "Confirmed by the adapter: ${d.stageText}." + if (d.mismatch) " WARNING: adapter does not match the provider." else "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = captionColor,
+                    )
+                }
             }
 
             val temp = ui.temporaryProvider
@@ -250,7 +256,7 @@ fun ChatScreen(
                 generating = ui.generating, stopping = ui.stopping, hasText = input.isNotBlank(),
                 lastStopPressedAtMs = lastStopAt, nowMs = SystemClock.elapsedRealtime(), lastSendAtMs = lastSendAt,
             )
-            // The Send button and the keyboard's Send action share this one function, and so the same lock and guards.
+            // The round Send button uses this function, with the same lock and guards as before.
             val submit: () -> Unit = {
                 val a = actionNow()
                 if (a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED) {
@@ -300,8 +306,9 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 modifier = Modifier.weight(1f),
                 maxLines = 6,
                 interactionSource = interaction,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { onSend() }),
+                // Multi-line: the keyboard's bottom-right key is Enter and inserts a new line (paragraphs, lists). Only the
+                // round button sends, and it goes through the guarded submit path.
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
@@ -345,8 +352,8 @@ private fun WidthLimited(modifier: Modifier, content: @Composable (Modifier) -> 
 }
 
 @Composable
-private fun WelcomeState() {
-    // Scrollable so that a short area (landscape, keyboard open) scrolls the welcome text instead of clipping it.
+private fun WelcomeState(providerLabel: String?) {
+    // Scrollable so that a short area (landscape, keyboard open, large fonts) scrolls instead of clipping.
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -354,16 +361,27 @@ private fun WelcomeState() {
     ) {
         Text(
             "JARVIS",
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            "At your service. Type a message below. Your replies come from the provider selected in Settings.",
-            style = MaterialTheme.typography.bodyMedium,
+            if (providerLabel != null) "At your service. Type a message below."
+            else "At your service. Type a message below. Your replies come from the provider selected in Settings.",
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp),
         )
+        if (providerLabel != null) {
+            Text(
+                "Replying via $providerLabel",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
     }
 }
 
@@ -490,23 +508,37 @@ private fun ProblemBanner(
     onOpenProvider: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    JarvisCard(Modifier.padding(horizontal = 12.dp), size = CardSize.Compact) {
+    val colors = MaterialTheme.colorScheme
+    // primary text on errorContainer is only 3.4:1 in Dark, so every control here uses onErrorContainer (7.2:1 and up).
+    JarvisCard(
+        Modifier.padding(horizontal = 12.dp),
+        size = CardSize.Compact,
+        containerColor = colors.errorContainer,
+        border = BorderStroke(1.dp, colors.error),
+    ) {
         Text(
             problem.message,
-            color = MaterialTheme.colorScheme.error,
+            color = colors.onErrorContainer,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (problem.details != null) {
-            Text(
-                problem.details,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(problem.details, style = MaterialTheme.typography.bodySmall, color = colors.onErrorContainer)
         }
         ActionRow {
-            if (canRetry) Button(onClick = onRetry) { Text("Retry") }
-            if (problem.needsSetup) OutlinedButton(onClick = onOpenProvider) { Text("Open AI providers") }
-            TextButton(onClick = onDismiss) { Text("Dismiss") }
+            if (canRetry) {
+                Button(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.onErrorContainer, contentColor = colors.errorContainer),
+                ) { Text("Retry") }
+            }
+            if (problem.needsSetup) {
+                OutlinedButton(
+                    onClick = onOpenProvider,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onErrorContainer),
+                    border = BorderStroke(1.dp, colors.onErrorContainer),
+                ) { Text("Open AI providers") }
+            }
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = colors.onErrorContainer)) { Text("Dismiss") }
         }
     }
 }
