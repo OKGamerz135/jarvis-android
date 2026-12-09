@@ -12,6 +12,7 @@ import dev.jarvis.assistant.R
 /**
  * The app theme. D-1 follows the Android system setting exactly as before (nothing is stored and there is no mode
  * setting); [darkTheme] exists so D-2 can pass a user's choice without changing any call site.
+ * [theme] (D-5b) is an optional resolved theme; null keeps the shipped JARVIS palette, so existing call sites are unchanged.
  *
  * The base background is read from the XML resources, where it is defined once. Both variants are plain (not night
  * qualified) resources, so either can be read regardless of the system setting.
@@ -19,11 +20,14 @@ import dev.jarvis.assistant.R
 @Composable
 fun JarvisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    theme: ResolvedTheme? = null,
     content: @Composable () -> Unit,
 ) {
     val background = colorResource(if (darkTheme) R.color.jarvis_background_dark else R.color.jarvis_background_light).toArgb()
-    val colorScheme = remember(darkTheme, background) {
-        val roles = if (darkTheme) JarvisPalettes.dark(background) else JarvisPalettes.light(background)
+    // theme == null is the path that has always been used: the shipped JARVIS palette with the XML background.
+    val colorScheme = remember(darkTheme, background, theme) {
+        val roles = theme?.variant(darkTheme)?.roles
+            ?: if (darkTheme) JarvisPalettes.dark(background) else JarvisPalettes.light(background)
         roles.toColorScheme(darkTheme)
     }
     val tokens = remember { JarvisTokens() }
