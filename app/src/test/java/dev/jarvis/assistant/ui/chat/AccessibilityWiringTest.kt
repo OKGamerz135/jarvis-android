@@ -34,7 +34,7 @@ class AccessibilityWiringTest {
         assertTrue(!src("ui/chat/MarkdownText.kt").contains("liveRegion"))
     }
 
-    @Test fun movingProgressBarIsSkippedWhenAnimationsAreOff() {
-        assertTrue(src("ui/chat/ChatScreen.kt").contains("if (!rememberReducedMotion()) LinearProgressIndicator("))
+    @Test fun movingThinkingIndicatorIsSkippedWhenAnimationsAreOff() {
+        assertTrue(src("ui/chat/ChatScreen.kt").contains("if (!rememberReducedMotion()) ThinkingDots()"))
     }
 }

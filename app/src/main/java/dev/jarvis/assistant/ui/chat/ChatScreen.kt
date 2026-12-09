@@ -1,5 +1,19 @@
 package dev.jarvis.assistant.ui.chat
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlin.math.PI
+import kotlin.math.cos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,13 +117,17 @@ fun ChatScreen(
                         state = listState,
                         reverseLayout = true,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
+                        // Spacing comes from ConversationLayout: tight inside one speaker's run, open where the speaker changes.
+                        val newestFirst = messages.asReversed()
                         if (ui.generating) {
-                            item(key = "live") { LiveBubble(streaming, ui.note) }
+                            val gap = ConversationLayout.gapDp(messages.lastOrNull()?.let(::senderOf), Sender.Assistant)
+                            item(key = "live") { LiveBubble(streaming, ui.note, gap) }
                         }
-                        items(messages.asReversed(), key = { it.id }) { Bubble(it) }
+                        itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
+                            Bubble(m, ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)))
+                        }
                     }
                 }
             }
@@ -262,47 +280,97 @@ private fun WelcomeState() {
     }
 }
 
+private fun senderOf(m: StoredMessage): Sender = if (m.role == ChatRole.USER) Sender.User else Sender.Assistant
+
+/**
+ * One border colour pair per speaker. Fill alone is only 1.1 to 1.4 times lighter than the background, so the 1 dp border
+ * carries the edge (checked in ChatSurfaceContrastTest). The speakers also differ by side and by which corner is squared.
+ */
 @Composable
-private fun Bubble(m: StoredMessage) {
+private fun bubbleShape(mine: Boolean): Shape {
+    val base = JarvisTokens.current.shapes.medium
+    val tail = CornerSize(4.dp)
+    return if (mine) base.copy(bottomEnd = tail) else base.copy(topStart = tail)
+}
+
+@Composable
+private fun Bubble(m: StoredMessage, gapDp: Int) {
     val mine = m.role == ChatRole.USER
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         BubbleBody(
             mine = mine,
             text = m.text,
             footer = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
             interrupted = m.interrupted,
+            modifier = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp),
         )
     }
 }
 
 @Composable
-private fun LiveBubble(text: String?, note: String?) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        Column(Modifier.fillMaxWidth(0.88f).widthIn(max = ResponsiveLayout.BUBBLE_MAX_DP.dp)) {
-            if (!text.isNullOrEmpty()) {
-                BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true)
-            } else {
-                Surface(shape = JarvisTokens.current.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium)
-                        // The note above already says what is happening; with animations turned off the moving bar is left out.
-                        if (!rememberReducedMotion()) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    }
+private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = Alignment.CenterStart) {
+        val cap = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp)
+        if (!text.isNullOrEmpty()) {
+            BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true, modifier = cap)
+        } else {
+            Surface(
+                shape = bubbleShape(mine = false),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = cap,
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+                    // The words already say what is happening, so with animations turned off the dots are simply left out.
+                    if (!rememberReducedMotion()) ThinkingDots()
                 }
             }
         }
     }
 }
 
+/** Three dots that pulse one after another. Driven by frame time, drawn in a layer so it does not recompose. */
 @Composable
-private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, streaming: Boolean = false) {
+private fun ThinkingDots() {
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) withFrameNanos { nanos -> phase = ((nanos / 1_000_000L) % DOT_CYCLE_MS).toFloat() / DOT_CYCLE_MS }
+    }
+    val color = MaterialTheme.colorScheme.primary
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.clearAndSetSemantics { }) {
+        repeat(3) { i ->
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .graphicsLayer {
+                        val x = ((phase - i * 0.18f) % 1f + 1f) % 1f
+                        alpha = 0.3f + 0.7f * (0.5f - 0.5f * cos(2f * PI.toFloat() * x))
+                    }
+                    .background(color, CircleShape),
+            )
+        }
+    }
+}
+
+private const val DOT_CYCLE_MS = 1200L
+
+@Composable
+private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        shape = JarvisTokens.current.shapes.medium,
-        color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth(if (mine) 0.85f else 0.88f).widthIn(max = ResponsiveLayout.BUBBLE_MAX_DP.dp),
+        shape = bubbleShape(mine),
+        color = if (mine) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (mine) colors.onPrimaryContainer else colors.onSurface,
+        border = BorderStroke(1.dp, if (mine) colors.primary else colors.outlineVariant),
+        modifier = modifier,
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             // The user's own text is shown exactly as typed; only the assistant's reply is rendered as Markdown.
             SelectionContainer {
                 if (mine) Text(text, style = MaterialTheme.typography.bodyLarge) else MarkdownText(text, streaming)
@@ -311,7 +379,7 @@ private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted
                 Text(
                     "Response interrupted",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = colors.error,
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
@@ -319,8 +387,8 @@ private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted
                 Text(
                     footer,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }

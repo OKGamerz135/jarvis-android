@@ -1,6 +1,7 @@
 package dev.jarvis.assistant.ui.chat
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,10 @@ import dev.jarvis.assistant.ui.theme.JarvisTokens
 @Composable
 fun MarkdownText(text: String, streaming: Boolean, modifier: Modifier = Modifier) {
     val blocks = remember(text, streaming) { Markdown.parse(text, streaming) }
-    val codeBackground = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Code sits on the darkest (Dark) or lightest (Light) container with a 1 dp border, so it stands out inside a bubble.
+    val codeBackground = MaterialTheme.colorScheme.surfaceContainerLowest
+    val codeBorder = MaterialTheme.colorScheme.outlineVariant
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (block in blocks) {
             when (block) {
                 is Block.Paragraph ->
@@ -54,8 +57,9 @@ fun MarkdownText(text: String, streaming: Boolean, modifier: Modifier = Modifier
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(codeBackground, JarvisTokens.current.shapes.small)
+                        .border(1.dp, codeBorder, JarvisTokens.current.shapes.small)
                         .horizontalScroll(rememberScrollState())
-                        .padding(8.dp),
+                        .padding(12.dp),
                 )
             }
         }

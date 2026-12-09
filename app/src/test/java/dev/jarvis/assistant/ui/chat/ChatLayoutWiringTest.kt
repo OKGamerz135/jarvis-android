@@ -19,9 +19,10 @@ class ChatLayoutWiringTest {
         assertTrue(t.contains("Modifier.widthIn(max = limit)"))
     }
 
-    @Test fun bothBubblesAreCappedByTheSharedConstant() {
-        assertEquals(2, Regex("""widthIn\(max = ResponsiveLayout\.BUBBLE_MAX_DP\.dp\)""").findAll(t).count())
-        assertTrue(t.contains("fillMaxWidth(if (mine) 0.85f else 0.88f)"))
+    @Test fun bothBubblesAreCappedByTheTestedSharedFunction() {
+        // The cap is min(0.88 x available width, 560 dp), computed by ResponsiveLayout.bubbleWidthDp (unit-tested).
+        assertEquals(2, Regex("""ResponsiveLayout\.bubbleWidthDp\(maxWidth\.value\)""").findAll(t).count())
+        assertTrue("no fixed-fraction bubble width is left", !t.contains("fillMaxWidth(if (mine)"))
     }
 
     @Test fun sharedComponentsReplaceTheLocalOnes() {
