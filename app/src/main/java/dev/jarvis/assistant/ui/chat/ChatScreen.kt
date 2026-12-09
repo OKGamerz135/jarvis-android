@@ -4,12 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.graphics.Color
 import android.os.SystemClock
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import dev.jarvis.assistant.chat.SendResult
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,7 +47,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
@@ -80,16 +85,16 @@ import dev.jarvis.assistant.ui.components.EmptyState
 import dev.jarvis.assistant.ui.components.JarvisCard
 import dev.jarvis.assistant.ui.components.LoadingState
 import dev.jarvis.assistant.ui.components.Notice
+import dev.jarvis.assistant.ui.components.SectionHeader
 import dev.jarvis.assistant.ui.components.NoticeKind
 import dev.jarvis.assistant.ui.layout.ResponsiveLayout
 import dev.jarvis.assistant.ui.layout.contentMaxWidth
 import dev.jarvis.assistant.ui.layout.rememberWidthClass
 import dev.jarvis.assistant.ui.theme.rememberReducedMotion
 import dev.jarvis.assistant.ui.theme.JarvisTokens
+import dev.jarvis.assistant.chat.ConversationSummary
 import dev.jarvis.assistant.chat.StoredMessage
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -550,35 +555,93 @@ fun HistoryScreen(
     modifier: Modifier = Modifier,
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
-    val format = DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.getDefault())
-    if (ui.history.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { EmptyState("No saved chats yet.") }
+    // Nothing is known until storage has answered, so say nothing instead of flashing "No saved chats yet".
+    if (!ui.loaded) {
+        LoadingState(modifier)
         return
     }
+    if (ui.history.isEmpty()) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState("No saved chats yet. Your conversations will appear here.")
+        }
+        return
+    }
+    val zone = ZoneId.systemDefault()
+    val locale = Locale.getDefault()
+    val now = remember(ui.history) { System.currentTimeMillis() }
+    val groups = remember(ui.history, now) { HistoryGrouping.group(ui.history, { it.updatedAt }, now, zone) }
+    var pendingDelete by remember { mutableStateOf<ConversationSummary?>(null) }
+
     WidthLimited(modifier) { columnModifier ->
         LazyColumn(
             columnModifier,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(ui.history, key = { it.id }) { c ->
-                JarvisCard(onClick = { vm.open(c.id); onOpened() }, size = CardSize.Compact) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(
-                                "${format.format(Instant.ofEpochMilli(c.updatedAt).atZone(ZoneId.systemDefault()))} · ${c.messageCount} messages",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        TextButton(
-                            onClick = { vm.delete(c.id) },
-                            modifier = Modifier.semantics { contentDescription = "Delete chat ${c.title}" },
-                        ) { Text("Delete") }
-                    }
+            for (g in groups) {
+                item(key = "header-${g.bucket.name}") { SectionHeader(g.bucket.title, Modifier.padding(top = 8.dp)) }
+                items(g.items, key = { it.id }) { c ->
+                    HistoryRow(
+                        title = c.title,
+                        whenText = HistoryGrouping.whenLabel(c.updatedAt, now, zone, locale),
+                        countText = ConversationLayout.messageCountLabel(c.messageCount),
+                        isOpen = c.id == ui.conversation.id,
+                        onOpen = { vm.open(c.id); onOpened() },
+                        onDelete = { pendingDelete = c },
+                    )
                 }
             }
+        }
+    }
+
+    pendingDelete?.let { c ->
+        // The runner refuses to delete the chat that is being answered; say so instead of failing silently.
+        val blocked = ui.generating && c.id == ui.conversation.id
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete this chat?") },
+            text = {
+                Text(
+                    if (blocked) "JARVIS is still answering in this chat. Wait for the reply to finish, then delete it."
+                    else "\"${c.title}\" and its ${ConversationLayout.messageCountLabel(c.messageCount)} will be permanently deleted. This cannot be undone.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !blocked,
+                    onClick = { vm.delete(c.id); pendingDelete = null },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** One saved chat. The whole row opens it; the delete button is a separate 48 dp target that only asks for confirmation. */
+@Composable
+private fun HistoryRow(title: String, whenText: String, countText: String, isOpen: Boolean, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    JarvisCard(
+        onClick = onOpen,
+        size = CardSize.Compact,
+        // "Open now" is also written out, so the marker never relies on the border colour alone.
+        border = if (isOpen) BorderStroke(2.dp, colors.primary) else null,
+    ) {
+        Row(Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                if (isOpen) Text("Open now", style = MaterialTheme.typography.labelMedium, color = colors.primary)
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "$whenText · $countText",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "Delete chat $title" },
+            ) { Icon(Icons.Filled.Delete, contentDescription = null, tint = colors.onSurfaceVariant) }
         }
     }
 }

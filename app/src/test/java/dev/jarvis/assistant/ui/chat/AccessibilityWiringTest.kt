@@ -14,7 +14,7 @@ class AccessibilityWiringTest {
     private fun src(rel: String) = File(root, rel).readText()
 
     @Test fun historyDeleteNamesTheChat() {
-        assertTrue(src("ui/chat/ChatScreen.kt").contains("""contentDescription = "Delete chat ${'$'}{c.title}""""))
+        assertTrue(src("ui/chat/ChatScreen.kt").contains("""contentDescription = "Delete chat ${'$'}title""""))
     }
 
     @Test fun memoryButtonsNameTheMemory() {

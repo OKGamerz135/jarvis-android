@@ -26,7 +26,7 @@ class ChatLayoutWiringTest {
     }
 
     @Test fun sharedComponentsReplaceTheLocalOnes() {
-        for (c in listOf("LoadingState(", "EmptyState(\"No saved chats yet.\")", "Notice(text, NoticeKind.Error", "JarvisCard("))
+        for (c in listOf("LoadingState(", "No saved chats yet.", "Notice(text, NoticeKind.Error", "JarvisCard("))
             assertTrue(c, t.contains(c))
         assertTrue("no raw Card left", !Regex("""\bCard\(""").containsMatchIn(t.replace("JarvisCard(", "")))
         assertTrue("no CircularProgressIndicator left", !t.contains("CircularProgressIndicator"))
