@@ -39,7 +39,7 @@ object AccentDerivation {
         return if (Contrast.ratio(black, color) >= Contrast.ratio(white, color)) black else white
     }
 
-    private fun toHsl(argb: Int): FloatArray {
+    internal fun toHsl(argb: Int): FloatArray {
         val r = ((argb shr 16) and 0xFF) / 255f
         val g = ((argb shr 8) and 0xFF) / 255f
         val b = (argb and 0xFF) / 255f
@@ -57,7 +57,7 @@ object AccentDerivation {
         return floatArrayOf(if (h < 0f) h + 360f else h, s, l)
     }
 
-    private fun fromHsl(h: Float, s: Float, l: Float): Int {
+    internal fun fromHsl(h: Float, s: Float, l: Float): Int {
         val c = (1f - kotlin.math.abs(2f * l - 1f)) * s
         val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
         val m = l - c / 2f
