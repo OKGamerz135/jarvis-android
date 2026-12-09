@@ -14,7 +14,9 @@ class ChatLayoutWiringTest {
         .first { it.isDirectory }.let { File(it, "ui/chat/ChatScreen.kt").readText() }
 
     @Test fun chatAndHistoryUseTheWidthLimit() {
-        assertEquals(2, Regex("""WidthLimited\(modifier\)""").findAll(t).count())
+        // Chat passes the chat background as a second argument (D-5d); History still calls it with the modifier alone.
+        assertEquals(1, Regex("""WidthLimited\(modifier\) \{""").findAll(t).count())
+        assertEquals(1, Regex("""WidthLimited\(modifier, JarvisChat\.colors\.background\) \{""").findAll(t).count())
         assertTrue(t.contains("rememberWidthClass().contentMaxWidth()"))
         assertTrue(t.contains("Modifier.widthIn(max = limit)"))
     }

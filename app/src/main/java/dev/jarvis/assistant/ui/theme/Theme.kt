@@ -31,7 +31,9 @@ fun JarvisTheme(
         roles.toColorScheme(darkTheme)
     }
     val tokens = remember { JarvisTokens() }
-    CompositionLocalProvider(LocalJarvisTokens provides tokens) {
+    // Only a non-default theme carries its own chat colours; for JARVIS the chat reads them from the colour scheme as before.
+    val chatPalette = theme?.variant(darkTheme)?.chat
+    CompositionLocalProvider(LocalJarvisTokens provides tokens, LocalChatPalette provides chatPalette) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = jarvisTypography(),

@@ -91,6 +91,7 @@ import dev.jarvis.assistant.ui.layout.ResponsiveLayout
 import dev.jarvis.assistant.ui.layout.contentMaxWidth
 import dev.jarvis.assistant.ui.layout.rememberWidthClass
 import dev.jarvis.assistant.ui.theme.rememberReducedMotion
+import dev.jarvis.assistant.ui.theme.JarvisChat
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 import dev.jarvis.assistant.chat.ConversationSummary
 import dev.jarvis.assistant.chat.StoredMessage
@@ -126,7 +127,8 @@ fun ChatScreen(
         return
     }
 
-    WidthLimited(modifier) { columnModifier ->
+    // Only the chat area gets the chat background; with the default theme it is the same colour as the screen behind it.
+    WidthLimited(modifier, JarvisChat.colors.background) { columnModifier ->
         Column(columnModifier.imePadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (messages.isEmpty() && !ui.generating) {
@@ -349,9 +351,10 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
 
 /** Centres the screen's content and limits its width on tablets and landscape; on phones it fills the window as before. */
 @Composable
-private fun WidthLimited(modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+private fun WidthLimited(modifier: Modifier, background: Color = Color.Unspecified, content: @Composable (Modifier) -> Unit) {
     val limit = rememberWidthClass().contentMaxWidth()
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val fill = if (background == Color.Unspecified) Modifier else Modifier.background(background)
+    Box(modifier.fillMaxSize().then(fill), contentAlignment = Alignment.TopCenter) {
         content(if (limit != null) Modifier.widthIn(max = limit).fillMaxSize() else Modifier.fillMaxSize())
     }
 }
@@ -424,11 +427,12 @@ private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
         if (!text.isNullOrEmpty()) {
             BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true, modifier = cap)
         } else {
+            val chat = JarvisChat.colors
             Surface(
                 shape = bubbleShape(mine = false),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = chat.assistantFill,
+                contentColor = chat.onAssistant,
+                border = BorderStroke(1.dp, chat.assistantBorder),
                 modifier = cap,
             ) {
                 Row(
@@ -473,11 +477,12 @@ private const val DOT_CYCLE_MS = 1200L
 @Composable
 private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false) {
     val colors = MaterialTheme.colorScheme
+    val chat = JarvisChat.colors
     Surface(
         shape = bubbleShape(mine),
-        color = if (mine) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (mine) colors.onPrimaryContainer else colors.onSurface,
-        border = BorderStroke(1.dp, if (mine) colors.primary else colors.outlineVariant),
+        color = if (mine) chat.userFill else chat.assistantFill,
+        contentColor = if (mine) chat.onUser else chat.onAssistant,
+        border = BorderStroke(1.dp, if (mine) chat.userBorder else chat.assistantBorder),
         modifier = modifier,
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

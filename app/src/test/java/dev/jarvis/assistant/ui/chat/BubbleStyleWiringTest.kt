@@ -15,9 +15,11 @@ class BubbleStyleWiringTest {
     private val md = File(root, "ui/chat/MarkdownText.kt").readText()
 
     @Test fun userAndAssistantUseTheCheckedRolePairs() {
-        assertTrue(chat.contains("if (mine) colors.primaryContainer else colors.surfaceContainerHigh"))
-        assertTrue(chat.contains("if (mine) colors.onPrimaryContainer else colors.onSurface"))
-        assertTrue(chat.contains("BorderStroke(1.dp, if (mine) colors.primary else colors.outlineVariant)"))
+        // D-5d: the same pairs, now read through JarvisChat.colors, whose default is exactly the role mapping that used to be here
+        // (pinned in ChatColorsWiringTest).
+        assertTrue(chat.contains("if (mine) chat.userFill else chat.assistantFill"))
+        assertTrue(chat.contains("if (mine) chat.onUser else chat.onAssistant"))
+        assertTrue(chat.contains("BorderStroke(1.dp, if (mine) chat.userBorder else chat.assistantBorder)"))
         assertTrue("the old solid-primary user bubble is gone", !chat.contains("colorScheme.onPrimary"))
     }
 
