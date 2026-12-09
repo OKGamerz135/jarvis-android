@@ -120,6 +120,15 @@ class ConversationLayoutTest {
         assertTrue("clock moved back", act(lastStop = 20_000L, t = 10_000L).enabled)
     }
 
+    @Test fun stopStaysDisabledJustAfterSendSoADoubleTapCannotCancelTheReply() {
+        val sendAt = 10_000L
+        assertFalse(ComposerPolicy.action(true, false, false, null, sendAt, sendAt).enabled)
+        assertFalse(ComposerPolicy.action(true, false, false, null, sendAt + ComposerPolicy.STOP_AFTER_SEND_GUARD_MS - 1, sendAt).enabled)
+        assertTrue(ComposerPolicy.action(true, false, false, null, sendAt + ComposerPolicy.STOP_AFTER_SEND_GUARD_MS, sendAt).enabled)
+        assertEquals(ComposerButton.Stop, ComposerPolicy.action(true, false, false, null, sendAt, sendAt).button)
+        assertTrue("clock moved back", ComposerPolicy.action(true, false, false, null, 5_000L, 10_000L).enabled)
+    }
+
     // ---- purity
     @Test fun theLogicFileImportsOnlyJavaTime() {
         val f = listOf(File("src/main/java/dev/jarvis/assistant/ui/chat/ConversationLayout.kt"), File("app/src/main/java/dev/jarvis/assistant/ui/chat/ConversationLayout.kt")).first { it.isFile }

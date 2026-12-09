@@ -37,11 +37,11 @@ class ChatLayoutWiringTest {
         assertTrue(t.contains("ImeAction.Send"))
         assertTrue(t.contains("val submit: () -> Unit"))
         assertTrue(t.contains("vm.send(input) == SendResult.ACCEPTED"))
-        assertTrue(t.contains("input.isNotBlank() && !ui.generating"))
+        assertTrue("the policy decides, using the text and the generating state", t.contains("hasText = input.isNotBlank()") && t.contains("generating = ui.generating"))
     }
 
     @Test fun chatLogicCallsAreUnchanged() {
-        for (c in listOf("vm::cancelFailover", "vm::retry", "vm::stop", "vm::dismissRejection", "vm::dismissProblem",
+        for (c in listOf("vm::cancelFailover", "vm::retry", "vm.stop()", "vm::dismissRejection", "vm::dismissProblem",
             "vm::acceptRecovery", "vm::declineRecovery", "vm.open(c.id)", "vm.delete(c.id)", "vm.checkRecovery()", "vm.setVisible(true)"))
             assertTrue(c, t.contains(c))
         assertTrue(t.contains("reverseLayout = true"))

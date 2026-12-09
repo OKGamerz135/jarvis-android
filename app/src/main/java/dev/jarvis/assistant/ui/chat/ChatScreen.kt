@@ -1,6 +1,13 @@
 package dev.jarvis.assistant.ui.chat
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.ui.graphics.Color
+import android.os.SystemClock
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
@@ -36,13 +43,19 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
@@ -213,7 +226,6 @@ fun ChatScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    OutlinedButton(enabled = !ui.stopping, onClick = vm::stop) { Text("Stop") }
                 }
             }
             ui.rejection?.let { text ->
@@ -222,27 +234,102 @@ fun ChatScreen(
                 }
             }
 
-            // The button and the keyboard's Send action share this one function, and so the same lock.
+            // Remembered only for the two short "double tap" guards in ComposerPolicy.
+            var lastStopAt by remember { mutableStateOf<Long?>(null) }
+            var lastSendAt by remember { mutableStateOf<Long?>(null) }
+            var tick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(lastStopAt) {
+                if (lastStopAt != null) { delay(ComposerPolicy.SEND_AFTER_STOP_GUARD_MS + 30); tick++ }
+            }
+            LaunchedEffect(lastSendAt) {
+                if (lastSendAt != null) { delay(ComposerPolicy.STOP_AFTER_SEND_GUARD_MS + 30); tick++ }
+            }
+            // Reading the counter makes this screen re-evaluate the button when a guard window ends.
+            val guardWindowsEnded = tick
+            fun actionNow() = ComposerPolicy.action(
+                generating = ui.generating, stopping = ui.stopping, hasText = input.isNotBlank(),
+                lastStopPressedAtMs = lastStopAt, nowMs = SystemClock.elapsedRealtime(), lastSendAtMs = lastSendAt,
+            )
+            // The Send button and the keyboard's Send action share this one function, and so the same lock and guards.
             val submit: () -> Unit = {
-                if (vm.send(input) == SendResult.ACCEPTED) {
+                val a = actionNow()
+                if (a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED) {
                     input = ""
+                    lastSendAt = SystemClock.elapsedRealtime()
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val onStop: () -> Unit = {
+                val a = actionNow()
+                if (a.button == ComposerButton.Stop && a.enabled) {
+                    lastStopAt = SystemClock.elapsedRealtime()
+                    vm.stop()
+                }
+            }
+            ChatComposer(
+                input = input,
+                onInput = { input = it.take(8000) },
+                action = actionNow(),
+                onSend = submit,
+                onStop = onStop,
+            )
+        }
+    }
+}
+
+/**
+ * One rounded surface holding the text field and a single round button. The button is Send (arrow, filled with the accent)
+ * or Stop (square, error container) and is never both: while a reply is generated it is Stop, so tapping it cannot send.
+ * It lives inside the chat Column that carries the one imePadding(), so it stays directly above the keyboard.
+ */
+@Composable
+private fun ChatComposer(input: String, onInput: (String) -> Unit, action: ComposerAction, onSend: () -> Unit, onStop: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    Surface(
+        shape = JarvisTokens.current.shapes.large,
+        color = colors.surfaceContainerHigh,
+        border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+            TextField(
+                value = input,
+                onValueChange = onInput,
+                placeholder = { Text("Message JARVIS") },
+                modifier = Modifier.weight(1f),
+                maxLines = 6,
+                interactionSource = interaction,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { onSend() }),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                ),
+            )
+            val isStop = action.button == ComposerButton.Stop
+            FilledIconButton(
+                onClick = if (isStop) onStop else onSend,
+                enabled = action.enabled,
+                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp).size(48.dp).semantics {
+                    contentDescription = if (isStop) "Stop generating" else "Send message"
+                },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (isStop) colors.errorContainer else colors.primary,
+                    contentColor = if (isStop) colors.onErrorContainer else colors.onPrimary,
+                    disabledContainerColor = if (isStop) colors.errorContainer else colors.surfaceContainerHighest,
+                    disabledContentColor = if (isStop) colors.onErrorContainer else colors.onSurfaceVariant,
+                ),
             ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it.take(8000) },
-                    placeholder = { Text("Message JARVIS") },
-                    modifier = Modifier.weight(1f),
-                    maxLines = 5,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { submit() }),
-                )
-                Button(enabled = input.isNotBlank() && !ui.generating, onClick = { submit() }) { Text("Send") }
+                if (isStop) {
+                    Box(Modifier.size(14.dp).background(LocalContentColor.current, JarvisTokens.current.shapes.small))
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                }
             }
         }
     }

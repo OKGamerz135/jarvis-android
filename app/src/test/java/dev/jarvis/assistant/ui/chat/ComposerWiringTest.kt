@@ -1,0 +1,74 @@
+package dev.jarvis.assistant.ui.chat
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Layer 1: reads ChatScreen.kt as text. It proves the composer is wired to the tested Send/Stop policy and stays inside the
+ * single keyboard-padded Column. It does not prove how it looks or that the keyboard behaves; that needs the phone.
+ */
+class ComposerWiringTest {
+    private val t = listOf(File("src/main/java/dev/jarvis/assistant"), File("app/src/main/java/dev/jarvis/assistant"))
+        .first { it.isDirectory }.let { File(it, "ui/chat/ChatScreen.kt").readText() }
+
+    @Test fun oneButtonIsSendOrStopFromThePolicyAndNeverBoth() {
+        assertEquals(1, Regex("""FilledIconButton\(""").findAll(t).count())
+        assertTrue(t.contains("onClick = if (isStop) onStop else onSend"))
+        assertTrue(t.contains("val isStop = action.button == ComposerButton.Stop"))
+        assertTrue(t.contains("enabled = action.enabled"))
+    }
+
+    @Test fun sendAndStopAreTellApartByNameIconAndColour() {
+        assertTrue(t.contains("""if (isStop) "Stop generating" else "Send message""""))
+        assertTrue(t.contains("Icons.AutoMirrored.Filled.Send"))
+        assertTrue(t.contains("if (isStop) colors.errorContainer else colors.primary"))
+        assertTrue(t.contains("if (isStop) colors.onErrorContainer else colors.onPrimary"))
+    }
+
+    @Test fun stopCallsTheExistingStopAndOnlyWhenThePolicyAllowsIt() {
+        assertTrue(t.contains("a.button == ComposerButton.Stop && a.enabled"))
+        assertTrue(t.contains("vm.stop()"))
+        assertTrue("the old separate Stop button is gone", !t.contains("OutlinedButton(enabled = !ui.stopping, onClick = vm::stop)"))
+    }
+
+    @Test fun theKeyboardSendActionAndTheButtonShareOneGuardedPath() {
+        assertTrue(t.contains("keyboardActions = KeyboardActions(onSend = { onSend() })"))
+        assertTrue(t.contains("a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED"))
+        assertTrue(t.contains("ImeAction.Send"))
+        assertEquals("send is called from exactly one place", 1, Regex("""vm\.send\(""").findAll(t).count())
+    }
+
+    @Test fun bothDoubleTapGuardsAreRecordedAndTimedOut() {
+        assertTrue(t.contains("lastStopPressedAtMs = lastStopAt"))
+        assertTrue(t.contains("lastSendAtMs = lastSendAt"))
+        assertTrue(t.contains("lastSendAt = SystemClock.elapsedRealtime()"))
+        assertTrue(t.contains("lastStopAt = SystemClock.elapsedRealtime()"))
+        assertTrue(t.contains("delay(ComposerPolicy.SEND_AFTER_STOP_GUARD_MS + 30)"))
+        assertTrue(t.contains("delay(ComposerPolicy.STOP_AFTER_SEND_GUARD_MS + 30)"))
+    }
+
+    @Test fun inputLimitAndSavedDraftBehaviourAreUnchanged() {
+        assertTrue(t.contains("onInput = { input = it.take(8000) }"))
+        assertTrue(t.contains("var input by rememberSaveable { mutableStateOf(\"\") }"))
+        assertTrue(t.contains("input = \"\""))
+    }
+
+    @Test fun composerIsInsideTheSingleKeyboardPaddedColumnWithNoExtraInsets() {
+        val column = t.indexOf("Column(columnModifier.imePadding())")
+        val composer = t.indexOf("ChatComposer(\n                input = input")
+        val declaration = t.indexOf("private fun ChatComposer(")
+        assertTrue(column in 0 until composer && composer < declaration)
+        for (bad in listOf("windowInsetsPadding", "navigationBarsPadding", "safeDrawing", "systemBarsPadding", "imeNestedScroll", "WindowInsets"))
+            assertTrue("$bad must not appear in chat", !t.contains(bad))
+        assertEquals(1, Regex("""\.imePadding\(\)""").findAll(t).count())
+    }
+
+    @Test fun composerSurfaceHasABorderThatChangesOnFocusAndTheRightTouchTarget() {
+        assertTrue(t.contains("BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant)"))
+        assertTrue(t.contains(".size(48.dp)"))
+        assertTrue(t.contains("maxLines = 6"))
+        assertTrue(t.contains("shape = JarvisTokens.current.shapes.large"))
+    }
+}

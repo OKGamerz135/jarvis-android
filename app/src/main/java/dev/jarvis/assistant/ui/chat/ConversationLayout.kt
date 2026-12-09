@@ -91,13 +91,26 @@ class ComposerAction(val button: ComposerButton, val enabled: Boolean)
  *  - once Stop was pressed it is disabled until generation has really ended (no repeated stop requests);
  *  - for [SEND_AFTER_STOP_GUARD_MS] after Stop was pressed, Send stays disabled, so a second tap meant for Stop cannot
  *    send the text that is still in the box when the button turns back into Send;
+ *  - for [STOP_AFTER_SEND_GUARD_MS] after a message was sent, Stop stays disabled, so a double tap on Send cannot land
+ *    on the Stop button and cancel the reply that was just asked for;
  *  - otherwise Send is enabled only when there is text to send.
  */
 object ComposerPolicy {
     const val SEND_AFTER_STOP_GUARD_MS = 700L
+    const val STOP_AFTER_SEND_GUARD_MS = 400L
 
-    fun action(generating: Boolean, stopping: Boolean, hasText: Boolean, lastStopPressedAtMs: Long?, nowMs: Long): ComposerAction {
-        if (generating) return ComposerAction(ComposerButton.Stop, enabled = !stopping)
+    fun action(
+        generating: Boolean,
+        stopping: Boolean,
+        hasText: Boolean,
+        lastStopPressedAtMs: Long?,
+        nowMs: Long,
+        lastSendAtMs: Long? = null,
+    ): ComposerAction {
+        if (generating) {
+            val justSent = lastSendAtMs != null && nowMs - lastSendAtMs in 0 until STOP_AFTER_SEND_GUARD_MS
+            return ComposerAction(ComposerButton.Stop, enabled = !stopping && !justSent)
+        }
         val guarded = lastStopPressedAtMs != null && nowMs - lastStopPressedAtMs in 0 until SEND_AFTER_STOP_GUARD_MS
         return ComposerAction(ComposerButton.Send, enabled = hasText && !guarded)
     }
