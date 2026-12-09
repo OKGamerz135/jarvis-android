@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.Saver
@@ -63,16 +64,24 @@ import dev.jarvis.assistant.settings.AppearanceResolver
 import dev.jarvis.assistant.settings.AppearanceStartup
 import dev.jarvis.assistant.settings.AppearanceState
 import dev.jarvis.assistant.settings.AppearanceViewModel
+import dev.jarvis.assistant.settings.ColorPair
 import dev.jarvis.assistant.settings.ResolvedAppearance
+import dev.jarvis.assistant.settings.ThemeState
 import dev.jarvis.assistant.settings.SettingsViewModel
 import dev.jarvis.assistant.ui.settings.ProviderScreen
 import dev.jarvis.assistant.ui.settings.UnavailableProviderCard
 import dev.jarvis.assistant.ui.settings.ProvidersScreen
 import dev.jarvis.assistant.ui.settings.SettingsHubScreen
 import dev.jarvis.assistant.ui.theme.JarvisTheme
+import dev.jarvis.assistant.ui.theme.ResolvedTheme
+import dev.jarvis.assistant.ui.theme.ThemeResolver
+import dev.jarvis.assistant.ui.theme.WindowStyle
 
 class MainActivity : ComponentActivity() {
     private val appearance: AppearanceViewModel by viewModels()
+
+    /** The resolved non-default theme, or null while JARVIS (the shipped palette) is active. Read by [applyWindowAppearance]. */
+    private var activeTheme: ResolvedTheme? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,13 +94,30 @@ class MainActivity : ComponentActivity() {
         // Window background and system-bar icons follow the very same resolved value as Compose below, including the
         // late switch when the saved value arrives after a timeout.
         lifecycleScope.launch { appearance.state.collect { applyWindowAppearance(resolve(it, systemDark)) } }
+        // The theme can arrive after the mode (or change later); the window follows it the same way.
+        lifecycleScope.launch {
+            appearance.themeState.collect {
+                activeTheme = activeThemeFor(it)
+                applyWindowAppearance(resolve(appearance.state.value, systemDark))
+            }
+        }
         setContent {
             val state by appearance.state.collectAsStateWithLifecycle()
-            JarvisTheme(darkTheme = resolve(state, systemDark).dark) {
+            val themeState by appearance.themeState.collectAsStateWithLifecycle()
+            val theme = remember(themeState) { activeThemeFor(themeState) }
+            JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme) {
                 JarvisApp()
             }
         }
     }
+
+    /** Null for plain JARVIS, so the exact shipped palette path is used; otherwise the resolved built-in or custom theme. */
+    private fun activeThemeFor(t: ThemeState): ResolvedTheme? =
+        if (ThemeResolver.isDefault(t.activeRaw, t.themes)) null
+        else ThemeResolver.resolve(
+            t.activeRaw, t.themes,
+            ColorPair(getColor(R.color.jarvis_background_dark), getColor(R.color.jarvis_background_light)),
+        )
 
     private fun resolve(state: AppearanceState, systemDark: Boolean): ResolvedAppearance =
         AppearanceResolver.resolve(state.mode, systemDark)
@@ -99,13 +125,17 @@ class MainActivity : ComponentActivity() {
     private fun isSystemDark(c: Configuration): Boolean =
         (c.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    /** Window background (the two plain XML colours) and system-bar icon style, both from one resolved value. */
+    /**
+     * Window background and system-bar icon style, both from one resolved value. The background is the active theme's (when
+     * it is not JARVIS) or else the two plain XML colours; the bar icons follow that background's own lightness.
+     */
     private fun applyWindowAppearance(resolved: ResolvedAppearance) {
         val dark = resolved.dark
-        window.setBackgroundDrawable(
-            ColorDrawable(getColor(if (dark) R.color.jarvis_background_dark else R.color.jarvis_background_light)),
-        )
-        val detectDark: (Resources) -> Boolean = { dark }
+        val background = activeTheme?.variant(dark)?.roles?.background
+            ?: getColor(if (dark) R.color.jarvis_background_dark else R.color.jarvis_background_light)
+        window.setBackgroundDrawable(ColorDrawable(background))
+        val barsDark = WindowStyle.isDarkBackground(background)
+        val detectDark: (Resources) -> Boolean = { barsDark }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT, detectDark),
             // The same scrim colours enableEdgeToEdge() uses by default.
@@ -125,7 +155,11 @@ class MainActivity : ComponentActivity() {
         val start = SystemClock.uptimeMillis()
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                val hold = AppearanceStartup.shouldHold(appearance.state.value.status, SystemClock.uptimeMillis() - start)
+                val hold = AppearanceStartup.shouldHold(
+                    appearance.state.value.status,
+                    appearance.themeState.value.status,
+                    SystemClock.uptimeMillis() - start,
+                )
                 if (hold) return false
                 val observer = content.viewTreeObserver
                 if (observer.isAlive) observer.removeOnPreDrawListener(this)

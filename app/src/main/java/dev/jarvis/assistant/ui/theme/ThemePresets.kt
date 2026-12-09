@@ -102,4 +102,8 @@ object ThemeResolver {
                 ThemePresets.resolveSpec(ref, spec)
             }
         }
+
+    /** True when the active theme is plain JARVIS, so the shipped palette path (no resolved theme) can be used unchanged. */
+    fun isDefault(activeRaw: String?, customThemes: List<ThemeSpec>): Boolean =
+        ThemeRef.resolve(activeRaw, customThemes, ThemePresets.ids) == ThemeRef.DEFAULT
 }

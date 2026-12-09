@@ -23,4 +23,17 @@ object AppearanceStartup {
     /** Hold only while the read is still pending and the time limit has not passed. A failed or finished read releases at once. */
     fun shouldHold(status: AppearanceLoadStatus, elapsedMs: Long, timeoutMs: Long = DEFAULT_HOLD_TIMEOUT_MS): Boolean =
         status == AppearanceLoadStatus.Loading && elapsedMs < timeoutMs
+
+    /**
+     * The same hold, for the mode and the theme together: still pending while EITHER read is pending, within the one shared time
+     * limit (the theme read does not extend it). A failed read of either counts as finished, so a broken theme store can never
+     * keep the app from starting.
+     */
+    fun shouldHold(
+        modeStatus: AppearanceLoadStatus,
+        themeStatus: AppearanceLoadStatus,
+        elapsedMs: Long,
+        timeoutMs: Long = DEFAULT_HOLD_TIMEOUT_MS,
+    ): Boolean = elapsedMs < timeoutMs &&
+        (modeStatus == AppearanceLoadStatus.Loading || themeStatus == AppearanceLoadStatus.Loading)
 }

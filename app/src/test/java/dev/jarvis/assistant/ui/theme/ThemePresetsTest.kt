@@ -173,9 +173,9 @@ class ThemePresetsTest {
         assertTrue(t.contains("typography = jarvisTypography()"))
     }
 
-    @Test fun noScreenPassesAThemeYet() {
+    @Test fun theActivityPassesATheme_onlyWhenItIsNotTheDefault() {
         val main = listOf(File("src/main/java/dev/jarvis/assistant/MainActivity.kt"), File("app/src/main/java/dev/jarvis/assistant/MainActivity.kt")).first { it.isFile }.readText()
-        assertTrue(main.contains("JarvisTheme(darkTheme = resolve(state, systemDark).dark)"))
-        assertTrue(!main.contains("ThemeResolver") && !main.contains("ResolvedTheme"))
+        assertTrue(main.contains("if (ThemeResolver.isDefault(t.activeRaw, t.themes)) null"))
+        assertTrue(main.contains("JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme)"))
     }
 }

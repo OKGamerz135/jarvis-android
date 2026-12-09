@@ -15,6 +15,7 @@ class ThemePurityTest {
     private val newFiles = listOf(
         "settings/ThemeSpec.kt", "settings/ThemeNames.kt", "settings/ThemeCodec.kt", "settings/ThemeLibrary.kt",
         "ui/theme/ThemeDeriver.kt", "ui/theme/ContrastAudit.kt", "ui/theme/ThemePresets.kt",
+        "settings/ThemeState.kt", "ui/theme/WindowStyle.kt",
     )
 
     @Test fun newFilesImportNothingFromAndroidComposeOrMaterial() {
@@ -35,13 +36,19 @@ class ThemePurityTest {
         }
     }
 
-    @Test fun nothingOutsideTheNewFilesUsesThemAndNoScreenIsWired() {
+    /** D-5c wires exactly these existing files to the theme code. Anything else using it is a surprise. */
+    private val wiredFiles = setOf(
+        "settings/AppearanceThemeRepository.kt", "settings/AppearanceViewModel.kt", "MainActivity.kt", "ui/settings/AppearanceCard.kt",
+    )
+
+    @Test fun onlyTheAgreedFilesUseTheThemeCode() {
         val users = root.walkTopDown().filter { it.extension == "kt" }
-            .filter { f -> val t = f.readText(); listOf("ThemeSpec", "ThemeDeriver", "ContrastAudit", "ThemeLibrary", "ThemeCodec", "ChatPalette").any { t.contains(it) } }
+            .filter { f -> val t = f.readText(); listOf("ThemeSpec", "ThemeDeriver", "ContrastAudit", "ThemeLibrary", "ThemeCodec", "ChatPalette", "ThemeState", "ThemePresets", "ThemeResolver").any { t.contains(it) } }
             .map { it.relativeTo(root).path.replace(File.separatorChar, '/') }
             .toSet()
         assertTrue(users.isNotEmpty())
-        assertTrue("used outside the new files: ${users - newFiles.toSet()}", newFiles.toSet().containsAll(users))
+        val allowed = newFiles.toSet() + wiredFiles + setOf("ui/theme/Theme.kt")
+        assertTrue("used outside the agreed files: ${users - allowed}", allowed.containsAll(users))
     }
 
     @Test fun providerSettingsFilesAreNotReferencedByTheNewCode() {
