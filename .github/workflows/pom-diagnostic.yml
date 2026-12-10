@@ -1,0 +1,99 @@
+name: POM diagnostic
+
+# READ-ONLY diagnostic for the intermittent "Dependency verification failed" on
+# org.jetbrains.kotlin.android.gradle.plugin-2.2.0.pom. It changes nothing: dependency verification stays ON, no secrets,
+# no write token, no artifacts published. It records what each repository actually serves (hash, size, headers, redirects)
+# from many independent runners, and what Gradle does on a clean cache. Runs only for pushes that touch this file.
+
+on:
+  push:
+    branches: [phase-d1-design-foundations]
+    paths: ['.github/workflows/pom-diagnostic.yml']
+
+permissions: {}
+
+env:
+  GROUP_PATH: org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.2.0
+  POM: org.jetbrains.kotlin.android.gradle.plugin-2.2.0.pom
+  PINNED: 4f9349653209041b59eae0e4dc5523f884b42abebfe33cd94c1576fbd0da594f
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - name: Fetch the POM from each repository, several ways, several times
+        run: |
+          set +e
+          hosts="portal=https://plugins.gradle.org/m2 central=https://repo.maven.apache.org/maven2 central1=https://repo1.maven.org/maven2 google=https://dl.google.com/dl/android/maven2"
+          GUA="Gradle/8.14.3 (Linux;6.8;amd64) (Eclipse Adoptium;17.0.21;17.0.21+2)"
+          echo "DIAG|runner=${{ matrix.n }}|pinned=$PINNED"
+          for iter in 1 2 3 4 5; do
+            for h in $hosts; do
+              name=${h%%=*}; base=${h#*=}
+              for variant in "curl-default" "gradle-ua-gzip" "identity"; do
+                case "$variant" in
+                  curl-default)   args=(-sS) ;;
+                  gradle-ua-gzip) args=(-sS -A "$GUA" -H "Accept-Encoding: gzip,deflate") ;;
+                  identity)       args=(-sS -H "Accept-Encoding: identity") ;;
+                esac
+                f="$RUNNER_TEMP/p.pom"; rm -f "$f" "$RUNNER_TEMP/h.txt"
+                meta=$(curl "${args[@]}" -m 40 -L -o "$f" -D "$RUNNER_TEMP/h.txt" -w "%{http_code}|%{size_download}|%{num_redirects}|%{url_effective}|%{remote_ip}|%{time_total}" "$base/$GROUP_PATH/$POM" 2>&1)
+                sha=$( [ -f "$f" ] && sha256sum "$f" | cut -d' ' -f1 || echo none )
+                hdr() { grep -i "^$1:" "$RUNNER_TEMP/h.txt" 2>/dev/null | tail -1 | tr -d '\r' | cut -d' ' -f2- | tr '|' '/' ; }
+                echo "DIAG|r=${{ matrix.n }}|i=$iter|repo=$name|var=$variant|meta=$meta|sha=$sha|match=$([ "$sha" = "$PINNED" ] && echo yes || echo NO)|etag=$(hdr etag)|cenc=$(hdr content-encoding)|clen=$(hdr content-length)|lm=$(hdr last-modified)|age=$(hdr age)|xcache=$(hdr x-cache)|cf=$(hdr cf-cache-status)|via=$(hdr via)|server=$(hdr server)|ctype=$(hdr content-type)"
+              done
+            done
+            sleep 3
+          done
+          # the checksum files the repositories publish next to the POM (what each repo itself says the bytes are)
+          for h in $hosts; do
+            name=${h%%=*}; base=${h#*=}
+            for ext in sha1 sha256 md5; do
+              echo "DIAG-CK|r=${{ matrix.n }}|repo=$name|ext=$ext|$(curl -sS -m 30 -L -w '|http=%{http_code}' "$base/$GROUP_PATH/$POM.$ext" 2>&1 | tr '\n' ' ' | cut -c1-200)"
+            done
+          done
+          # sidecar files for the same version (module metadata / maven-metadata) so a repository mismatch is visible
+          for h in $hosts; do
+            name=${h%%=*}; base=${h#*=}
+            echo "DIAG-LS|r=${{ matrix.n }}|repo=$name|module=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$base/$GROUP_PATH/org.jetbrains.kotlin.android.gradle.plugin-2.2.0.module")|metadata=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' "$base/org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/maven-metadata.xml")"
+          done
+
+  gradle-resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Resolve the plugin on a CLEAN Gradle home with verification ON, and record who served it
+        run: |
+          set +e
+          chmod +x gradlew
+          export GRADLE_USER_HOME="$RUNNER_TEMP/clean-gradle-home"
+          mkdir -p "$GRADLE_USER_HOME"
+          ./gradlew --no-daemon --no-build-cache --info help > "$RUNNER_TEMP/resolve.log" 2>&1
+          echo "DIAG-G|r=${{ matrix.n }}|gradle-exit=$?"
+          grep -nE "kotlin\.android\.gradle\.plugin" "$RUNNER_TEMP/resolve.log" | cut -c1-330 | head -30
+          grep -nE "Dependency verification|failed verification|What went wrong" "$RUNNER_TEMP/resolve.log" | cut -c1-300 | head
+          echo "--- every copy of the POM in this clean cache:"
+          find "$GRADLE_USER_HOME" -name "org.jetbrains.kotlin.android.gradle.plugin-2.2.0.pom" -print -exec sha256sum {} \; 2>/dev/null
+          echo "--- repositories contacted for the kotlin marker (resource lines):"
+          grep -nE "(Resource missing|Downloading|Skipping|Cannot access|HTTP (GET|HEAD)).*kotlin\.android\.gradle\.plugin" "$RUNNER_TEMP/resolve.log" | cut -c1-330 | head -20
+          exit 0
