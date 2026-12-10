@@ -15,7 +15,7 @@ class ThemePurityTest {
     private val newFiles = listOf(
         "settings/ThemeSpec.kt", "settings/ThemeNames.kt", "settings/ThemeCodec.kt", "settings/ThemeLibrary.kt",
         "ui/theme/ThemeDeriver.kt", "ui/theme/ContrastAudit.kt", "ui/theme/ThemePresets.kt",
-        "settings/ThemeState.kt", "ui/theme/WindowStyle.kt", "settings/StudioModel.kt", "settings/EditorSupport.kt",
+        "settings/ThemeState.kt", "ui/theme/WindowStyle.kt", "settings/StudioModel.kt", "settings/EditorSupport.kt", "settings/SettingsHubModel.kt",
     )
 
     @Test fun newFilesImportNothingFromAndroidComposeOrMaterial() {

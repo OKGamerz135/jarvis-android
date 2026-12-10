@@ -53,12 +53,15 @@ import dev.jarvis.assistant.settings.AiProvider
 import dev.jarvis.assistant.settings.Humour
 import dev.jarvis.assistant.settings.Profanity
 import dev.jarvis.assistant.settings.JarvisSettings
+import dev.jarvis.assistant.settings.AppearanceViewModel
+import dev.jarvis.assistant.settings.HubEntry
 import dev.jarvis.assistant.settings.KeyInputCheck
 import dev.jarvis.assistant.settings.KeyNotice
 import dev.jarvis.assistant.settings.ModelInputNote
 import dev.jarvis.assistant.settings.KeyState
 import dev.jarvis.assistant.settings.Personality
 import dev.jarvis.assistant.settings.ResponseLength
+import dev.jarvis.assistant.settings.SettingsHubModel
 import dev.jarvis.assistant.settings.SettingsViewModel
 import dev.jarvis.assistant.settings.Tone
 import dev.jarvis.assistant.ui.components.ChipGroup
@@ -84,6 +87,7 @@ fun SettingsHubScreen(
     vm: SettingsViewModel = viewModel(),
     testVm: ConnectionTestViewModel = viewModel(),
     chatVm: ChatViewModel = viewModel(),
+    appearanceVm: AppearanceViewModel = viewModel(),
 ) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val keyStates by vm.keyState.collectAsStateWithLifecycle()
@@ -92,39 +96,49 @@ fun SettingsHubScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshKeys() }
     val s = settings
 
+    val appearance by appearanceVm.state.collectAsStateWithLifecycle()
+    val appearanceThemes by appearanceVm.themeState.collectAsStateWithLifecycle()
+
     ScreenContainer(modifier) {
-        NavCard(
-            title = "Personal Intelligence",
-            subtitle = if (s == null) "" else "${s.personality.label}, humour: ${Humour.of(s.humour).label}, profanity: ${Profanity.of(s.profanity).label}",
-            onClick = onOpenPersonalIntelligence,
-        )
-        NavCard(
-            title = "AI providers",
-            // The same status model the provider tabs use: configuration and test result are stated separately.
-            subtitle = if (s == null) "" else ProviderStatusModel.hubSummary(
-                ProviderStatusModel.all(
-                    vm.registry.all(), keyStates, s.acknowledged.map { it.toId() }.toSet(), testStates, s.provider.toId(), chat.preferredProvider,
-                ).values,
-                s.failoverEnabled,
-            ),
-            onClick = onOpenProvider,
-        )
-        NavCard(
-            title = "Memory",
-            subtitle = if (s == null) "" else "What JARVIS remembers about you. Use memory: ${if (s.memoryEnabled) "on" else "off"}",
-            onClick = onOpenMemory,
-        )
-        NavCard(
-            title = "Appearance",
-            subtitle = "Mode, themes and text size",
-            onClick = onOpenAppearance,
-        )
-        NavCard(
-            title = "Diagnostics log",
-            subtitle = "Metadata of recent AI calls. No keys, prompts or replies.",
-            onClick = onOpenDiagnostics,
-        )
-        UpdateSection()
+        SettingsHubModel.layout.forEach { (group, entries) ->
+            SectionHeader(group.title)
+            entries.forEach { entry ->
+                when (entry) {
+                    HubEntry.PersonalIntelligence -> NavCard(
+                        title = "Personal Intelligence",
+                        subtitle = if (s == null) "" else "${s.personality.label}, humour: ${Humour.of(s.humour).label}, profanity: ${Profanity.of(s.profanity).label}",
+                        onClick = onOpenPersonalIntelligence,
+                    )
+                    HubEntry.Memory -> NavCard(
+                        title = "Memory",
+                        subtitle = if (s == null) "" else "What JARVIS remembers about you. Use memory: ${if (s.memoryEnabled) "on" else "off"}",
+                        onClick = onOpenMemory,
+                    )
+                    HubEntry.Providers -> NavCard(
+                        title = "AI providers",
+                        // The same status model the provider tabs use: configuration and test result are stated separately.
+                        subtitle = if (s == null) "" else ProviderStatusModel.hubSummary(
+                            ProviderStatusModel.all(
+                                vm.registry.all(), keyStates, s.acknowledged.map { it.toId() }.toSet(), testStates, s.provider.toId(), chat.preferredProvider,
+                            ).values,
+                            s.failoverEnabled,
+                        ),
+                        onClick = onOpenProvider,
+                    )
+                    HubEntry.Appearance -> NavCard(
+                        title = "Appearance",
+                        subtitle = SettingsHubModel.appearanceSubtitle(appearance, appearanceThemes),
+                        onClick = onOpenAppearance,
+                    )
+                    HubEntry.Diagnostics -> NavCard(
+                        title = "Diagnostics log",
+                        subtitle = "Metadata of recent AI calls. No keys, prompts or replies.",
+                        onClick = onOpenDiagnostics,
+                    )
+                    HubEntry.Updates -> UpdateSection()
+                }
+            }
+        }
     }
 }
 

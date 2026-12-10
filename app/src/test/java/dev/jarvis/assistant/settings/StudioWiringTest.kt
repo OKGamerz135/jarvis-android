@@ -21,7 +21,7 @@ class StudioWiringTest {
         val hub = src("ui/settings/SettingsScreens.kt")
         assertTrue(hub.contains("onOpenAppearance: () -> Unit"))
         assertTrue(hub.contains("onClick = onOpenAppearance"))
-        assertTrue("one compact card, no inline controls", hub.contains("title = \"Appearance\"") && hub.contains("subtitle = \"Mode, themes and text size\""))
+        assertTrue("one compact card, no inline controls", hub.contains("title = \"Appearance\",") && hub.contains("SettingsHubModel.appearanceSubtitle("))
         assertFalse(hub.contains("AppearanceCard"))
         assertFalse(hub.contains("Appearance Studio"))
         val hubBody = hub.substringAfter("fun SettingsHubScreen").substringBefore("\n@Composable")
