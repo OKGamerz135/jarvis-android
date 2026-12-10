@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.viewModels
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -182,6 +183,7 @@ private fun JarvisApp() {
     val registry = viewModel<SettingsViewModel>().registry
     val screen = nav.current
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -190,7 +192,9 @@ private fun JarvisApp() {
                 title = { Text(if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title) },
                 navigationIcon = {
                     if (nav.canGoBack) {
-                        IconButton(onClick = { nav = nav.back() }) {
+                        // Goes through the back dispatcher, so a screen with unsaved edits (the theme editor) can ask first. The
+                        // handler registered below is enabled whenever this button is shown, so it still just goes back.
+                        IconButton(onClick = { backDispatcher?.onBackPressed() ?: run { nav = nav.back() } }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     }

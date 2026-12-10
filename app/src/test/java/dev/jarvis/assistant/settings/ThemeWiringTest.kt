@@ -43,7 +43,7 @@ class ThemeWiringTest {
         assertTrue(t.contains("_themeState.value = ThemeState(status = AppearanceLoadStatus.Failed)"))
         assertTrue("selectPreset must wait for a real read", t.contains("if (_themeState.value.status != AppearanceLoadStatus.Loaded) return"))
         assertTrue(t.contains("if (id !in ThemePresets.ids) return"))
-        assertEquals("selectPreset, useTheme and resetAll", 3, Regex("""themeRepo\.setActive\(""").findAll(t).count())
+        assertEquals("selectPreset, useTheme, resetAll and saveTheme (use after save)", 4, Regex("""themeRepo\.setActive\(""").findAll(t).count())
         assertFalse(t.contains("runBlocking"))
         assertFalse(t.contains(".edit"))
     }

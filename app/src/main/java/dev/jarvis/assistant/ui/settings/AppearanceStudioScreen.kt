@@ -33,6 +33,7 @@ import dev.jarvis.assistant.settings.AppearanceLoadStatus
 import dev.jarvis.assistant.settings.AppearanceMode
 import dev.jarvis.assistant.settings.AppearanceViewModel
 import dev.jarvis.assistant.settings.ColorPair
+import dev.jarvis.assistant.settings.DraftCodec
 import dev.jarvis.assistant.settings.GalleryItem
 import dev.jarvis.assistant.settings.NameCheck
 import dev.jarvis.assistant.settings.StudioModel
@@ -46,7 +47,7 @@ import androidx.compose.ui.graphics.toArgb
 
 /**
  * The Appearance Studio (D-5f): see the built-in themes and your own, use one, make an editable copy, rename or delete your
- * own, and reset. Nothing here changes how the app looks until a theme is used. Editing colours arrives in a later step.
+ * own, edit your own (D-5g), and reset. Nothing here changes how the app looks until a theme is used.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,6 +63,12 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
     val gallery = StudioModel.gallery(themeState)
     val customCount = themeState.themes.size
 
+    // The editor's open/closed state and its draft live here, so they survive a screen rotation (not process death).
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftList by rememberSaveable { mutableStateOf<ArrayList<Any?>?>(null) }
+    val editing = themeState.themes.firstOrNull { it.id == editingId }
+    val draft = editing?.let { e -> DraftCodec.fromList(draftList)?.takeIf { it.id == e.id } ?: e }
+
     var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmResetAll by rememberSaveable { mutableStateOf(false) }
@@ -74,6 +81,16 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                 TextButton(onClick = { vm.dismissNotice() }) { Text("Dismiss") }
             }
         }
+        if (editing != null && draft != null) {
+            ThemeEditor(
+                saved = editing,
+                draft = draft,
+                otherNameKeys = themeState.themes.filter { it.id != editing.id }.map { ThemeNames.key(it.name) }.toSet(),
+                onDraft = { draftList = ArrayList(DraftCodec.toList(it)) },
+                onSave = { useAfter -> vm.saveTheme(draft.opaque(), useAfter) { editingId = null; draftList = null } },
+                onClose = { editingId = null; draftList = null },
+            )
+        } else {
         if (themeState.hasReadProblem) {
             Text(
                 "Your saved themes couldn't be read, so JARVIS is shown. Nothing was changed.",
@@ -134,6 +151,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                     ) { Text("Make a copy") }
                     if (item.custom) {
                         val id = (item.ref as ThemeRef.Custom).id
+                        OutlinedButton(onClick = { draftList = null; editingId = id }, enabled = ready) { Text("Edit") }
                         OutlinedButton(onClick = { renaming = id }, enabled = ready) { Text("Rename") }
                         TextButton(onClick = { deleting = id }, enabled = ready) { Text("Delete") }
                     }
@@ -159,6 +177,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                 OutlinedButton(onClick = { confirmJarvis = true }, enabled = ready) { Text("Use the JARVIS theme") }
                 OutlinedButton(onClick = { confirmResetAll = true }, enabled = ready && mode.status == AppearanceLoadStatus.Loaded) { Text("Reset all appearance") }
             }
+        }
         }
     }
 

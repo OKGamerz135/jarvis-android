@@ -133,6 +133,32 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
         change(ThemeOp.Duplicate(source))
     }
 
+    /**
+     * Saves an edited custom theme (D-5g) through the library, which refuses unreadable text and bad names. [onSaved] runs only
+     * after the change was really stored, so the editor stays open (with the reason shown) when it was refused.
+     */
+    fun saveTheme(spec: ThemeSpec, useAfter: Boolean, onSaved: () -> Unit) {
+        if (!themesReady()) return
+        viewModelScope.launch {
+            try {
+                val op = ThemeOp.Update(spec)
+                when (val r = themeRepo.apply(op)) {
+                    is ThemeOpResult.Saved -> {
+                        if (useAfter) themeRepo.setActive(ThemeRef.Custom(spec.id))
+                        _notice.value = StudioModel.savedMessage(op, r.affected?.name)
+                        onSaved()
+                    }
+                    is ThemeOpResult.Refused -> _notice.value = StudioModel.refusalMessage(r.reason)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "could not save theme edits: ${e.javaClass.simpleName}")
+                _notice.value = "That could not be saved. Nothing was changed."
+            }
+        }
+    }
+
     fun rename(id: String, newName: String) {
         if (!themesReady()) return
         change(ThemeOp.Rename(id, newName))

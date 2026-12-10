@@ -15,7 +15,7 @@ class ThemePurityTest {
     private val newFiles = listOf(
         "settings/ThemeSpec.kt", "settings/ThemeNames.kt", "settings/ThemeCodec.kt", "settings/ThemeLibrary.kt",
         "ui/theme/ThemeDeriver.kt", "ui/theme/ContrastAudit.kt", "ui/theme/ThemePresets.kt",
-        "settings/ThemeState.kt", "ui/theme/WindowStyle.kt", "settings/StudioModel.kt",
+        "settings/ThemeState.kt", "ui/theme/WindowStyle.kt", "settings/StudioModel.kt", "settings/EditorSupport.kt",
     )
 
     @Test fun newFilesImportNothingFromAndroidComposeOrMaterial() {
@@ -39,7 +39,7 @@ class ThemePurityTest {
     /** D-5c wires exactly these existing files to the theme code. Anything else using it is a surprise. */
     private val wiredFiles = setOf(
         "settings/AppearanceThemeRepository.kt", "settings/AppearanceViewModel.kt", "MainActivity.kt", "ui/settings/AppearanceCard.kt",
-        "ui/theme/ChatColors.kt", "ui/theme/JarvisTypography.kt", "ui/settings/AppearanceStudioScreen.kt",
+        "ui/theme/ChatColors.kt", "ui/theme/JarvisTypography.kt", "ui/settings/AppearanceStudioScreen.kt", "ui/settings/ThemeEditor.kt",
     )
 
     @Test fun onlyTheAgreedFilesUseTheThemeCode() {
