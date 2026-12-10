@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.jarvis.assistant.settings.ColorPair
@@ -50,6 +48,9 @@ import dev.jarvis.assistant.settings.ThemeRef
 import dev.jarvis.assistant.settings.ThemeSpec
 import dev.jarvis.assistant.ui.components.ChipGroup
 import dev.jarvis.assistant.ui.components.JarvisCard
+import dev.jarvis.assistant.ui.theme.JarvisTokens
+import dev.jarvis.assistant.ui.components.SectionHeader
+import dev.jarvis.assistant.ui.components.ConfirmDialog
 import dev.jarvis.assistant.ui.theme.ContrastCorrection
 import dev.jarvis.assistant.ui.theme.JarvisChat
 import dev.jarvis.assistant.ui.theme.JarvisTheme
@@ -84,7 +85,7 @@ internal fun ThemeEditor(
     val lightSeed = ThemeDeriver.derive(clean, PaletteMode.Light)
 
     JarvisCard {
-        Text("Edit theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Edit theme")
         OutlinedTextField(
             value = draft.name,
             onValueChange = { onDraft(draft.copy(name = it.take(ThemeNames.MAX_LENGTH + 10))) },
@@ -96,7 +97,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Preview", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Preview")
         Text(
             "This is only a preview. Nothing changes in the app until you save and use the theme.",
             style = MaterialTheme.typography.bodySmall,
@@ -112,7 +113,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Colours", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Colours")
         ColorField("Accent", draft.accent) { onDraft(draft.copy(accent = it)) }
         ColorField("Support colour", draft.support) { onDraft(draft.copy(support = it)) }
         ColorField("Dark background", draft.background.dark) { onDraft(draft.copy(background = draft.background.withDark(it))) }
@@ -120,7 +121,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Chat", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Chat")
         Text(
             "The chat background only applies to the chat area. Leave these automatic unless you want to choose them.",
             style = MaterialTheme.typography.bodySmall,
@@ -143,7 +144,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Text", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Text")
         val tx = draft.text
         OptionalSwitch("Choose the text colour", tx != null) { on ->
             onDraft(EditorModel.withText(draft, on, ColorPair(darkSeed.roles.onBackground, lightSeed.roles.onBackground)))
@@ -167,7 +168,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Contrast", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Contrast")
         val blockers = EditorModel.blockers(report)
         val warnings = EditorModel.warnings(report)
         if (blockers.isEmpty() && warnings.isEmpty()) {
@@ -195,7 +196,7 @@ internal fun ThemeEditor(
             if (plan.corrections.isNotEmpty()) {
                 Text("Suggested changes", style = MaterialTheme.typography.titleSmall)
                 plan.corrections.forEach { c ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.sm)) {
                         Box(Modifier.clearAndSetSemantics { }.size(20.dp).clip(RoundedCornerShape(4.dp)).background(Color(c.from)))
                         Text("→", style = MaterialTheme.typography.bodySmall)
                         Box(Modifier.clearAndSetSemantics { }.size(20.dp).clip(RoundedCornerShape(4.dp)).background(Color(c.to)))
@@ -226,7 +227,7 @@ internal fun ThemeEditor(
         } else if (!dirty) {
             Text("No changes to save.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.sm), verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.xs)) {
             Button(onClick = { onSave(false) }, enabled = reason == null && dirty) { Text("Save") }
             OutlinedButton(onClick = { onSave(true) }, enabled = reason == null) { Text("Save and use") }
             TextButton(onClick = { if (dirty) confirmDiscard = true else onClose() }) { Text(if (dirty) "Discard changes" else "Close") }
@@ -234,12 +235,13 @@ internal fun ThemeEditor(
     }
 
     if (confirmDiscard) {
-        AlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            title = { Text("Discard your changes?") },
-            text = { Text("The edits to this theme have not been saved. They will be lost.") },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; onClose() }) { Text("Discard") } },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } },
+        ConfirmDialog(
+            title = "Discard your changes?",
+            text = "The edits to this theme have not been saved. They will be lost.",
+            confirmLabel = "Discard",
+            cancelLabel = "Keep editing",
+            onConfirm = { confirmDiscard = false; onClose() },
+            onDismiss = { confirmDiscard = false },
         )
     }
 }
@@ -258,7 +260,7 @@ private fun ThemePreview(spec: ThemeSpec, dark: Boolean) {
                 .background(chat.background)
                 .padding(12.dp)
                 .semantics { contentDescription = "Preview of the theme in ${if (dark) "Dark" else "Light"}" },
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.sm),
         ) {
             Box(
                 Modifier.align(Alignment.End).background(chat.userFill, shape).border(1.dp, chat.userBorder, shape).padding(12.dp),
@@ -289,9 +291,9 @@ private fun ThemePreview(spec: ThemeSpec, dark: Boolean) {
 @Composable
 private fun OptionalSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = JarvisTokens.current.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.md),
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         // The row is the control; the switch only shows its state.
@@ -305,8 +307,8 @@ private fun ColorField(label: String, color: Int, onChange: (Int) -> Unit) {
     var text by rememberSaveable(label, color) { mutableStateOf(HexColor.format(color)) }
     var sliders by rememberSaveable(label) { mutableStateOf(false) }
     val parsed = HexColor.parse(text)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.md)) {
             Box(
                 Modifier.clearAndSetSemantics { }.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(color))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),

@@ -60,13 +60,17 @@ class StudioWiringTest {
 
     @Test fun deletingAndResettingAskFirst() {
         val s = src("ui/settings/AppearanceStudioScreen.kt")
-        assertTrue(s.contains("title = { Text(\"Delete \u201c\${deletingItem.name}\u201d?\") }"))
+        assertTrue(s.contains("title = \"Delete \u201c\${deletingItem.name}\u201d?\","))
         assertTrue(s.contains("vm.delete(deleting!!)"))
         // the delete button on a card only opens the dialog
         assertTrue(s.contains("onClick = { deleting = id }"))
         assertTrue(s.contains("onClick = { confirmResetAll = true }"))
         assertTrue(s.contains("onClick = { confirmJarvis = true }"))
-        assertEquals("delete, use JARVIS, reset all and rename", 4, Regex("""AlertDialog\(""").findAll(s).count())
+        assertEquals("delete, use JARVIS and reset all use the shared dialog", 3, Regex("""ConfirmDialog\(""").findAll(s).count())
+        assertEquals("only rename keeps its own dialog (it has a text field)", 1, Regex("""AlertDialog\(""").findAll(s).count())
+        // Cancel stays the default dismissal, and confirming still runs the same view-model calls
+        assertTrue(s.contains("vm.useJarvisTheme(); confirmJarvis = false"))
+        assertTrue(s.contains("vm.resetAll(); confirmResetAll = false"))
     }
 
     @Test fun theStudioStaysInsideTheAgreedBoundaries() {

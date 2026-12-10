@@ -17,8 +17,10 @@ class StudioAccessibilityWiringTest {
     }
 
     @Test fun sectionTitlesAreHeadings() {
-        assertTrue(Regex("""heading\(\)""").findAll(src("ui/settings/AppearanceStudioScreen.kt")).count() >= 3)
-        assertTrue(Regex("""heading\(\)""").findAll(src("ui/settings/ThemeEditor.kt")).count() >= 6)
+        // SectionHeader is the shared component that announces itself as a heading
+        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/AppearanceStudioScreen.kt")).count() >= 3)
+        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/ThemeEditor.kt")).count() >= 6)
+        assertTrue(src("ui/components/SectionHeader.kt").contains("heading()"))
     }
 
     @Test fun colourSwatchesAreDecorativeBecauseTheHexAndNameCarryTheMeaning() {

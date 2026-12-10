@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +46,9 @@ import dev.jarvis.assistant.settings.ThemeNames
 import dev.jarvis.assistant.settings.ThemeRef
 import dev.jarvis.assistant.ui.components.ChipGroup
 import dev.jarvis.assistant.ui.components.JarvisCard
+import dev.jarvis.assistant.ui.theme.JarvisTokens
+import dev.jarvis.assistant.ui.components.SectionHeader
+import dev.jarvis.assistant.ui.components.ConfirmDialog
 import dev.jarvis.assistant.ui.components.ScreenContainer
 import dev.jarvis.assistant.ui.theme.ThemeResolver
 import androidx.compose.ui.graphics.toArgb
@@ -108,7 +110,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
         }
 
         JarvisCard {
-            Text("Mode", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            SectionHeader("Mode")
             Text(
                 when (mode.mode) {
                     AppearanceMode.System -> "System follows your phone. Showing ${if (resolvedMode.dark) "Dark" else "Light"} now."
@@ -132,7 +134,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
             )
         }
 
-        Text("Themes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        SectionHeader("Themes")
         Text(
             StudioModel.countLabel(customCount),
             style = MaterialTheme.typography.bodySmall,
@@ -141,7 +143,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
         gallery.forEach { item ->
             val swatches = ThemeResolver.resolve(ThemeRef.format(item.ref), themeState.themes, bg)
             JarvisCard {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.md)) {
                     // Decorative: the name and the buttons carry the meaning.
                     Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Swatch(swatches.dark.roles.background, swatches.dark.roles.primary)
@@ -158,7 +160,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                 if (item.custom) {
                     Text("Your theme", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.sm), verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.xs)) {
                     if (!item.inUse) {
                         Button(
                             onClick = { vm.useTheme(item.ref) },
@@ -201,13 +203,13 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
         }
 
         JarvisCard {
-            Text("Reset", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            SectionHeader("Reset")
             Text(
                 "Go back to JARVIS, or reset the mode as well. Your own themes are never deleted by a reset.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.sm), verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.xs)) {
                 OutlinedButton(onClick = { confirmJarvis = true }, enabled = ready) { Text("Use the JARVIS theme") }
                 OutlinedButton(onClick = { confirmResetAll = true }, enabled = ready && mode.status == AppearanceLoadStatus.Loaded) { Text("Reset all appearance") }
             }
@@ -229,38 +231,34 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
 
     val deletingItem = gallery.firstOrNull { it.custom && (it.ref as ThemeRef.Custom).id == deleting }
     if (deleting != null && deletingItem != null) {
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text("Delete “${deletingItem.name}”?") },
-            text = {
-                Text(
-                    if (deletingItem.inUse) "This theme is in use. JARVIS will be shown instead. This cannot be undone."
-                    else "This permanently deletes the theme. It cannot be undone.",
-                )
-            },
-            confirmButton = { TextButton(onClick = { vm.delete(deleting!!); deleting = null }) { Text("Delete theme") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+        ConfirmDialog(
+            title = "Delete “${deletingItem.name}”?",
+            text = if (deletingItem.inUse) "This theme is in use. JARVIS will be shown instead. This cannot be undone."
+            else "This permanently deletes the theme. It cannot be undone.",
+            confirmLabel = "Delete theme",
+            onConfirm = { vm.delete(deleting!!); deleting = null },
+            onDismiss = { deleting = null },
         )
     } else if (deleting != null) {
         deleting = null
     }
 
     if (confirmJarvis) {
-        AlertDialog(
-            onDismissRequest = { confirmJarvis = false },
-            title = { Text("Use the JARVIS theme?") },
-            text = { Text("The mode stays as it is. Your own themes are kept.") },
-            confirmButton = { TextButton(onClick = { vm.useJarvisTheme(); confirmJarvis = false }) { Text("Use JARVIS") } },
-            dismissButton = { TextButton(onClick = { confirmJarvis = false }) { Text("Cancel") } },
+        ConfirmDialog(
+            title = "Use the JARVIS theme?",
+            text = "The mode stays as it is. Your own themes are kept.",
+            confirmLabel = "Use JARVIS",
+            onConfirm = { vm.useJarvisTheme(); confirmJarvis = false },
+            onDismiss = { confirmJarvis = false },
         )
     }
     if (confirmResetAll) {
-        AlertDialog(
-            onDismissRequest = { confirmResetAll = false },
-            title = { Text("Reset all appearance?") },
-            text = { Text("This sets the mode to System, uses the JARVIS theme and the default text size. Your own themes are kept.") },
-            confirmButton = { TextButton(onClick = { vm.resetAll(); confirmResetAll = false }) { Text("Reset") } },
-            dismissButton = { TextButton(onClick = { confirmResetAll = false }) { Text("Cancel") } },
+        ConfirmDialog(
+            title = "Reset all appearance?",
+            text = "This sets the mode to System, uses the JARVIS theme and the default text size. Your own themes are kept.",
+            confirmLabel = "Reset",
+            onConfirm = { vm.resetAll(); confirmResetAll = false },
+            onDismiss = { confirmResetAll = false },
         )
     }
 }
