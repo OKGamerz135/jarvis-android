@@ -1,0 +1,66 @@
+package dev.jarvis.assistant.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** D-6c. Source-text checks prove wiring: what is asked before a delete, and that storage calls are unchanged. They do not prove looks. */
+class MemoryDiagnosticsWiringTest {
+    private fun src(rel: String) = listOf(File("src/main/java/dev/jarvis/assistant/$rel"), File("app/src/main/java/dev/jarvis/assistant/$rel")).first { it.isFile }.readText()
+    private val memory get() = src("ui/settings/MemoryScreen.kt")
+    private val diagnostics get() = src("ui/settings/DiagnosticsScreen.kt")
+
+    @Test fun deletingOneMemoryAsksFirstAndNamesIt() {
+        assertTrue("the card button only opens the dialog", memory.contains("onDelete = { deleting = m }"))
+        assertFalse("no immediate delete from a card", memory.contains("onDelete = { vm.delete(m.id) }"))
+        assertTrue(memory.contains("detail = ConfirmText.memoryPreview(m.content),"))
+        assertTrue(memory.contains("title = \"Delete this memory?\","))
+        assertTrue(memory.contains("onConfirm = { vm.delete(m.id); deleting = null },"))
+        assertTrue("cancel changes nothing", memory.contains("onDismiss = { deleting = null },"))
+    }
+
+    @Test fun deleteIsOnlyCalledFromTheConfirmButton() {
+        assertEquals(1, Regex("""vm\.delete\(""").findAll(memory).count())
+        assertEquals(1, Regex("""vm\.clearAll\(""").findAll(memory).count())
+        assertEquals(1, Regex("""vm\.edit\(""").findAll(memory).count())
+    }
+
+    @Test fun clearAllStillAsksAndNowUsesTheSharedDialog() {
+        assertTrue(memory.contains("title = \"Clear all memories?\","))
+        assertTrue(memory.contains("onConfirm = { vm.clearAll(); confirmClear = false },"))
+        assertEquals(2, Regex("""ConfirmDialog\(""").findAll(memory).count())
+    }
+
+    @Test fun theConfirmDialogOnlyConfirmsFromItsConfirmButton() {
+        val d = src("ui/components/ConfirmDialog.kt")
+        assertTrue(d.contains("onDismissRequest = onDismiss,"))
+        assertTrue(d.contains("confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },"))
+        assertTrue(d.contains("dismissButton = { TextButton(onClick = onDismiss) { Text(cancelLabel) } },"))
+        assertEquals("onConfirm is used exactly once", 1, Regex("""onClick = onConfirm""").findAll(d).count())
+        assertFalse(d.contains("Color(0x") || d.contains("RoundedCornerShape"))
+    }
+
+    @Test fun theMemorySwitchIsOneLabelledControlAndStillSavesTheSameSetting() {
+        assertTrue(memory.contains("toggleable(value = memoryOn, role = Role.Switch"))
+        assertTrue(memory.contains("settingsVm.update { it.copy(memoryEnabled = v) }"))
+        assertTrue(memory.contains("Switch(checked = memoryOn, onCheckedChange = null)"))
+        assertTrue(memory.contains("val memoryOn = settings?.memoryEnabled ?: true"))
+        assertTrue(memory.contains("Passwords, keys, card and account"))
+    }
+
+    @Test fun theDiagnosticsLogIsFramedMonospaceAndSelectableWithTheSameText() {
+        assertTrue(diagnostics.contains("SectionHeader(\"Recent calls\")"))
+        assertTrue(diagnostics.contains("SelectionContainer {"))
+        assertTrue(diagnostics.contains("fontFamily = FontFamily.Monospace"))
+        assertTrue(diagnostics.contains("Text(\n                        text,"))
+        assertTrue(diagnostics.contains("EmptyState(\"No calls recorded yet.\")"))
+        // the log text is built exactly as before and is never given extra data
+        assertTrue(diagnostics.contains("DiagnosticsFormat"))
+    }
+
+    @Test fun nothingOutsideThePlannedFilesWasNeeded() {
+        for (f in listOf("ui/settings/ProvidersScreen.kt", "ui/settings/ProviderTools.kt")) assertFalse(src(f).contains("ConfirmDialog"))
+    }
+}

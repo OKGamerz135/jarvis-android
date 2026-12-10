@@ -1,6 +1,7 @@
 package dev.jarvis.assistant.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -32,10 +34,12 @@ import dev.jarvis.assistant.memory.MemoryCategory
 import dev.jarvis.assistant.memory.MemorySource
 import dev.jarvis.assistant.memory.MemoryStatus
 import dev.jarvis.assistant.memory.MemoryViewModel
+import dev.jarvis.assistant.settings.ConfirmText
 import dev.jarvis.assistant.settings.SettingsViewModel
 import dev.jarvis.assistant.ui.common.ActionRow
 import dev.jarvis.assistant.ui.components.CardSize
 import dev.jarvis.assistant.ui.components.ChipGroup
+import dev.jarvis.assistant.ui.components.ConfirmDialog
 import dev.jarvis.assistant.ui.components.EmptyState
 import dev.jarvis.assistant.ui.components.JarvisCard
 import dev.jarvis.assistant.ui.components.Notice
@@ -61,6 +65,7 @@ fun MemoryScreen(
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Memory?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Memory?>(null) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.refresh() }
 
@@ -69,23 +74,25 @@ fun MemoryScreen(
 
     ScreenContainer(modifier) {
         JarvisCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Use memory", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "JARVIS notes useful, lasting facts you tell it and adds the few relevant ones to each request. " +
-                            "Everything stays on this phone. Only the relevant memories are sent to your AI provider, " +
-                            "as part of the request, like the rest of your message. Passwords, keys, card and account " +
-                            "numbers are never saved. Health, identity, money and facts about other people are only " +
-                            "saved if you approve.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Switch(
-                    checked = settings?.memoryEnabled ?: true,
-                    onCheckedChange = { v -> settingsVm.update { it.copy(memoryEnabled = v) } },
-                )
+            val memoryOn = settings?.memoryEnabled ?: true
+            // The whole row is the switch, so a screen reader announces "Use memory" with its state.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = memoryOn, role = Role.Switch, onValueChange = { v -> settingsVm.update { it.copy(memoryEnabled = v) } }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Use memory", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Switch(checked = memoryOn, onCheckedChange = null)
             }
+            Text(
+                "JARVIS notes useful, lasting facts you tell it and adds the few relevant ones to each request. " +
+                    "Everything stays on this phone. Only the relevant memories are sent to your AI provider, " +
+                    "as part of the request, like the rest of your message. Passwords, keys, card and account " +
+                    "numbers are never saved. Health, identity, money and facts about other people are only " +
+                    "saved if you approve.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             Text(
                 "Turning it off stops saving and using memories. Existing ones are kept until you delete them.",
                 style = MaterialTheme.typography.labelSmall,
@@ -117,7 +124,7 @@ fun MemoryScreen(
             val items = active.filter { it.category == category }
             if (items.isEmpty()) continue
             SectionHeader("${category.label} (${items.size})")
-            items.forEach { m -> MemoryCard(m, onEdit = { editing = m }, onDelete = { vm.delete(m.id) }) }
+            items.forEach { m -> MemoryCard(m, onEdit = { editing = m }, onDelete = { deleting = m }) }
         }
     }
 
@@ -135,13 +142,23 @@ fun MemoryScreen(
             onSave = { _, text -> vm.edit(m.id, text); editing = null },
         )
     }
+    deleting?.let { m ->
+        ConfirmDialog(
+            title = "Delete this memory?",
+            detail = ConfirmText.memoryPreview(m.content),
+            text = "JARVIS will forget it. This cannot be undone.",
+            confirmLabel = "Delete memory",
+            onConfirm = { vm.delete(m.id); deleting = null },
+            onDismiss = { deleting = null },
+        )
+    }
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("Clear all memories?") },
-            text = { Text("This permanently deletes everything JARVIS remembers, including proposals waiting for approval. It cannot be undone.") },
-            confirmButton = { TextButton(onClick = { vm.clearAll(); confirmClear = false }) { Text("Delete everything") } },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        ConfirmDialog(
+            title = "Clear all memories?",
+            text = "This permanently deletes everything JARVIS remembers, including proposals waiting for approval. It cannot be undone.",
+            confirmLabel = "Delete everything",
+            onConfirm = { vm.clearAll(); confirmClear = false },
+            onDismiss = { confirmClear = false },
         )
     }
 }

@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -16,15 +17,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jarvis.assistant.BuildConfig
 import dev.jarvis.assistant.diag.DiagnosticsFormat
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.common.ActionRow
 import dev.jarvis.assistant.ui.components.EmptyState
+import dev.jarvis.assistant.ui.components.JarvisCard
 import dev.jarvis.assistant.ui.components.Notice
 import dev.jarvis.assistant.ui.components.NoticeKind
 import dev.jarvis.assistant.ui.components.ScreenContainer
+import dev.jarvis.assistant.ui.components.SectionHeader
 import java.time.Instant
 import java.time.ZoneId
 
@@ -56,7 +60,17 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
         if (entries.isEmpty()) {
             EmptyState("No calls recorded yet.")
         } else {
-            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+            SectionHeader("Recent calls")
+            JarvisCard {
+                // Selectable, so a single line can be copied without copying the whole log.
+                SelectionContainer {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }
