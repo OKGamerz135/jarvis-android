@@ -52,7 +52,7 @@ fun MarkdownText(text: String, streaming: Boolean, modifier: Modifier = Modifier
                 is Block.Numbered -> ListRow(block.number + ".", block.indent, styled(block.spans, codeBackground))
                 is Block.CodeBlock -> Text(
                     block.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value * 13f / 14f).sp),
                     softWrap = false,
                     modifier = Modifier
                         .fillMaxWidth()

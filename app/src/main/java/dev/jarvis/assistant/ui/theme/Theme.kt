@@ -6,8 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import dev.jarvis.assistant.R
+import dev.jarvis.assistant.settings.TextScalePolicy
+import dev.jarvis.assistant.settings.TextSize
 
 /**
  * The app theme. D-1 follows the Android system setting exactly as before (nothing is stored and there is no mode
@@ -31,12 +34,15 @@ fun JarvisTheme(
         roles.toColorScheme(darkTheme)
     }
     val tokens = remember { JarvisTokens() }
+    // D-5e: the text-size step combined with the phone's own font scale; 1.0 for the default, which keeps Material's scale as is.
+    val textFactor = TextScalePolicy.appliedFactor(theme?.textSize ?: TextSize.Default, LocalDensity.current.fontScale)
+    val typography = remember(textFactor) { jarvisTypography(factor = textFactor) }
     // Only a non-default theme carries its own chat colours; for JARVIS the chat reads them from the colour scheme as before.
     val chatPalette = theme?.variant(darkTheme)?.chat
     CompositionLocalProvider(LocalJarvisTokens provides tokens, LocalChatPalette provides chatPalette) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = jarvisTypography(),
+            typography = typography,
             content = content,
         )
     }

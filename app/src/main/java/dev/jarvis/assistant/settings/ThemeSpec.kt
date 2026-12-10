@@ -76,6 +76,9 @@ object TextScalePolicy {
         return size.factor.coerceIn(lo, hi)
     }
 
+    /** A text size or line height of [value] scaled by [factor]. A factor of 1 returns [value] untouched, so the default never reflows. */
+    fun scaled(value: Float, factor: Float): Float = if (factor == 1f) value else value * factor
+
     /** What the person actually sees relative to the base size: the system scale times [appliedFactor]. */
     fun effectiveScale(size: TextSize, systemFontScale: Float): Float {
         val system = if (systemFontScale.isNaN() || systemFontScale <= 0f) 1f else systemFontScale

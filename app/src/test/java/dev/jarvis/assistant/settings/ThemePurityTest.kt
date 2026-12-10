@@ -39,7 +39,7 @@ class ThemePurityTest {
     /** D-5c wires exactly these existing files to the theme code. Anything else using it is a surprise. */
     private val wiredFiles = setOf(
         "settings/AppearanceThemeRepository.kt", "settings/AppearanceViewModel.kt", "MainActivity.kt", "ui/settings/AppearanceCard.kt",
-        "ui/theme/ChatColors.kt",
+        "ui/theme/ChatColors.kt", "ui/theme/JarvisTypography.kt",
     )
 
     @Test fun onlyTheAgreedFilesUseTheThemeCode() {
