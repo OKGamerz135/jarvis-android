@@ -67,17 +67,18 @@ class ThemeWiringTest {
         assertTrue(t.contains("if (ThemeResolver.isDefault(t.activeRaw, t.themes)) null"))
     }
 
-    @Test fun theCardOffersTheFourBuiltInThemesAndSavesOnlyOnceRead() {
-        val t = src("ui/settings/AppearanceCard.kt")
-        assertTrue(t.contains("options = ThemePresets.all"))
-        assertTrue(t.contains("vm.selectPreset(it.id)"))
-        assertTrue(t.contains("enabled = themeState.status == AppearanceLoadStatus.Loaded"))
-        assertTrue("the existing mode chips are untouched", t.contains("options = AppearanceMode.entries") && t.contains("onSelect = { vm.setMode(it) }"))
+    @Test fun theAppearanceScreenOffersTheFourBuiltInThemesAndSavesOnlyOnceRead() {
+        val m = src("settings/StudioModel.kt")
+        assertTrue(m.contains("ThemePresets.all.map"))
+        val t = src("ui/settings/AppearanceStudioScreen.kt")
+        assertTrue(t.contains("vm.useTheme(item.ref)"))
+        assertTrue(t.contains("val ready = themeState.status == AppearanceLoadStatus.Loaded"))
+        assertTrue("the mode chips are intact", t.contains("options = AppearanceMode.entries") && t.contains("onSelect = { vm.setMode(it) }"))
         assertTrue(t.contains("themeState.hasReadProblem"))
     }
 
     @Test fun noProviderScreenOrProviderCodeIsTouchedByTheWiring() {
-        for (f in listOf("settings/AppearanceThemeRepository.kt", "settings/AppearanceViewModel.kt", "ui/settings/AppearanceCard.kt")) {
+        for (f in listOf("settings/AppearanceThemeRepository.kt", "settings/AppearanceViewModel.kt", "ui/settings/AppearanceStudioScreen.kt", "ui/settings/ThemeEditor.kt")) {
             val t = src(f)
             for (banned in listOf("ProviderId", "SecureKeyStore", "OkHttp", "ProvidersScreen", "ProviderScreen")) assertFalse("$f mentions $banned", t.contains(banned))
         }

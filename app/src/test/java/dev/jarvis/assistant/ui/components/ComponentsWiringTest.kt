@@ -25,7 +25,7 @@ class ComponentsWiringTest {
         "EmptyState", "LoadingState", "Notice",
     )
     private val adopters = listOf(
-        "ui/settings/SettingsScreens.kt", "ui/settings/AppearanceCard.kt",
+        "ui/settings/SettingsScreens.kt", "ui/settings/AppearanceStudioScreen.kt",
         "ui/settings/MemoryScreen.kt", "ui/settings/DiagnosticsScreen.kt",
     )
 

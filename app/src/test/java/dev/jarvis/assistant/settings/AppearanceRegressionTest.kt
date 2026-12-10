@@ -103,10 +103,12 @@ class AppearanceRegressionTest {
         assertFalse("Compose must not use isSystemInDarkTheme() any more", t.contains("isSystemInDarkTheme"))
     }
 
-    @Test fun appearanceCardOnlyWorksOnceTheSavedValueIsRead() {
-        val t = src("ui/settings/AppearanceCard.kt")
-        assertTrue(t.contains("enabled = loaded"))
-        assertTrue(t.contains("vm.setMode("))
-        assertTrue(src("ui/settings/SettingsScreens.kt").contains("AppearanceCard()"))
+    @Test fun theModeControlsLiveInTheAppearanceScreenAndOnlyWorkOnceTheSavedValueIsRead() {
+        val t = src("ui/settings/AppearanceStudioScreen.kt")
+        assertTrue(t.contains("enabled = mode.status == AppearanceLoadStatus.Loaded"))
+        assertTrue(t.contains("onSelect = { vm.setMode(it) }"))
+        assertTrue(t.contains("options = AppearanceMode.entries"))
+        assertTrue("the System sentence still says what is shown now", t.contains("System follows your phone. Showing"))
+        assertTrue(src("ui/settings/SettingsScreens.kt").contains("onClick = onOpenAppearance"))
     }
 }

@@ -114,10 +114,9 @@ fun SettingsHubScreen(
             subtitle = if (s == null) "" else "What JARVIS remembers about you. Use memory: ${if (s.memoryEnabled) "on" else "off"}",
             onClick = onOpenMemory,
         )
-        AppearanceCard()
         NavCard(
-            title = "Appearance Studio",
-            subtitle = "Themes, copies of themes and reset",
+            title = "Appearance",
+            subtitle = "Mode, themes and text size",
             onClick = onOpenAppearance,
         )
         NavCard(

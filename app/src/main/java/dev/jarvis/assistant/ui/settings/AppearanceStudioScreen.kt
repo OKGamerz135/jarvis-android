@@ -1,5 +1,6 @@
 package dev.jarvis.assistant.ui.settings
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +36,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.jarvis.assistant.R
 import dev.jarvis.assistant.settings.AppearanceLoadStatus
 import dev.jarvis.assistant.settings.AppearanceMode
+import dev.jarvis.assistant.settings.AppearanceResolver
 import dev.jarvis.assistant.settings.AppearanceViewModel
 import dev.jarvis.assistant.settings.ColorPair
 import dev.jarvis.assistant.settings.DraftCodec
@@ -59,6 +62,8 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
     val themeState by vm.themeState.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
     val ready = themeState.status == AppearanceLoadStatus.Loaded
+    val systemDark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    val resolvedMode = AppearanceResolver.resolve(mode.mode, systemDark)
     val bg = ColorPair(
         colorResource(R.color.jarvis_background_dark).toArgb(),
         colorResource(R.color.jarvis_background_light).toArgb(),
@@ -104,6 +109,15 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
 
         JarvisCard {
             Text("Mode", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(
+                when (mode.mode) {
+                    AppearanceMode.System -> "System follows your phone. Showing ${if (resolvedMode.dark) "Dark" else "Light"} now."
+                    AppearanceMode.Light -> "Always Light, whatever your phone is set to."
+                    AppearanceMode.Dark -> "Always Dark, whatever your phone is set to."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 "Every theme has a Light and a Dark version. This decides which one you see.",
                 style = MaterialTheme.typography.bodySmall,
