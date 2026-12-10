@@ -1,0 +1,72 @@
+package dev.jarvis.assistant.settings
+
+import dev.jarvis.assistant.ui.NavState
+import dev.jarvis.assistant.ui.Screen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** D-5f. Source-text checks prove the wiring exists; they do not prove how the screen looks or behaves on a phone. */
+class StudioWiringTest {
+    private fun src(rel: String) = listOf(File("src/main/java/dev/jarvis/assistant/$rel"), File("app/src/main/java/dev/jarvis/assistant/$rel")).first { it.isFile }.readText()
+
+    @Test fun theStudioIsAScreenOpenedFromTheHub_andSurvivesSavedState() {
+        assertEquals("Appearance", Screen.Appearance.title)
+        val n = NavState().open(Screen.Settings).open(Screen.Appearance)
+        assertEquals(Screen.Appearance, n.current)
+        assertEquals(n, NavState.decode(n.encode()))
+        assertEquals(Screen.Settings, n.back().current)
+        val hub = src("ui/settings/SettingsScreens.kt")
+        assertTrue(hub.contains("onOpenAppearance: () -> Unit"))
+        assertTrue(hub.contains("onClick = onOpenAppearance"))
+        assertTrue(hub.contains("AppearanceCard()"))
+        val main = src("MainActivity.kt")
+        assertTrue(main.contains("onOpenAppearance = { nav = nav.open(Screen.Appearance) }"))
+        assertTrue(main.contains("Screen.Appearance -> AppearanceStudioScreen(modifier)"))
+    }
+
+    @Test fun changesGoThroughOneAtomicEditAndTheLibraryRules() {
+        val r = src("settings/AppearanceThemeRepository.kt")
+        assertTrue(r.contains("ThemeLibrary.apply(prefs[THEMES], op, newId)"))
+        assertEquals(1, Regex("""ThemeLibrary\.apply\(""").findAll(r).count())
+        assertTrue(r.contains("prefs.remove(ACTIVE)"))
+        // the custom themes are only ever written with the library's own output
+        assertEquals(1, Regex("""prefs\[THEMES\] = """).findAll(r).count())
+    }
+
+    @Test fun everyStudioActionWaitsForTheSavedThemesToBeRead() {
+        val v = src("settings/AppearanceViewModel.kt")
+        for (fn in listOf("fun useTheme", "fun duplicate", "fun rename", "fun delete", "fun resetAll")) {
+            val body = v.substringAfter(fn).substringBefore("\n    }\n")
+            assertTrue("$fn must check themesReady()", body.contains("themesReady()"))
+        }
+    }
+
+    @Test fun resetKeepsCustomThemes() {
+        val v = src("settings/AppearanceViewModel.kt")
+        val body = v.substringAfter("fun resetAll").substringBefore("private fun change")
+        assertTrue(body.contains("repo.setAppearance(AppearanceMode.System)"))
+        assertTrue(body.contains("themeRepo.setActive(ThemeRef.DEFAULT)"))
+        assertFalse(body.contains("Delete"))
+        assertFalse(body.contains("THEMES"))
+    }
+
+    @Test fun deletingAndResettingAskFirst() {
+        val s = src("ui/settings/AppearanceStudioScreen.kt")
+        assertTrue(s.contains("title = { Text(\"Delete \u201c\${deletingItem.name}\u201d?\") }"))
+        assertTrue(s.contains("vm.delete(deleting!!)"))
+        // the delete button on a card only opens the dialog
+        assertTrue(s.contains("onClick = { deleting = id }"))
+        assertTrue(s.contains("onClick = { confirmResetAll = true }"))
+        assertTrue(s.contains("onClick = { confirmJarvis = true }"))
+        assertEquals("delete, use JARVIS, reset all and rename", 4, Regex("""AlertDialog\(""").findAll(s).count())
+    }
+
+    @Test fun theStudioStaysInsideTheAgreedBoundaries() {
+        val s = src("ui/settings/AppearanceStudioScreen.kt")
+        for (banned in listOf("providers", "SecretStore", "ChatRunner", "ChatViewModel", "net.")) assertFalse(banned, s.contains(banned))
+        assertTrue(s.contains("clearAndSetSemantics"))
+    }
+}

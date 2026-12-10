@@ -79,6 +79,7 @@ fun SettingsHubScreen(
     onOpenProvider: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenMemory: () -> Unit,
+    onOpenAppearance: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = viewModel(),
     testVm: ConnectionTestViewModel = viewModel(),
@@ -114,6 +115,11 @@ fun SettingsHubScreen(
             onClick = onOpenMemory,
         )
         AppearanceCard()
+        NavCard(
+            title = "Appearance Studio",
+            subtitle = "Themes, copies of themes and reset",
+            onClick = onOpenAppearance,
+        )
         NavCard(
             title = "Diagnostics log",
             subtitle = "Metadata of recent AI calls. No keys, prompts or replies.",

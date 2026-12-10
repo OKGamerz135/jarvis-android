@@ -13,6 +13,7 @@ enum class Screen(val title: String) {
     Provider("Key and model"),
     Diagnostics("Diagnostics log"),
     Memory("Memory"),
+    Appearance("Appearance"),
 }
 
 /** The two tabs on the AI providers screen. */

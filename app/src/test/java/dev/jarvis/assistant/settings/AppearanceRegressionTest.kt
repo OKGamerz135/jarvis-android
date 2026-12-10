@@ -71,7 +71,7 @@ class AppearanceRegressionTest {
 
     @Test fun theViewModelNeverWritesTheFallback() {
         val t = src("settings/AppearanceViewModel.kt")
-        assertEquals("one write path only", 1, Regex("""repo\.setAppearance\(""").findAll(t).count())
+        assertEquals("two callers: setMode and the Studio reset (D-5f), both gated on a real read", 2, Regex("""repo\.setAppearance\(""").findAll(t).count())
         assertFalse(t.contains("repo.update"))
         assertFalse(t.contains(".edit"))
         assertTrue("setMode must be ignored until the value was really read", t.contains("if (_state.value.status != AppearanceLoadStatus.Loaded) return"))

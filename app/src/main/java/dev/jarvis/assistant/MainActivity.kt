@@ -53,6 +53,7 @@ import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.chat.ChatScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
+import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
 import dev.jarvis.assistant.ui.settings.DiagnosticsScreen
 import dev.jarvis.assistant.ui.settings.MemoryScreen
 import dev.jarvis.assistant.ui.settings.PersonalIntelligenceScreen
@@ -217,6 +218,7 @@ private fun JarvisApp() {
                 onOpenProvider = { nav = nav.open(Screen.Providers) },
                 onOpenDiagnostics = { nav = nav.open(Screen.Diagnostics) },
                 onOpenMemory = { nav = nav.open(Screen.Memory) },
+                onOpenAppearance = { nav = nav.open(Screen.Appearance) },
                 modifier = modifier,
             )
             Screen.PersonalIntelligence -> PersonalIntelligenceScreen(modifier)
@@ -243,6 +245,7 @@ private fun JarvisApp() {
             }
             Screen.Diagnostics -> DiagnosticsScreen(modifier)
             Screen.Memory -> MemoryScreen(modifier)
+            Screen.Appearance -> AppearanceStudioScreen(modifier)
         }
     }
 }

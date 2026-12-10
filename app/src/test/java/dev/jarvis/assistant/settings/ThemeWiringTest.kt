@@ -30,7 +30,8 @@ class ThemeWiringTest {
 
     @Test fun theThemeStoreIsOnlyWrittenBySetActiveInOneKeyWrite() {
         val t = src("settings/AppearanceThemeRepository.kt")
-        assertEquals(1, Regex("""\.edit\s*\{""").findAll(t).count())
+        // two writers: setActive (one key) and apply (D-5f, the library's own output inside one edit)
+        assertEquals(2, Regex("""\.edit\s*(\{|\()""").findAll(t).count())
         assertTrue(t.contains("store.edit { it[ACTIVE] = ThemeRef.format(ref) }"))
         assertFalse("reads must not write", t.substringBefore("suspend fun setActive").contains("store.edit"))
         assertTrue(t.contains("if (it is IOException) emit(emptyPreferences()) else throw it"))
@@ -42,7 +43,7 @@ class ThemeWiringTest {
         assertTrue(t.contains("_themeState.value = ThemeState(status = AppearanceLoadStatus.Failed)"))
         assertTrue("selectPreset must wait for a real read", t.contains("if (_themeState.value.status != AppearanceLoadStatus.Loaded) return"))
         assertTrue(t.contains("if (id !in ThemePresets.ids) return"))
-        assertEquals(1, Regex("""themeRepo\.setActive\(""").findAll(t).count())
+        assertEquals("selectPreset, useTheme and resetAll", 3, Regex("""themeRepo\.setActive\(""").findAll(t).count())
         assertFalse(t.contains("runBlocking"))
         assertFalse(t.contains(".edit"))
     }
