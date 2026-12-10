@@ -1,0 +1,64 @@
+package dev.jarvis.assistant.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** D-6b. Source-text checks prove wiring and that every setting still saves through the same calls. They do not prove looks or TalkBack output. */
+class PersonalIntelligenceWiringTest {
+    private fun src(rel: String) = listOf(File("src/main/java/dev/jarvis/assistant/$rel"), File("app/src/main/java/dev/jarvis/assistant/$rel")).first { it.isFile }.readText()
+    private val screen get() = src("ui/settings/SettingsScreens.kt").substringAfter("private fun PersonalIntelligenceContent").substringBefore("// ------------------------------------------------------------ provider")
+
+    @Test fun theOnePageIsGroupedIntoFourCards() {
+        assertEquals(4, Regex("""JarvisCard \{""").findAll(screen).count())
+        for (h in listOf("Personality", "How JARVIS talks", "Language and name", "Your own instructions")) assertTrue(h, screen.contains("SectionHeader(\"$h\")"))
+        assertEquals(1, Regex("""ScreenContainer\(modifier\)""").findAll(screen).count())
+    }
+
+    @Test fun everySettingStillSavesThroughTheSameUpdateCalls() {
+        for (call in listOf(
+            "vm.update { it.copy(personality = p) }",
+            "vm.update { it.copy(tone = t) }",
+            "vm.update { it.copy(humour = v) }",
+            "vm.update { it.copy(profanity = v) }",
+            "vm.update { it.copy(length = l) }",
+            "vm.update { it.copy(language = t) }",
+            "vm.update { it.copy(addressAs = t) }",
+            "vm.update { it.copy(customInstructions = t) }",
+        )) assertTrue(call, screen.contains(call))
+        assertEquals(8, Regex("""vm\.update \{""").findAll(screen).count())
+        // limits are unchanged
+        assertTrue(screen.contains("v.take(PromptBuilder.MAX_SHORT_FIELD)"))
+        assertTrue(screen.contains("v.take(PromptBuilder.MAX_CUSTOM)"))
+    }
+
+    @Test fun slidersUseTheSharedRowWithTheRealLevelRanges() {
+        assertEquals(2, Regex("""SliderRow\(""").findAll(screen).count())
+        assertTrue(screen.contains("max = Humour.MAX"))
+        assertTrue(screen.contains("max = Profanity.MAX"))
+        assertFalse("no bare Slider any more", Regex("""[^a-zA-Z]Slider\(""").containsMatchIn(screen))
+    }
+
+    @Test fun sliderRowAnnouncesNameAndLevel() {
+        val r = src("ui/components/SliderRow.kt")
+        assertTrue(r.contains("contentDescription = title"))
+        assertTrue(r.contains("stateDescription = SliderText.state(valueLabel, value, max)"))
+        assertTrue(r.contains("steps = (max - 1).coerceAtLeast(0)"))
+        assertTrue(r.contains("valueRange = 0f..max.toFloat()"))
+        assertTrue(r.contains("onValueChange(Math.round(it))"))
+    }
+
+    @Test fun theProfanitySafetyTextIsStillShown() {
+        assertTrue(screen.contains("Off by default. Swearing adapts to your mood: supportive when you're upset"))
+        assertTrue(screen.contains("never slurs, threats or hate. Applies to every reply."))
+    }
+
+    @Test fun theKeyboardFixAndProviderRegionAreUntouched() {
+        val hub = src("ui/settings/SettingsScreens.kt")
+        assertTrue(hub.contains("ScreenContainer(modifier) {"))
+        val chat = src("ui/chat/ChatScreen.kt")
+        assertTrue(chat.contains("Column(columnModifier.imePadding())"))
+    }
+}

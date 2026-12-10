@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,9 +69,9 @@ import dev.jarvis.assistant.ui.components.LoadingState
 import dev.jarvis.assistant.ui.components.NavCard
 import dev.jarvis.assistant.ui.components.ScreenContainer
 import dev.jarvis.assistant.ui.components.SectionHeader
+import dev.jarvis.assistant.ui.components.SliderRow
 import dev.jarvis.assistant.ui.components.SelectRow
 import dev.jarvis.assistant.update.UpdateSection
-import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------- hub
 
@@ -164,98 +163,101 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
     var showPrompt by remember { mutableStateOf(false) }
 
     ScreenContainer(modifier) {
-        SectionHeader("Personality")
-        Personality.entries.forEach { p ->
-            SelectRow(
-                selected = s.personality == p,
-                title = p.label,
-                subtitle = p.blurb,
-                onClick = { vm.update { it.copy(personality = p) } },
+        JarvisCard {
+            SectionHeader("Personality")
+            Personality.entries.forEach { p ->
+                SelectRow(
+                    selected = s.personality == p,
+                    title = p.label,
+                    subtitle = p.blurb,
+                    onClick = { vm.update { it.copy(personality = p) } },
+                )
+            }
+        }
+
+        JarvisCard {
+            SectionHeader("How JARVIS talks")
+            Text("Tone", style = MaterialTheme.typography.titleSmall)
+            ChipGroup(
+                options = Tone.entries,
+                selected = s.tone,
+                label = { it.label },
+                onSelect = { t -> vm.update { it.copy(tone = t) } },
+            )
+            SliderRow(
+                title = "Humour and sarcasm",
+                valueLabel = Humour.of(s.humour).label,
+                value = s.humour,
+                max = Humour.MAX,
+                onValueChange = { v -> vm.update { it.copy(humour = v) } },
+            )
+            SliderRow(
+                title = "Profanity and roast intensity",
+                valueLabel = Profanity.of(s.profanity).label,
+                value = s.profanity,
+                max = Profanity.MAX,
+                onValueChange = { v -> vm.update { it.copy(profanity = v) } },
+            )
+            Text(
+                Profanity.of(s.profanity).blurb + " Off by default. Swearing adapts to your mood: supportive when you're upset, " +
+                    "never slurs, threats or hate. Applies to every reply.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Response length", style = MaterialTheme.typography.titleSmall)
+            ChipGroup(
+                options = ResponseLength.entries,
+                selected = s.length,
+                label = { it.label },
+                onSelect = { l -> vm.update { it.copy(length = l) } },
             )
         }
 
-        SectionHeader("Tone")
-        ChipGroup(
-            options = Tone.entries,
-            selected = s.tone,
-            label = { it.label },
-            onSelect = { t -> vm.update { it.copy(tone = t) } },
-        )
-
-        SectionHeader("Humour and sarcasm: ${Humour.of(s.humour).label}")
-        Slider(
-            value = s.humour.toFloat(),
-            onValueChange = { v -> vm.update { it.copy(humour = v.roundToInt()) } },
-            valueRange = 0f..Humour.MAX.toFloat(),
-            steps = Humour.MAX - 1,
-        )
-
-        SectionHeader("Profanity and roast intensity: ${Profanity.of(s.profanity).label}")
-        Slider(
-            value = s.profanity.toFloat(),
-            onValueChange = { v -> vm.update { it.copy(profanity = v.roundToInt()) } },
-            valueRange = 0f..Profanity.MAX.toFloat(),
-            steps = Profanity.MAX - 1,
-        )
-        Text(
-            Profanity.of(s.profanity).blurb + " Off by default. Swearing adapts to your mood: supportive when you're upset, " +
-                "never slurs, threats or hate. Applies to every reply.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        SectionHeader("Response length")
-        ChipGroup(
-            options = ResponseLength.entries,
-            selected = s.length,
-            label = { it.label },
-            onSelect = { l -> vm.update { it.copy(length = l) } },
-        )
-
-        SectionHeader("Language and name")
-        OutlinedTextField(
-            value = language,
-            onValueChange = { v ->
-                val t = v.take(PromptBuilder.MAX_SHORT_FIELD)
-                language = t
-                vm.update { it.copy(language = t) }
-            },
-            label = { Text("Preferred language") },
-            supportingText = { Text("Leave empty to match whatever language you write in.") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = address,
-            onValueChange = { v ->
-                val t = v.take(PromptBuilder.MAX_SHORT_FIELD)
-                address = t
-                vm.update { it.copy(addressAs = t) }
-            },
-            label = { Text("What JARVIS calls you") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        SectionHeader("Your own instructions")
-        OutlinedTextField(
-            value = custom,
-            onValueChange = { v ->
-                val t = v.take(PromptBuilder.MAX_CUSTOM)
-                custom = t
-                vm.update { it.copy(customInstructions = t) }
-            },
-            label = { Text("Custom behaviour") },
-            supportingText = { Text("${custom.length}/${PromptBuilder.MAX_CUSTOM}") },
-            minLines = 3,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        TextButton(onClick = { showPrompt = !showPrompt }) {
-            Text(if (showPrompt) "Hide what JARVIS is told" else "Show exactly what JARVIS is told")
+        JarvisCard {
+            SectionHeader("Language and name")
+            OutlinedTextField(
+                value = language,
+                onValueChange = { v ->
+                    val t = v.take(PromptBuilder.MAX_SHORT_FIELD)
+                    language = t
+                    vm.update { it.copy(language = t) }
+                },
+                label = { Text("Preferred language") },
+                supportingText = { Text("Leave empty to match whatever language you write in.") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = address,
+                onValueChange = { v ->
+                    val t = v.take(PromptBuilder.MAX_SHORT_FIELD)
+                    address = t
+                    vm.update { it.copy(addressAs = t) }
+                },
+                label = { Text("What JARVIS calls you") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        if (showPrompt) {
-            JarvisCard {
+
+        JarvisCard {
+            SectionHeader("Your own instructions")
+            OutlinedTextField(
+                value = custom,
+                onValueChange = { v ->
+                    val t = v.take(PromptBuilder.MAX_CUSTOM)
+                    custom = t
+                    vm.update { it.copy(customInstructions = t) }
+                },
+                label = { Text("Custom behaviour") },
+                supportingText = { Text("${custom.length}/${PromptBuilder.MAX_CUSTOM}") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = { showPrompt = !showPrompt }) {
+                Text(if (showPrompt) "Hide what JARVIS is told" else "Show exactly what JARVIS is told")
+            }
+            if (showPrompt) {
                 Text(PromptBuilder.build(s), style = MaterialTheme.typography.bodySmall)
             }
         }
