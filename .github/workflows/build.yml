@@ -206,6 +206,29 @@ jobs:
       - name: Name the test APK
         run: cp dist/A.apk dist/jarvis.apk
 
+      # Read-only integrity record of the exact file that is handed to the phone. It does not change the APK. It fails the job
+      # if the file is not a complete ZIP, is misaligned, or does not verify, and writes a SHA-256 next to the APK so a download
+      # or extraction problem on the phone can be told apart from a build problem.
+      - name: Verify and record the APK that is uploaded (read-only)
+        run: |
+          set -eu
+          cd dist
+          unzip -tq jarvis.apk
+          ZIPALIGN="$(ls -d "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)"
+          "$ZIPALIGN" -c 4 jarvis.apk && echo "zipalign 4-byte check: PASS"
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs -v jarvis.apk | grep -E 'Verified using v[0-9.]+ scheme.*true'
+          cmp jarvis.apk A.apk && echo "jarvis.apk is byte-identical to A.apk (the APK the emulators installed)"
+          sha256sum jarvis.apk | tee jarvis.apk.sha256
+          size="$(stat -c %s jarvis.apk)"
+          echo "jarvis.apk size: $size bytes"
+          {
+            echo "### Uploaded test APK"
+            echo "- size: $size bytes"
+            echo "- sha256: $(cut -d' ' -f1 jarvis.apk.sha256)"
+            echo "- verified: ZIP integrity, zipalign, APK signature (v2/v3), identical to the APK the emulators installed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dev-apks-${{ github.run_number }}
@@ -216,7 +239,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: JARVIS-dev-build-${{ github.run_number }}
-          path: dist/jarvis.apk
+          path: |
+            dist/jarvis.apk
+            dist/jarvis.apk.sha256
           retention-days: 7
 
   install-matrix:
