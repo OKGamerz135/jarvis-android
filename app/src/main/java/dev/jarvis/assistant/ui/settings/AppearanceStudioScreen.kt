@@ -25,6 +25,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -100,7 +103,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
         }
 
         JarvisCard {
-            Text("Mode", style = MaterialTheme.typography.titleMedium)
+            Text("Mode", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
                 "Every theme has a Light and a Dark version. This decides which one you see.",
                 style = MaterialTheme.typography.bodySmall,
@@ -115,7 +118,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
             )
         }
 
-        Text("Themes", style = MaterialTheme.typography.titleMedium)
+        Text("Themes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(
             StudioModel.countLabel(customCount),
             style = MaterialTheme.typography.bodySmall,
@@ -143,17 +146,34 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!item.inUse) {
-                        Button(onClick = { vm.useTheme(item.ref) }, enabled = ready) { Text("Use") }
+                        Button(
+                            onClick = { vm.useTheme(item.ref) },
+                            enabled = ready,
+                            modifier = Modifier.semantics { contentDescription = "Use ${item.name}" },
+                        ) { Text("Use") }
                     }
                     OutlinedButton(
                         onClick = { vm.duplicate(item.ref) },
                         enabled = ready && StudioModel.canAddMore(customCount),
+                        modifier = Modifier.semantics { contentDescription = "Make a copy of ${item.name}" },
                     ) { Text("Make a copy") }
                     if (item.custom) {
                         val id = (item.ref as ThemeRef.Custom).id
-                        OutlinedButton(onClick = { draftList = null; editingId = id }, enabled = ready) { Text("Edit") }
-                        OutlinedButton(onClick = { renaming = id }, enabled = ready) { Text("Rename") }
-                        TextButton(onClick = { deleting = id }, enabled = ready) { Text("Delete") }
+                        OutlinedButton(
+                            onClick = { draftList = null; editingId = id },
+                            enabled = ready,
+                            modifier = Modifier.semantics { contentDescription = "Edit ${item.name}" },
+                        ) { Text("Edit") }
+                        OutlinedButton(
+                            onClick = { renaming = id },
+                            enabled = ready,
+                            modifier = Modifier.semantics { contentDescription = "Rename ${item.name}" },
+                        ) { Text("Rename") }
+                        TextButton(
+                            onClick = { deleting = id },
+                            enabled = ready,
+                            modifier = Modifier.semantics { contentDescription = "Delete ${item.name}" },
+                        ) { Text("Delete") }
                     }
                 }
             }
@@ -167,7 +187,7 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
         }
 
         JarvisCard {
-            Text("Reset", style = MaterialTheme.typography.titleMedium)
+            Text("Reset", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(
                 "Go back to JARVIS, or reset the mode as well. Your own themes are never deleted by a reset.",
                 style = MaterialTheme.typography.bodySmall,

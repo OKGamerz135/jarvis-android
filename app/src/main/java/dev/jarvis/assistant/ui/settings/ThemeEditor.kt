@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.jarvis.assistant.settings.ColorPair
@@ -83,7 +84,7 @@ internal fun ThemeEditor(
     val lightSeed = ThemeDeriver.derive(clean, PaletteMode.Light)
 
     JarvisCard {
-        Text("Edit theme", style = MaterialTheme.typography.titleMedium)
+        Text("Edit theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         OutlinedTextField(
             value = draft.name,
             onValueChange = { onDraft(draft.copy(name = it.take(ThemeNames.MAX_LENGTH + 10))) },
@@ -95,7 +96,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Preview", style = MaterialTheme.typography.titleMedium)
+        Text("Preview", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(
             "This is only a preview. Nothing changes in the app until you save and use the theme.",
             style = MaterialTheme.typography.bodySmall,
@@ -111,7 +112,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Colours", style = MaterialTheme.typography.titleMedium)
+        Text("Colours", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         ColorField("Accent", draft.accent) { onDraft(draft.copy(accent = it)) }
         ColorField("Support colour", draft.support) { onDraft(draft.copy(support = it)) }
         ColorField("Dark background", draft.background.dark) { onDraft(draft.copy(background = draft.background.withDark(it))) }
@@ -119,7 +120,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Chat", style = MaterialTheme.typography.titleMedium)
+        Text("Chat", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(
             "The chat background only applies to the chat area. Leave these automatic unless you want to choose them.",
             style = MaterialTheme.typography.bodySmall,
@@ -142,7 +143,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Text", style = MaterialTheme.typography.titleMedium)
+        Text("Text", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         val tx = draft.text
         OptionalSwitch("Choose the text colour", tx != null) { on ->
             onDraft(EditorModel.withText(draft, on, ColorPair(darkSeed.roles.onBackground, lightSeed.roles.onBackground)))
@@ -166,7 +167,7 @@ internal fun ThemeEditor(
     }
 
     JarvisCard {
-        Text("Contrast", style = MaterialTheme.typography.titleMedium)
+        Text("Contrast", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         val blockers = EditorModel.blockers(report)
         val warnings = EditorModel.warnings(report)
         if (blockers.isEmpty() && warnings.isEmpty()) {
