@@ -55,7 +55,7 @@ jobs:
             name=${h%%=*}; base=${h#*=}
             curl -sS -m 40 -o "$RUNNER_TEMP/$name.pom" "$base/$GROUP_PATH/$POM"
             echo "DIAG-POM|r=${{ matrix.n }}|repo=$name|sha=$(sha256sum "$RUNNER_TEMP/$name.pom" | cut -c1-64)|sha1=$(sha1sum "$RUNNER_TEMP/$name.pom" | cut -c1-40)|bytes=$(wc -c < "$RUNNER_TEMP/$name.pom")"
-            if [ "${{ matrix.n }}" = 1 ] && [ "$name" = portal ] || [ "${{ matrix.n }}" = 1 ] && [ "$name" = central ]; then
+            if [ "${{ matrix.n }}" = 1 ] && { [ "$name" = portal ] || [ "$name" = central ]; }; then
               echo "DIAG-POMBODY-BEGIN|$name"; cat "$RUNNER_TEMP/$name.pom"; echo; echo "DIAG-POMBODY-END|$name"
             fi
           done
@@ -110,8 +110,9 @@ jobs:
           grep -nE "(Resource missing|Downloading|Skipping|Cannot access|HTTP (GET|HEAD)).*kotlin\.android\.gradle\.plugin" "$RUNNER_TEMP/resolve.log" | cut -c1-330 | head -20
           exit 0
 
-  simulate:
-    # Reproduce the failure mechanism on a CLEAN Gradle home, verification ON, and test candidate fixes under the same fault.
+  validate:
+    # Fault injection against the REAL settings.gradle.kts (the fix), on a CLEAN Gradle home, verification ON.
+    # OLD-* variants use the pre-fix settings as a negative control.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -119,18 +120,18 @@ jobs:
       fail-fast: false
       matrix:
         variant:
-          - v0-control
-          - v1-central-skips-marker
-          - v2-central-refused
-          - v3-fixA-exclusive-central
-          - v4-fixA-central-refused
-          - v5-fixB-mirror-central-skips-marker
-          - v6-fixB-mirror-central-refused
-          - v7-fixC-no-portal-central-skips-marker
+          - fixed-control
+          - fixed-central-skips-marker
+          - fixed-central-refused
+          - fixed-central-refused-run2
+          - fixed-central-and-mirror-refused
+          - OLD-central-refused
+          - OLD-central-skips-marker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -142,66 +143,27 @@ jobs:
           VARIANT: ${{ matrix.variant }}
         run: |
           set +e
-          gen_settings() {
-            cat > settings.gradle.kts <<KTS
-          pluginManagement {
-              repositories {
-          $1
-              }
-          }
-
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-
-          rootProject.name = "jarvis-android"
-          include(":app")
-          KTS
-          }
-          KOTLIN_RE='org\\.jetbrains\\.kotlin(\\..*)?'
-          SKIP='mavenCentral { content { excludeGroup("org.jetbrains.kotlin.android") } }'
-          MIRROR='maven { name = "centralMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
-          REFUSE() { sudo sh -c 'echo "127.0.0.1 repo.maven.apache.org" >> /etc/hosts'; }
+          REFUSE() { sudo sh -c "echo '127.0.0.1 $1' >> /etc/hosts"; }
+          SKIPMARKER() { sed -i '0,/mavenCentral()/s//mavenCentral { content { excludeGroup("org.jetbrains.kotlin.android") } }/' settings.gradle.kts; }
           case "$VARIANT" in
-            v0-control) ;;
-            v1-central-skips-marker) gen_settings "        google()
-                  $SKIP
-                  gradlePluginPortal()" ;;
-            v2-central-refused) REFUSE ;;
-            v3-fixA-exclusive-central) gen_settings "        google()
-                  exclusiveContent { forRepository { mavenCentral() }; filter { includeGroupByRegex(\"$KOTLIN_RE\") } }
-                  mavenCentral()
-                  gradlePluginPortal()" ;;
-            v4-fixA-central-refused) REFUSE
-                  gen_settings "        google()
-                  exclusiveContent { forRepository { mavenCentral() }; filter { includeGroupByRegex(\"$KOTLIN_RE\") } }
-                  mavenCentral()
-                  gradlePluginPortal()" ;;
-            v5-fixB-mirror-central-skips-marker) gen_settings "        google()
-                  $SKIP
-                  $MIRROR
-                  gradlePluginPortal { content { excludeGroupByRegex(\"$KOTLIN_RE\") } }" ;;
-            v6-fixB-mirror-central-refused) REFUSE
-                  gen_settings "        google()
-                  mavenCentral()
-                  $MIRROR
-                  gradlePluginPortal { content { excludeGroupByRegex(\"$KOTLIN_RE\") } }" ;;
-            v7-fixC-no-portal-central-skips-marker) gen_settings "        google()
-                  $SKIP" ;;
+            fixed-control) ;;
+            fixed-central-skips-marker) SKIPMARKER ;;
+            fixed-central-refused|fixed-central-refused-run2) REFUSE repo.maven.apache.org ;;
+            fixed-central-and-mirror-refused) REFUSE repo.maven.apache.org; REFUSE maven-central.storage-download.googleapis.com ;;
+            OLD-central-refused) git show 89891127650502280ac3ed17d9d84d78f58adba8:settings.gradle.kts > settings.gradle.kts; REFUSE repo.maven.apache.org ;;
+            OLD-central-skips-marker) git show 89891127650502280ac3ed17d9d84d78f58adba8:settings.gradle.kts > settings.gradle.kts; SKIPMARKER ;;
           esac
-          echo "--- settings.gradle.kts for $VARIANT:"; sed -n 1,12p settings.gradle.kts
+          echo "--- pluginManagement used for $VARIANT:"; sed -n 1,22p settings.gradle.kts
+          echo "--- verification still on:"; grep -n "verify-metadata\|verify-signatures" gradle/verification-metadata.xml
           chmod +x gradlew
           export GRADLE_USER_HOME="$RUNNER_TEMP/clean-gradle-home"; mkdir -p "$GRADLE_USER_HOME"
           ./gradlew --no-daemon --no-build-cache --info help > "$RUNNER_TEMP/v.log" 2>&1
           code=$?
           echo "DIAG-V|variant=$VARIANT|gradle-exit=$code"
-          grep -nE "Dependency verification failed|One artifact failed verification|Could not (resolve|find|GET)|Skipped due to earlier error|plugin was not found|Error resolving plugin" "$RUNNER_TEMP/v.log" | cut -c1-360 | head -12
+          echo "--- failure text (if any):"
+          grep -nE "Dependency verification failed|One artifact failed verification|What went wrong|Could not (resolve|find|GET)|Plugin .*was not found|Error resolving plugin|Skipped due to earlier error" "$RUNNER_TEMP/v.log" | cut -c1-360 | head -12
           echo "--- who served the marker POM:"
           grep -nE "(Resource missing|Downloading|Skipping|Cannot access).*kotlin\.android\.gradle\.plugin-2\.2\.0\.pom" "$RUNNER_TEMP/v.log" | cut -c1-300 | head -8
-          echo "--- cached copies:"
+          echo "--- cached copies of the marker POM (sha256):"
           find "$GRADLE_USER_HOME" -name "org.jetbrains.kotlin.android.gradle.plugin-2.2.0.pom" -exec sha256sum {} \; 2>/dev/null
           exit 0
