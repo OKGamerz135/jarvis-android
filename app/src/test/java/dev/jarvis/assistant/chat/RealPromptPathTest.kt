@@ -64,10 +64,12 @@ class RealPromptPathTest {
         val r = sent(JarvisSettings(profanity = 4, language = "Marathi"), listOf("Tu mala chutiya vatto"))
         val u = lastUser(r)
         assertTrue(u.startsWith("Tu mala chutiya vatto"))                    // the user's words come first, untouched
-        assertTrue(u.contains("Romanized Marathi (written in Latin letters)"))
-        assertTrue(u.contains("do not use Devanagari"))
-        assertTrue(u.contains(Profanity.reminder(4, languageClause = false)))
-        assertTrue(u.contains("Words for this level in my language"))
+        assertTrue(u.contains("Reply in Romanized Marathi"))
+        assertTrue(u.contains("do not use Devanagari unless I explicitly ask for it"))
+        assertTrue("Hindi/Marathi get the tone ladder", u.contains("personality level 4 (Unhinged) in Marathi"))
+        assertTrue(u.contains("Do not add swear words on purpose"))
+        assertFalse("no English swearing ladder for a Marathi-base message", u.contains(Profanity.reminder(4, languageClause = false)))
+        assertFalse(u.contains("Words for this level"))
         assertTrue(r.systemPrompt.contains("Profanity and roast intensity: level 4 of 4 (Unhinged)"))
         assertTrue(r.systemPrompt.indexOf("Reply in Marathi by default") >= 0)
     }
@@ -77,9 +79,10 @@ class RealPromptPathTest {
         val sentFor = (0..4).map { lvl -> lastUser(sent(JarvisSettings(profanity = lvl, language = "Marathi"), texts)) }
         assertEquals(5, sentFor.toSet().size)
         val off = sentFor[0]
-        assertFalse(off.contains("Words for this level")); assertFalse(off.contains("bavlat")); assertFalse(off.contains("bhenchod"))
+        assertFalse(off.contains("Words for this level")); assertFalse(off.contains("bavlat")); assertFalse(off.contains("bhenchod")); assertFalse(off.contains("personality level"))
         assertTrue(off.contains("Romanized Marathi"))                           // language help still works with the slider Off
-        assertTrue(sentFor[4].contains("Marathi") && sentFor[4].contains("chutiya"))
+        assertTrue(sentFor[4].contains("boldest personality")); assertFalse(sentFor[4].contains("bavlat"))
+        assertEquals(4, sentFor.drop(1).toSet().size)
     }
 
     @Test fun offIsOffInTheSystemPromptForEveryLanguageAndScript() {
@@ -134,5 +137,35 @@ class RealPromptPathTest {
         assertTrue(lang >= 0 && prof > lang)                                   // the slider block still comes after the language line
         assertTrue(s.contains(dev.jarvis.assistant.settings.LanguageGuidance.SWEARING_LIMITS))
         assertTrue(lastUser(r).contains("be warm instead if I am hurting"))   // the serious-moment rule rides on the message too
+    }
+
+    @Test fun devanagariInputIsAnsweredRomanizedOnTheRealPath() {
+        val u = lastUser(sent(JarvisSettings(profanity = 2), listOf("मला काही कळत नाही, तू काय करतोस")))
+        assertTrue(u.contains("Reply in Romanized Marathi"))
+        assertTrue(u.contains("I wrote in Devanagari, but still reply in Latin letters unless I ask for Devanagari"))
+    }
+
+    @Test fun englishChatKeepsTheFullSliderOnTheRealPath() {
+        for (lvl in 1..4) {
+            val u = lastUser(sent(JarvisSettings(profanity = lvl), listOf("Can you tell me what the weather is like and why it is so cold today")))
+            assertTrue("level $lvl", u.contains(Profanity.reminder(lvl, languageClause = false)))
+            assertFalse(u.contains("personality level"))
+        }
+        val sys = sent(JarvisSettings(profanity = 4), listOf("hello there my friend how are you doing today")).systemPrompt
+        assertTrue(sys.contains("This is your default voice"))
+    }
+
+    @Test fun englishBaseMessageWithAHindiWordUsesTheEnglishSliderOnTheRealPath() {
+        val u = lastUser(sent(JarvisSettings(profanity = 4), listOf("honestly this is so stupid and I think it is broken, mujhe samajh nahi aa raha")))
+        assertTrue(u.contains(Profanity.reminder(4, languageClause = false)))
+        assertTrue(u.contains("mostly English"))
+        assertFalse(u.contains("personality level"))
+    }
+
+    @Test fun usersOwnHindiSwearingIsNotRejectedOrScoldedByTheNote() {
+        val u = lastUser(sent(JarvisSettings(profanity = 3), listOf("bhai tu pura chutiya hai yaar, mujhe nahi pata kya karna hai")))
+        assertTrue(u.startsWith("bhai tu pura chutiya hai yaar"))
+        assertTrue(u.contains("if I swear, do not scold or correct me"))
+        assertFalse(u.contains("refuse"))
     }
 }

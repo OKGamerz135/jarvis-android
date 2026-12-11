@@ -34,7 +34,8 @@ class ConversationQualityTest {
     private fun noteAt(level: Int, chat: List<Turn>, upTo: Int, language: String = ""): String =
         PromptBuilder.styleReminder(JarvisSettings(profanity = level, language = language), chat.take(upTo + 1).map { it.said })
 
-    private fun styleName(t: Turn) = (if (t.script == Script.LATIN) "Romanized " else "Devanagari ") + (if (t.lang == Lang.MARATHI) "Marathi" else "Hindi")
+    // Policy D-8: the reply is Romanized in every case, whatever script the user typed.
+    private fun styleName(t: Turn) = "Romanized " + (if (t.lang == Lang.MARATHI) "Marathi" else "Hindi")
 
     @Test fun everyTurnOfEveryChatKeepsItsLanguageScriptAndSizeAtEveryLevel() {
         for ((chat, _) in listOf(marathiChat to 0, hindiChat to 0, devMarathi to 0, devHindi to 0)) {
@@ -69,8 +70,9 @@ class ConversationQualityTest {
         val hi = noteAt(2, hindiChat, 0)
         assertTrue(hi.contains("hai/hain, nahi, kya, mujhe") && hi.contains("Do not use Marathi forms such as aahe, mala"))
         assertFalse(hi.contains("Write real Marathi grammar"))
-        assertTrue(noteAt(2, devMarathi, 0).contains("आहे, नाही, काय, मला"))
-        assertTrue(noteAt(2, devHindi, 0).contains("है, नहीं, क्या, मुझे"))
+        // Devanagari input is understood but answered with the same Latin grammar anchors
+        assertTrue(noteAt(2, devMarathi, 0).contains("aahe/ahe, nahi, kay, mala, tula"))
+        assertTrue(noteAt(2, devHindi, 0).contains("hai/hain, nahi, kya, mujhe"))
     }
 
     @Test fun frequenciesAreGuidelinesAndNeverPerReplyQuotas() {
@@ -101,22 +103,26 @@ class ConversationQualityTest {
         assertTrue(notes[3].contains("throughout longer replies where it fits"))
     }
 
-    @Test fun strongerLevelsPermitStrongerWordsButWeakerLevelsNeverGetThem() {
-        val strong = listOf("chutiya", "bhenchod", "madarchod")
-        val counts = (1..4).map { lvl -> strong.count { noteAt(lvl, hindiChat, 1).contains(it) } }
-        assertEquals(0, counts[0]); assertEquals(0, counts[1])     // Mild and Casual: no strong words in the hints at all
-        assertTrue(counts[2] >= 1)                                 // Savage: chutiya is allowed
-        assertTrue(counts[3] >= counts[2])                         // Unhinged: never fewer than Savage
-        assertFalse(noteAt(3, hindiChat, 1).contains("bhenchod"))
-        assertTrue(noteAt(4, hindiChat, 1).contains("only as a casual exclamation"))
+    @Test fun hindiAndMarathiNeverPromptProfanityAtAnyLevelButTheToneStillRises() {
+        val swear = listOf("chutiya", "bhenchod", "madarchod", "saala", "bavlat", "dhakkan", "chirkut", "bakchodi", "bhasad", "bakwaas", "fuck", "shit")
+        for (chat in listOf(marathiChat, hindiChat, devMarathi, devHindi)) {
+            val notes = (1..4).map { noteAt(it, chat, 0) }
+            assertEquals(4, notes.toSet().size)
+            for ((i, n) in notes.withIndex()) {
+                assertTrue(n.contains("Do not add swear words on purpose"))
+                for (w in swear) assertFalse("level ${i + 1}: $w", n.contains(w, true))
+            }
+        }
+        assertEquals(1, listOf("light teasing", "mild sarcasm", "sharper roasts", "boldest personality").count { noteAt(1, hindiChat, 1).contains(it) })
+        assertTrue(noteAt(4, hindiChat, 1).contains("boldest personality"))
     }
 
-    @Test fun everyActiveNoteSaysOptionalAndNoStacking() {
+    @Test fun everyActiveHindiOrMarathiNoteKeepsTheSafeguards() {
         for (level in 1..4) for (chat in listOf(marathiChat, hindiChat)) {
             val n = noteAt(level, chat, 1)
-            assertTrue(n.contains("A swear word is optional"))
-            assertTrue(n.contains("never stack insults"))
-            assertTrue(n.contains("guideline, not a quota"))
+            assertTrue(n.contains("if I swear, do not scold or correct me"))
+            assertTrue(n.contains("be warm instead if I am hurting"))
+            assertTrue(n.contains("Roast only what I actually said or did"))
         }
     }
 

@@ -11,8 +11,21 @@ enum class Lang { ENGLISH, HINDI, MARATHI, INDIC_UNSURE, UNKNOWN }
  * don't tell which. [mixedWithEnglish] is true when Hindi or Marathi is mixed with English words (Hinglish and the like).
  * [confident] is false for short or ambiguous messages ("ok", "haha", "lol bhai"), which must never change the language.
  */
-data class Detected(val script: Script, val lang: Lang, val mixedWithEnglish: Boolean, val confident: Boolean) {
+data class Detected(
+    val script: Script,
+    val lang: Lang,
+    val mixedWithEnglish: Boolean,
+    val confident: Boolean,
+    /**
+     * True when a message with Hindi or Marathi words is built on English: English clearly outnumbers the Hindi or Marathi
+     * words. The personality and profanity policy follows this base language, not the foreign words. Ties go to Hindi or
+     * Marathi, which is the side that never forces profanity.
+     */
+    val englishBase: Boolean = false,
+) {
     val isIndic: Boolean get() = lang == Lang.HINDI || lang == Lang.MARATHI || lang == Lang.INDIC_UNSURE
+    /** Hindi or Marathi is the base language of the message (the policy for those languages applies). */
+    val indicBase: Boolean get() = isIndic && !englishBase
 }
 
 /**
@@ -95,6 +108,7 @@ object LanguageDetector {
         var hi = 0
         var en = 0
         var latinWords = 0
+        var indicLatinWords = 0
         for (w in words) {
             val isDevWord = w.any { isDevanagari(it) }
             if (isDevWord) {
@@ -102,6 +116,7 @@ object LanguageDetector {
                 if (w in hindiDev) hi += 3
             } else {
                 latinWords++
+                if (w in marathiLatin || w in marathiLatinWeak || w in hindiLatin || w in hindiLatinWeak) indicLatinWords++
                 if (w in marathiLatin) mr += 3
                 if (w in marathiLatinWeak) mr += 1
                 if (w in hindiLatin) hi += 3
@@ -125,7 +140,9 @@ object LanguageDetector {
         // English words mixed into an Indic message (or Indic words into an English one) make it a mix.
         val mixed = en >= 2 || (script == Script.MIXED) || (script == Script.DEVANAGARI && latinWords >= 1)
         val confident = indicScore >= 3 && lang != Lang.INDIC_UNSURE || (devWordCount >= 2 && lang != Lang.INDIC_UNSURE)
-        return Detected(script, lang, mixed, confident)
+        // Base language: English only when it clearly outnumbers the Hindi or Marathi words (Latin letters only).
+        val englishBase = script == Script.LATIN && en >= 3 && en - indicLatinWords >= 2
+        return Detected(script, lang, mixed || englishBase, confident, englishBase)
     }
 
     /**

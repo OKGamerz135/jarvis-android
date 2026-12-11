@@ -21,7 +21,7 @@ class MultilingualPromptTest {
         for (level in 0..4) {
             val p = prompt(level)
             assertTrue(p.contains(LanguageGuidance.RULES))
-            for (needle in listOf("Devanagari", "Romanized Hindi", "Romanized Marathi", "English with Hindi or Marathi words", "same script")) {
+            for (needle in listOf("Devanagari", "Romanized Hindi", "Romanized Marathi", "English with Hindi or Marathi words", "Always reply in Romanized Hindi or Romanized Marathi")) {
                 assertTrue("level $level: $needle", p.contains(needle))
             }
         }
@@ -30,7 +30,7 @@ class MultilingualPromptTest {
     @Test fun theyKeepHindiAndMarathiApartAndDoNotSwitchAtRandom() {
         val r = LanguageGuidance.RULES
         assertTrue(r.contains("Keep Hindi and Marathi apart"))
-        assertTrue(r.contains("never answer in Hindi"))
+        assertTrue(r.contains("never answer Marathi in Hindi"))
         assertTrue(r.contains("Once the user has settled on a language or a mix, stay in it"))
         assertTrue(r.contains("A single English word or name inside a Hindi or Marathi sentence is not a switch"))
         assertTrue(r.contains("not a translation"))
@@ -75,14 +75,18 @@ class MultilingualPromptTest {
         assertEquals(5, (0..4).map { prompt(it) }.toSet().size)
     }
 
-    @Test fun swearingFollowsTheUsersLanguageAndScriptAndIsNotEverywhere() {
+    @Test fun profanityPolicyIsEnglishBaseOnlyAndNoHindiMarathiVocabularyIsPrompted() {
         val s = LanguageGuidance.SWEARING
-        assertTrue(s.contains("Romanized Hindi or Marathi, swear in the same Latin spelling"))
-        assertTrue(s.contains("Never fall back to English swearing in a Hindi or Marathi conversation"))
-        assertTrue(s.contains("never as a literal translation"))
-        assertTrue(s.contains("Match the user's intensity without copying it"))
-        assertTrue(s.contains("You don't need to repeat every swear word"))
-        assertTrue(s.contains("Don't put a swear word in every reply"))
+        assertTrue(s.contains("conversations whose base language is English"))
+        assertTrue(s.contains("do not add swear words on purpose in Hindi or Marathi"))
+        assertTrue(s.contains("If a mild expression comes out naturally, that is fine"))
+        assertTrue(s.contains("If the user themselves swears in Hindi or Marathi, don't scold, refuse or correct them"))
+        assertTrue(s.contains("mostly English with a few Hindi or Marathi words counts as English"))
+        for (level in 0..4) {
+            val p = prompt(level, "Marathi")
+            for (w in listOf("saala", "chutiya", "bavlat", "dhakkan", "chirkut", "bakchodi", "bhasad", "bhenchod", "madarchod", "bakwaas", "चूतिया", "साला", "बावळट"))
+                assertFalse("level $level prompt must not prompt Hindi/Marathi profanity: $w", p.contains(w, true))
+        }
     }
 
     @Test fun safetyBoundariesHoldInEveryLanguageAndLevel() {
@@ -90,8 +94,7 @@ class MultilingualPromptTest {
         for (needle in listOf("caste", "religion", "no threats", "no targeted harassment", "vulnerable or serious moment", "Permission to swear is not permission to be hostile", "resume")) {
             assertTrue(needle, l.contains(needle))
         }
-        assertTrue(LanguageGuidance.SWEARING_STRONG.contains("never as an insult aimed at a person or at their family"))
-        assertTrue(LanguageGuidance.SWEARING_STRONG.contains("never with sexual abuse of anyone"))
+        assertTrue(LanguageGuidance.SWEARING_STRONG.contains("sharper roasts and firmer words are fine in English"))
         for (level in 1..4) {
             val p = prompt(level)
             assertTrue(p.contains("no slurs, no hateful or discriminatory language, no threats")) // the existing hard limits are still there

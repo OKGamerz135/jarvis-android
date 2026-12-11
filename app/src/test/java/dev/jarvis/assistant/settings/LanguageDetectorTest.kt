@@ -99,4 +99,46 @@ class LanguageDetectorTest {
         for (t in listOf("kya haal hai bhai", "aaj mera mood kharab hai", "tu kahan hai abhi", "mujhe bhook lagi hai yaar", "kal milte hain phir"))
             assertEquals(t, Lang.HINDI, d(t).lang)
     }
+
+    // ---- D-8.2/8.3: base language of mixed messages (the personality and profanity policy follows it)
+
+    @Test fun englishBaseWithAFewHindiWordsIsEnglishBase() {
+        for (t in listOf(
+            "honestly this is so stupid and I think it is broken, mujhe samajh nahi aa raha",
+            "I really do not know what to do about this project yaar, mujhe kuch samajh nahi aa raha",
+            "can you please tell me what the plan is for tomorrow, mujhe bhi chalna hai",
+        )) { val r = d(t); assertTrue(t, r.isIndic && r.englishBase); assertFalse(r.indicBase) }
+    }
+
+    @Test fun hindiOrMarathiBaseWithAFewEnglishWordsStaysIndicBase() {
+        for (t in listOf(
+            "yaar mujhe this project ka deadline bahut stress de raha hai, what should I do",
+            "mala ha meeting cancel karaychi aahe, tu mail la reply kar na",
+            "bhai tu pura pagal hai, mujhe nahi pata kya karna hai",
+            "aaj mera mood kharab hai yaar, kuch samajh nahi aa raha",
+        )) { val r = d(t); assertTrue(t, r.indicBase); assertFalse(t, r.englishBase) }
+    }
+
+    @Test fun aMarathiOpenerFollowedByAFullEnglishRequestIsEnglishBase() {
+        // Documented boundary: when most of the words are English function words the message is English-base, even with a Marathi start.
+        assertTrue(d("mala this meeting cancel karaychi aahe, can you help me with the mail").englishBase)
+    }
+
+    @Test fun tiesAndUnclearMixesGoToTheIndicSide() {
+        // roughly equal English and Hindi words: never English-base (the side that does not force profanity)
+        assertFalse(d("bro this is so fucked up yaar, mujhe nahi pata kya karun").englishBase)
+    }
+
+    @Test fun pureEnglishAndPureIndicMessagesAreNeverEnglishBaseMixes() {
+        assertFalse(d("Can you tell me what the weather is like and why it is so cold today").isIndic)
+        assertFalse(d("mala khup bore hotay aaj").englishBase)
+        assertFalse(d("मुझे नहीं पता क्या करना है").englishBase)
+    }
+
+    @Test fun baseIsKeptThroughAShortFollowUp() {
+        val c = LanguageDetector.conversation(listOf("honestly this is so stupid and I think it is broken, mujhe samajh nahi aa raha", "ok"))
+        assertTrue(c!!.englishBase)
+        val h = LanguageDetector.conversation(listOf("aaj mera mood kharab hai yaar, kuch samajh nahi aa raha", "ok"))
+        assertTrue(h!!.indicBase)
+    }
 }
