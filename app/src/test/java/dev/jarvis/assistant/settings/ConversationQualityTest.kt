@@ -73,20 +73,32 @@ class ConversationQualityTest {
         assertTrue(noteAt(2, devHindi, 0).contains("है, नहीं, क्या, मुझे"))
     }
 
-    @Test fun noPromptOrNoteEverTellsTheModelToForceSwearing() {
-        val forcing = listOf(
-            "most replies contain", "at least one swear", "all the way through", "through the whole reply", "default voice",
-            "NOT a polite assistant", "throughout", "Swear regularly", "Swear frequently", "Maximum comedic intensity", "every other reply",
-        )
+    @Test fun frequenciesAreGuidelinesAndNeverPerReplyQuotas() {
+        val mandates = listOf("swear in every", "must swear", "always swear", "each reply must", "every reply must", "in every single")
         for (level in 1..4) {
-            val sys = PromptBuilder.build(JarvisSettings(profanity = level, language = "Marathi"))
-            val note = noteAt(level, marathiChat, 3, "Marathi")
-            for (f in forcing) {
-                assertFalse("L$level system prompt: $f", sys.contains(f))
-                assertFalse("L$level note: $f", note.contains(f))
-            }
-            assertTrue("L$level: intensity is a ceiling", sys.contains("ceiling") || sys.contains("Many replies need none") || sys.contains("never to fill a quota"))
+            val sys = PromptBuilder.build(JarvisSettings(profanity = level))
+            val note = PromptBuilder.styleReminder(JarvisSettings(profanity = level), listOf("Can you tell me what the weather is like and why it is so cold today"))
+            assertTrue("L$level system guideline", sys.contains("behavioural guideline, not a quota. Never put profanity into every reply"))
+            assertTrue("L$level note guideline", note.contains("guideline, not a quota"))
+            for (m in mandates) { assertFalse("L$level system: $m", sys.contains(m, true)); assertFalse("L$level note: $m", note.contains(m, true)) }
+            assertTrue(sys.contains("greetings, plain factual questions, short replies and serious or sensitive moments get none"))
         }
+    }
+
+    @Test fun englishProgressionIsTheApprovedLadderFromC9697e5() {
+        fun lvl(n: Int) = PromptBuilder.build(JarvisSettings(profanity = n))
+        assertTrue(lvl(1).contains("roughly every other reply"))
+        assertTrue(lvl(2).contains("most replies contain at least one swear word"))
+        assertTrue(lvl(3).contains("Swear frequently and strongly through the whole reply, not only at the start"))
+        assertTrue(lvl(4).contains("all the way through the reply"))
+        assertTrue(lvl(4).contains("This is your default voice"))
+        // each level asks for strictly more than the one before it, and Off is clean
+        assertEquals(5, (0..4).map { lvl(it) }.toSet().size)
+        assertFalse(lvl(0).contains("swear word"))
+        val notes = (1..4).map { PromptBuilder.styleReminder(JarvisSettings(profanity = it), listOf("Can you tell me what the weather is like today please")) }
+        assertEquals(4, notes.toSet().size)
+        assertTrue(notes[0].contains("roughly every other reply") && notes[1].contains("most replies") && notes[2].contains("frequent strong swearing"))
+        assertTrue(notes[3].contains("throughout longer replies where it fits"))
     }
 
     @Test fun strongerLevelsPermitStrongerWordsButWeakerLevelsNeverGetThem() {
@@ -104,7 +116,7 @@ class ConversationQualityTest {
             val n = noteAt(level, chat, 1)
             assertTrue(n.contains("A swear word is optional"))
             assertTrue(n.contains("never stack insults"))
-            assertTrue(n.contains("This is a ceiling, not a quota"))
+            assertTrue(n.contains("guideline, not a quota"))
         }
     }
 
