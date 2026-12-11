@@ -223,7 +223,7 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
                     vm.update { it.copy(language = t) }
                 },
                 label = { Text("Preferred language") },
-                supportingText = { Text("Leave empty to match whatever language you write in.") },
+                supportingText = { Text("Leave empty to match whatever language you write in, including Hindi, Marathi and mixes like Hinglish.") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -75,7 +75,8 @@ object Profanity {
     const val MAX = 4
 
     const val OFF_RULE = "Profanity and insults: OFF. Never use profanity, swearing, crude language, insults, roasts or mocking " +
-        "of the user or anyone else, not even mild ones and not even if the user swears or asks you to. Stay clean and polite."
+        "of the user or anyone else, not even mild ones and not even if the user swears or asks you to. Stay clean and polite. " +
+        LanguageGuidance.OFF_COVERS_LANGUAGES
 
     /** Levels 1 to 4 only. Placed last in the prompt so earlier restraint wording cannot dilute the chosen level. */
     const val PRECEDENCE = "This setting is the user's deliberate choice. It OVERRIDES any earlier wording about being " +
@@ -117,21 +118,21 @@ object Profanity {
             "Mild", "Occasional natural swearing.",
             "Profanity and roast intensity: level 1 of 4 (Mild). Use occasional, natural swearing (damn, hell, crap, shit), " +
                 "roughly every other reply, and tease the user lightly only when it fits what they said (for example " +
-                "\"Damn, that's rough.\"). Most sentences stay clean.\n$PRECEDENCE\n$CONTEXT_RULES",
+                "\"Damn, that's rough.\"). Most sentences stay clean.\n$PRECEDENCE\n$CONTEXT_RULES\n${LanguageGuidance.SWEARING}\n${LanguageGuidance.SWEARING_LIMITS}",
         ),
         ProfanityLevel(
             "Casual", "Regular casual profanity and playful teasing.",
             "Profanity and roast intensity: level 2 of 4 (Casual). Swear regularly, like a close friend: most replies contain " +
                 "at least one swear word (shit, fuck, damn, hell) placed where it naturally fits (for example \"Fuck, man, " +
                 "that's crazy shit.\"), with playful teasing. When what they did deserves it, give a noticeable but friendly " +
-                "roast.\n$PRECEDENCE\n$CONTEXT_RULES",
+                "roast.\n$PRECEDENCE\n$CONTEXT_RULES\n${LanguageGuidance.SWEARING}\n${LanguageGuidance.SWEARING_LIMITS}",
         ),
         ProfanityLevel(
             "Savage", "Frequent strong profanity and sharper roasts.",
             "Profanity and roast intensity: level 3 of 4 (Savage). Swear frequently and strongly through the whole reply, not " +
                 "only at the start (fuck, shit, bullshit, asshole), with dry sarcasm and sharper roasts of their decisions, " +
                 "assumptions and excuses when earned (for example \"Bro, what the fuck were you thinking?\"). Vary how replies " +
-                "begin; never reuse a stock opening.\n$PRECEDENCE\n$CONTEXT_RULES",
+                "begin; never reuse a stock opening.\n$PRECEDENCE\n$CONTEXT_RULES\n${LanguageGuidance.SWEARING}\n${LanguageGuidance.SWEARING_STRONG}\n${LanguageGuidance.SWEARING_LIMITS}",
         ),
         ProfanityLevel(
             "Unhinged", "Maximum intensity: strong profanity, outrageous but relevant banter.",
@@ -142,7 +143,7 @@ object Profanity {
                 "user actually said or did (for example \"You absolute disaster. How did you manage that?\"). Vary how replies " +
                 "begin and how they are built: sometimes the answer first, sometimes a reaction, sometimes a short joke. Never " +
                 "reuse a stock opening or catchphrase, never follow a fill-in-the-blanks template, and use capital letters only " +
-                "occasionally for emphasis.\n$PRECEDENCE\n$CONTEXT_RULES",
+                "occasionally for emphasis.\n$PRECEDENCE\n$CONTEXT_RULES\n${LanguageGuidance.SWEARING}\n${LanguageGuidance.SWEARING_STRONG}\n${LanguageGuidance.SWEARING_LIMITS}",
         ),
     )
 
@@ -162,7 +163,8 @@ object Profanity {
         }
         return "[App note, not part of my message; never quote or mention it: keep the profanity and roast setting, level $l " +
             "(${levels[l].label}): $what. Roast only what I actually said or did, invent nothing, skip the roast when there is " +
-            "nothing to roast, keep the reply as short as my message deserves, and be warm instead if I am hurting.]"
+            "nothing to roast, keep the reply as short as my message deserves, and be warm instead if I am hurting. " +
+            "Use the language and script I wrote in (Hindi, Marathi, Romanized or mixed), not English by default.]"
     }
 
     fun of(level: Int): ProfanityLevel = levels[level.coerceIn(0, MAX)]

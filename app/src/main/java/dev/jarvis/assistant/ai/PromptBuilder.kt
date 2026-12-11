@@ -2,6 +2,7 @@ package dev.jarvis.assistant.ai
 
 import dev.jarvis.assistant.settings.Humour
 import dev.jarvis.assistant.settings.JarvisSettings
+import dev.jarvis.assistant.settings.LanguageGuidance
 import dev.jarvis.assistant.settings.Profanity
 
 /** Turns the user's Personal Intelligence settings into the system prompt sent to the AI. */
@@ -23,6 +24,7 @@ object PromptBuilder {
         } else {
             appendLine("Reply in $language unless the user asks for another language.")
         }
+        appendLine(LanguageGuidance.RULES)
 
         val name = oneLine(s.addressAs)
         if (name.isNotEmpty()) appendLine("Address the user as \"$name\".")

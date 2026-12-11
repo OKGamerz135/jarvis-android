@@ -1,0 +1,52 @@
+package dev.jarvis.assistant.settings
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** D-7: the multilingual work reuses the existing language and profanity settings and changes no plumbing. Source-text wiring only. */
+class D7WiringTest {
+    private fun src(p: String): String {
+        val c = listOf("app/src/main/java/dev/jarvis/assistant/", "src/main/java/dev/jarvis/assistant/")
+        return c.map { File(it + p) }.first { it.exists() }.readText()
+    }
+
+    @Test fun noNewSettingOrPersistenceKeyWasAdded() {
+        val repo = src("settings/SettingsRepository.kt")
+        assertEquals(1, Regex("""stringPreferencesKey\("language"\)""").findAll(repo).count())
+        assertEquals(1, Regex("""intPreferencesKey\("profanity"\)""").findAll(repo).count())
+        val settings = src("settings/JarvisSettings.kt")
+        assertEquals(1, Regex("""val profanity: Int""").findAll(settings).count())
+        assertFalse(settings.contains("val multilingual"))
+        assertFalse(settings.contains("val hinglish"))
+    }
+
+    @Test fun theSliderIsStillTheOnlyProfanityControlAndStillRangesZeroToFour() {
+        assertTrue(src("settings/JarvisSettings.kt").contains("const val MAX = 4"))
+        val ui = src("ui/settings/SettingsScreens.kt")
+        assertTrue(ui.contains("Profanity.MAX"))
+        assertEquals(2, Regex("""SliderRow\(""").findAll(ui).count())
+    }
+
+    @Test fun theGuidanceReachesTheModelThroughTheSameTwoExistingPaths() {
+        val builder = src("ai/PromptBuilder.kt")
+        assertTrue(builder.contains("appendLine(LanguageGuidance.RULES)"))
+        assertTrue(builder.contains("appendLine(Profanity.of(s.profanity).prompt)"))
+        val source = src("chat/SettingsProviderSource.kt")
+        assertTrue(source.contains("systemPrompt = PromptBuilder.build(s)"))
+        assertTrue(source.contains("styleReminder = PromptBuilder.styleReminder(s)"))
+    }
+
+    @Test fun guidanceIsPurePromptTextWithNoNetworkOrStorageCode() {
+        val g = src("settings/LanguageGuidance.kt")
+        for (banned in listOf("import android", "http", "DataStore", "okhttp", "Uri", "Intent")) assertFalse(banned, g.contains(banned))
+    }
+
+    @Test fun theLanguageFieldHintMentionsTheNewLanguages() {
+        val ui = src("ui/settings/SettingsScreens.kt")
+        assertTrue(ui.contains("including Hindi, Marathi and mixes like Hinglish"))
+        assertTrue(ui.contains("label = { Text(\"Preferred language\") }"))
+    }
+}
