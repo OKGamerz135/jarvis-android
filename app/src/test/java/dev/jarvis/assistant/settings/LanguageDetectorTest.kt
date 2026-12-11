@@ -84,4 +84,19 @@ class LanguageDetectorTest {
         assertEquals(Script.DEVANAGARI, d("तुला काय वाटतं").script)
         assertEquals(Script.MIXED, d("mala हे आवडलं नाही aahe").script)
     }
+
+    @Test fun theSecondDeviceMessageIsMarathi() {
+        val r = d("Tu jar real life madhe asta tar tujhi aai zhavli asti")
+        assertEquals(Lang.MARATHI, r.lang); assertEquals(Script.LATIN, r.script); assertTrue(r.confident)
+    }
+
+    @Test fun everydayMarathiChatLinesAreMarathi() {
+        for (t in listOf("kay re, kasa aahes", "udya bhetuya ka", "mala bhook lagli aahe", "aaj khup kantala aala aahe", "tu kuthe aahes aata", "majha phone hang hotoy"))
+            assertEquals(t, Lang.MARATHI, d(t).lang)
+    }
+
+    @Test fun everydayHindiChatLinesAreHindi() {
+        for (t in listOf("kya haal hai bhai", "aaj mera mood kharab hai", "tu kahan hai abhi", "mujhe bhook lagi hai yaar", "kal milte hain phir"))
+            assertEquals(t, Lang.HINDI, d(t).lang)
+    }
 }

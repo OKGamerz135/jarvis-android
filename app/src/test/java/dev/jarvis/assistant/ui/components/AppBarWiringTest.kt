@@ -49,7 +49,7 @@ class AppBarWiringTest {
     @Test fun barUsesOnlyThemeColoursAndTheTypeScale() {
         assertFalse(bar.contains("Color(0x"))
         assertFalse(Regex("""fontSize\s*=""").containsMatchIn(bar))
-        for (c in listOf("colors.surfaceContainer", "colors.surfaceContainerHighest", "colors.onSurface", "colors.primary", "colors.onSurfaceVariant"))
+        for (c in listOf("colors.surfaceContainer", "colors.surfaceContainerHighest", "colors.onSurface"))
             assertTrue(c, bar.contains(c) || bar.contains(c.replace("colors.", "MaterialTheme.colorScheme.")))
         assertTrue(bar.contains("MaterialTheme.typography.titleLarge"))
     }
@@ -75,13 +75,19 @@ class AppBarWiringTest {
         assertTrue(bar.contains("screenWidthDp < 360"))
     }
 
-    @Test fun homeHasTheMarkAndWordmarkOtherScreensHaveBack() {
-        assertTrue(bar.contains("CoreMark("))
-        assertTrue(bar.contains("else if (isHome)"))
-        assertTrue("the mark is decorative", bar.contains("clearAndSetSemantics"))
+    @Test fun noLogoOrMarkAnywhereInTheBar() {
+        for (banned in listOf("CoreMark", "Canvas", "drawCircle", "drawArc", "Image(", "painterResource", "ImageVector", "R.drawable", "R.mipmap"))
+            assertFalse("the bar must not draw or load a logo: $banned", bar.contains(banned))
+        assertFalse(main.contains("CoreMark"))
+    }
+
+    @Test fun homeIsTheWordmarkAloneAndOtherScreensHaveBack() {
         assertTrue(bar.contains("letterSpacing = if (isHome)"))
+        assertTrue(bar.contains("fontWeight = if (isHome) FontWeight.Bold"))
+        assertTrue("wordmark sits on the content edge when there is no Back button", bar.contains("padding(start = if (onBack == null) 4.dp else 0.dp)"))
         assertTrue("actions are one pill, composed only when passed", bar.contains("if (actions != null) ActionPill(actions)"))
         assertTrue(bar.contains("CircleShape"))
+        assertTrue(bar.contains("contentDescription = \"Back\""))
     }
 
     @Test fun backAndActionTargetsKeepTheDefaultMinimumSize() {

@@ -38,7 +38,10 @@ object LanguageDetector {
         "tyala", "tila", "tyani", "tyachi", "tyacha", "ithe", "tithe", "kunala", "kon", "aani", "jhakaas", "jhakkas", "lai", "bavlat", "baavlat",
         "chavat", "mhatla", "mhanalo", "sangto", "sangte", "sang", "bolto", "bolte", "chalto", "chalte", "yeto", "yete", "jato", "jate",
         "basla", "basto", "basat", "dya", "de", "ghe", "ghya", "pan", "mag", "kasla", "kasli", "kaisa",
-    ) - setOf("de", "kaisa", "pan", "tar", "ase", "asa", "mi", "kon", "mag", "sang", "ata", "ghe", "lai", "dya")
+        "madhe", "hotay", "hotoy", "hoto", "hote", "zhavla", "zhavli", "jhavla", "jhavli", "asta", "asti", "asto", "jar", "aai", "lagto", "lagte",
+        "disto", "diste", "dista", "bolu", "karu", "karuya", "jauya", "bhetuya", "bhetu", "chalel", "mhanto", "mhanate", "kuthla", "kuthli",
+        "tumhala", "amhala", "tyachya", "tichya", "nahiye", "nahich", "ka", "re", "ga",
+    ) - setOf("de", "kaisa", "pan", "tar", "ase", "asa", "mi", "kon", "mag", "sang", "ata", "ghe", "lai", "dya", "ka", "re", "ga")
     private val marathiLatinWeak = setOf("pan", "tar", "mi", "kon", "mag", "sang", "ata", "ghe", "lai", "dya", "asa", "ase")
 
     private val hindiLatin = setOf(

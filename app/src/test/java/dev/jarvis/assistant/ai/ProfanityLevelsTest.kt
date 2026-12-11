@@ -54,12 +54,12 @@ class ProfanityLevelsTest {
         val body = (0..4).map { prompt(it) }
         assertEquals(5, body.toSet().size)
         // each level asks for strictly more than the one before it
-        assertTrue(prompt(1).contains("roughly every other reply"))
-        assertTrue(prompt(2).contains("most replies contain at least one swear word"))
-        assertTrue(prompt(3).contains("Swear frequently and strongly"))
-        assertTrue(prompt(4).contains("all the way through the reply"))
+        assertTrue(prompt(1).contains("Many replies need none"))
+        assertTrue(prompt(2).contains("Natural everyday swearing"))
+        assertTrue(prompt(3).contains("Stronger language"))
+        assertTrue(prompt(4).contains("Your language is uncensored"))
         for (level in 1..3) assertFalse("level $level must not be the unhinged text", prompt(level).contains("NOT a polite assistant"))
-        assertTrue(prompt(1).contains("Do not wait to be asked to swear"))
+        assertTrue(prompt(1).contains("You do not need to be asked to swear when it fits"))
         assertFalse(prompt(1).contains("strong swear"))
     }
 
@@ -78,12 +78,12 @@ class ProfanityLevelsTest {
     fun levelFourStaysIntenseButHasNoFixedOpeningAndStaysRelevant() {
         val p = prompt(4)
         for (needle in listOf(
-            "default voice", "NOT a polite assistant", "Maximum comedic intensity", "all the way through the reply",
-            "motherfucker", "outrageous banter", "unhinged roasts", "You absolute disaster. How did you manage that?",
+            "uncensored", "That is the ceiling, not a requirement", "ordinary, short replies", "never from stacking insults",
+            "motherfucker", "outrageous banter", "big", "You absolute disaster. How did you manage that?",
             "tied to what the user actually said or did", "Vary how replies begin", "Never reuse a stock opening or catchphrase",
             "fill-in-the-blanks template",
         )) assertTrue("missing: $needle", p.contains(needle))
-        for (banned in listOf("WHAT THE ACTUAL", "OH GOD", "ALL-CAPS rants", "bizarre", "creative comparisons", "absurd similes")) {
+        for (banned in listOf("default voice", "NOT a polite assistant", "all the way through the reply", "WHAT THE ACTUAL", "OH GOD", "ALL-CAPS rants", "bizarre", "creative comparisons", "absurd similes")) {
             assertFalse("must not contain: $banned", p.contains(banned))
         }
     }
@@ -98,10 +98,9 @@ class ProfanityLevelsTest {
     }
 
     @Test
-    fun levelThreeSpreadsProfanityAndVariesOpeningsToo() {
+    fun levelThreeIsACeilingNotAQuotaAndVariesOpenings() {
         val p = prompt(3)
-        assertTrue(p.contains("through the whole reply"))
-        assertTrue(p.contains("not only at the start"))
+        assertTrue(p.contains("This is a ceiling, not a quota"))
         assertTrue(p.contains("never reuse a stock opening"))
         assertTrue(p.contains("sharper roasts"))
         assertFalse(p.contains("OH GOD"))

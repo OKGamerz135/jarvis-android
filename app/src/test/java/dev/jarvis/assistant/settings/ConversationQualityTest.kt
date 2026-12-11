@@ -1,0 +1,148 @@
+package dev.jarvis.assistant.settings
+
+import dev.jarvis.assistant.ai.PromptBuilder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * D-7R2: conversational quality, tested as short realistic exchanges. Each turn rebuilds the system prompt and the note the
+ * way the engine does (the history so far, newest message last) and checks what the APP would send for that turn.
+ *
+ * What this proves: the application states the right language, script, grammar family, size and intensity ceiling for each
+ * turn, and never tells the model to force swearing. What it cannot prove: that a model then writes natural Hindi or
+ * Marathi. That is judged by a native reader on a device (see the device script in the report).
+ */
+class ConversationQualityTest {
+    private data class Turn(val said: String, val lang: Lang, val script: Script, val size: String)
+
+    private val marathiChat = listOf(
+        Turn("bhau kay chalu aahe", Lang.MARATHI, Script.LATIN, "very short"),                    // greeting
+        Turn("kal ratri khup jhop nahi aali re, office madhe pan kantala aala hota", Lang.MARATHI, Script.LATIN, "short"),
+        Turn("lol", Lang.MARATHI, Script.LATIN, "very short"),                                      // short follow-up keeps the style
+        Turn("Tu jar real life madhe asta tar tujhi aai zhavli asti", Lang.MARATHI, Script.LATIN, "short"),   // tease
+    )
+    private val hindiChat = listOf(
+        Turn("kya haal hai bhai", Lang.HINDI, Script.LATIN, "very short"),
+        Turn("yaar aaj mera mood kharab hai, kuch samajh nahi aa raha kya karun", Lang.HINDI, Script.LATIN, "short"),
+        Turn("ok", Lang.HINDI, Script.LATIN, "very short"),
+    )
+    private val devMarathi = listOf(Turn("काय रे, कसा आहेस", Lang.MARATHI, Script.DEVANAGARI, "very short"))
+    private val devHindi = listOf(Turn("क्या हाल है भाई", Lang.HINDI, Script.DEVANAGARI, "very short"))
+
+    private fun noteAt(level: Int, chat: List<Turn>, upTo: Int, language: String = ""): String =
+        PromptBuilder.styleReminder(JarvisSettings(profanity = level, language = language), chat.take(upTo + 1).map { it.said })
+
+    private fun styleName(t: Turn) = (if (t.script == Script.LATIN) "Romanized " else "Devanagari ") + (if (t.lang == Lang.MARATHI) "Marathi" else "Hindi")
+
+    @Test fun everyTurnOfEveryChatKeepsItsLanguageScriptAndSizeAtEveryLevel() {
+        for ((chat, _) in listOf(marathiChat to 0, hindiChat to 0, devMarathi to 0, devHindi to 0)) {
+            for (level in 0..4) for (i in chat.indices) {
+                val n = noteAt(level, chat, i)
+                val t = chat[i]
+                assertTrue("L$level turn $i '${t.said}' style", n.contains(styleName(t)))
+                assertTrue("L$level turn $i '${t.said}' size ${t.size}", n.contains("Size: My message is ${t.size}") || n.contains("My message is ${t.size}"))
+            }
+        }
+    }
+
+    @Test fun aGreetingOrOneWordFollowUpGetsAOneLineCueNotAParagraphCue() {
+        for (level in 0..4) {
+            assertTrue(noteAt(level, marathiChat, 0).contains("one short line"))
+            assertTrue(noteAt(level, marathiChat, 2).contains("one short line"))   // "lol"
+            assertTrue(noteAt(level, hindiChat, 2).contains("one short line"))     // "ok"
+        }
+    }
+
+    @Test fun aTeaseIsAnsweredShortAndNeverAsAnEssay() {
+        val n = noteAt(4, marathiChat, 3)
+        assertTrue(n.contains("one or two short sentences"))
+        assertTrue(n.contains("do not explain jokes"))
+        assertTrue(n.contains("No emojis unless I used them, no filler opening"))
+    }
+
+    @Test fun marathiAndHindiGetTheirOwnGrammarAndNeverEachOthers() {
+        val mr = noteAt(2, marathiChat, 0)
+        assertTrue(mr.contains("aahe/ahe, nahi, kay, mala, tula") && mr.contains("Do not use Hindi forms such as hai, kya, mujhe"))
+        assertFalse(mr.contains("Write real Hindi grammar"))
+        val hi = noteAt(2, hindiChat, 0)
+        assertTrue(hi.contains("hai/hain, nahi, kya, mujhe") && hi.contains("Do not use Marathi forms such as aahe, mala"))
+        assertFalse(hi.contains("Write real Marathi grammar"))
+        assertTrue(noteAt(2, devMarathi, 0).contains("आहे, नाही, काय, मला"))
+        assertTrue(noteAt(2, devHindi, 0).contains("है, नहीं, क्या, मुझे"))
+    }
+
+    @Test fun noPromptOrNoteEverTellsTheModelToForceSwearing() {
+        val forcing = listOf(
+            "most replies contain", "at least one swear", "all the way through", "through the whole reply", "default voice",
+            "NOT a polite assistant", "throughout", "Swear regularly", "Swear frequently", "Maximum comedic intensity", "every other reply",
+        )
+        for (level in 1..4) {
+            val sys = PromptBuilder.build(JarvisSettings(profanity = level, language = "Marathi"))
+            val note = noteAt(level, marathiChat, 3, "Marathi")
+            for (f in forcing) {
+                assertFalse("L$level system prompt: $f", sys.contains(f))
+                assertFalse("L$level note: $f", note.contains(f))
+            }
+            assertTrue("L$level: intensity is a ceiling", sys.contains("ceiling") || sys.contains("Many replies need none") || sys.contains("never to fill a quota"))
+        }
+    }
+
+    @Test fun strongerLevelsPermitStrongerWordsButWeakerLevelsNeverGetThem() {
+        val strong = listOf("chutiya", "bhenchod", "madarchod")
+        val counts = (1..4).map { lvl -> strong.count { noteAt(lvl, hindiChat, 1).contains(it) } }
+        assertEquals(0, counts[0]); assertEquals(0, counts[1])     // Mild and Casual: no strong words in the hints at all
+        assertTrue(counts[2] >= 1)                                 // Savage: chutiya is allowed
+        assertTrue(counts[3] >= counts[2])                         // Unhinged: never fewer than Savage
+        assertFalse(noteAt(3, hindiChat, 1).contains("bhenchod"))
+        assertTrue(noteAt(4, hindiChat, 1).contains("only as a casual exclamation"))
+    }
+
+    @Test fun everyActiveNoteSaysOptionalAndNoStacking() {
+        for (level in 1..4) for (chat in listOf(marathiChat, hindiChat)) {
+            val n = noteAt(level, chat, 1)
+            assertTrue(n.contains("A swear word is optional"))
+            assertTrue(n.contains("never stack insults"))
+            assertTrue(n.contains("This is a ceiling, not a quota"))
+        }
+    }
+
+    @Test fun offIsCompletelyCleanInEveryLanguageScriptAndTurn() {
+        val bad = listOf("chutiya", "bhenchod", "madarchod", "saala", "bavlat", "dhakkan", "bakchodi", "fuck", "shit", "swear words in a Hindi")
+        for (chat in listOf(marathiChat, hindiChat, devMarathi, devHindi)) for (i in chat.indices) {
+            val n = noteAt(0, chat, i)
+            for (b in bad) assertFalse("Off note contains $b", n.contains(b, true))
+        }
+        val sys = PromptBuilder.build(JarvisSettings(profanity = 0, language = "Marathi"))
+        assertTrue(sys.contains("Profanity and insults: OFF"))
+        assertFalse(sys.contains("fuck")); assertFalse(sys.contains("chutiya"))
+    }
+
+    @Test fun theConversationBlockIsInEveryLevelAndFollowsTheLanguageRules() {
+        for (level in 0..4) {
+            val sys = PromptBuilder.build(JarvisSettings(profanity = level))
+            assertTrue(sys.contains(LanguageGuidance.CONVERSATION))
+            assertTrue(sys.indexOf(LanguageGuidance.RULES) < sys.indexOf(LanguageGuidance.CONVERSATION))
+            for (needle in listOf("A greeting or one-liner gets one short line back", "Do not explain your own joke", "Do not start two replies the same way", "Never blend Hindi and Marathi grammar in one sentence", "If a teasing or hypothetical line is unclear"))
+                assertTrue("L$level: $needle", sys.contains(needle))
+        }
+    }
+
+    @Test fun noInstructionLineIsRepeatedInTheSystemPrompt() {
+        for (level in 0..4) {
+            val lines = PromptBuilder.build(JarvisSettings(profanity = level, language = "Marathi")).lines().map { it.trim() }.filter { it.length > 30 }
+            assertEquals("L$level has repeated lines", lines.size, lines.toSet().size)
+        }
+    }
+
+    @Test fun theNoteStaysSmallSoItCannotDrownTheUsersMessage() {
+        for (level in 0..4) for (chat in listOf(marathiChat, hindiChat)) for (i in chat.indices)
+            assertTrue("L$level turn $i is ${noteAt(level, chat, i).length} chars", noteAt(level, chat, i).length < 2600)
+    }
+
+    @Test fun englishChatsAreNotGivenHindiOrMarathiInstructions() {
+        val n = PromptBuilder.styleReminder(JarvisSettings(profanity = 2), listOf("Can you tell me what the weather is like and why it is so cold today"))
+        assertFalse(n.contains("Marathi")); assertFalse(n.contains("Romanized"))
+    }
+}

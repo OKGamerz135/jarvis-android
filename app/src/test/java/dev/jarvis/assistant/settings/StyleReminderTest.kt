@@ -60,9 +60,9 @@ class StyleReminderTest {
     @Test fun sliderNoteAndVocabularyAppearOnlyWhenTheSliderIsOn() {
         for (lvl in 1..4) {
             val n = note(lvl, marathiLatin)
-            assertTrue("level $lvl slider note", n.contains(Profanity.reminder(lvl)))
+            assertTrue("level $lvl slider note", n.contains(Profanity.reminder(lvl, languageClause = false)))
             assertTrue("level $lvl vocabulary", n.contains("Words for this level in my language"))
-            assertTrue(n.contains("do not swear in every reply"))
+            assertTrue(n.contains("A swear word is optional"))
             assertTrue(n.contains("never use English swear words in a Hindi or Marathi reply"))
         }
     }
@@ -109,7 +109,7 @@ class StyleReminderTest {
     @Test fun orderIsLanguageThenSliderThenVocabulary() {
         val n = note(3, marathiLatin)
         val a = n.indexOf("Language: my latest message")
-        val b = n.indexOf(Profanity.reminder(3))
+        val b = n.indexOf(Profanity.reminder(3, languageClause = false))
         val c = n.indexOf("Words for this level")
         assertTrue(a in 0 until b && b < c)
     }

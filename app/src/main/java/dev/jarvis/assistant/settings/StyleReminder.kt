@@ -12,11 +12,27 @@ package dev.jarvis.assistant.settings
  */
 object StyleReminder {
     fun build(level: Int, preferredLanguage: String, recentUserTexts: List<String>): String {
-        val slider = Profanity.reminder(level)
+        // The language note says which language to use, so the slider note does not repeat it (and never nudges an English chat away from English).
+        val slider = Profanity.reminder(level, languageClause = false)
         val detected = LanguageDetector.conversation(recentUserTexts)
         val language = languageNote(preferredLanguage, detected)
         val vocabulary = if (level > 0) vocabularyNote(detected, level.coerceIn(0, Profanity.MAX)) else ""
-        return listOf(language, slider, vocabulary).filter { it.isNotBlank() }.joinToString("\n")
+        val parts = listOf(language, slider, vocabulary).filter { it.isNotBlank() }
+        // The size cue goes last, from the length of what the user actually typed. Only when there is already a note, so an
+        // English chat at Off stays exactly as it was.
+        val shape = if (parts.isEmpty()) "" else shapeNote(recentUserTexts.lastOrNull { it.isNotBlank() })
+        return (parts + shape).filter { it.isNotBlank() }.joinToString("\n")
+    }
+
+    /** How big the reply should be, decided in code from the user's last message so the model does not have to guess. */
+    fun shapeNote(latest: String?): String {
+        val words = latest?.let { Regex("[\\p{L}\\p{M}]+").findAll(it).count() } ?: return ""
+        val size = when {
+            words <= 5 -> "My message is very short, so reply in one short line (a few words to one sentence), like a friend texting back."
+            words <= 18 -> "My message is short, so keep the reply to one or two short sentences unless I asked for detail."
+            else -> "Keep the reply only as long as my question needs; no padding, no repeated points."
+        }
+        return "[App note, not part of my message; never quote or mention it. Size: $size No emojis unless I used them, no filler opening, and do not explain jokes.]"
     }
 
     private fun prefersMarathi(p: String) = p.contains("marathi", true) || p.contains("मराठी")
@@ -50,8 +66,8 @@ object StyleReminder {
             "Write in Devanagari; English words I used may stay in Latin letters."
         }
         val guard = when (d.lang) {
-            Lang.MARATHI -> " This is Marathi, not Hindi: do not answer in Hindi."
-            Lang.HINDI -> " This is Hindi, not Marathi: do not answer in Marathi."
+            Lang.MARATHI -> " This is Marathi, not Hindi: do not answer in Hindi. " + if (latin) MARATHI_LATIN_GRAMMAR else MARATHI_DEV_GRAMMAR
+            Lang.HINDI -> " This is Hindi, not Marathi: do not answer in Marathi. " + if (latin) HINDI_LATIN_GRAMMAR else HINDI_DEV_GRAMMAR
             else -> " Decide Hindi or Marathi from my words and keep to it; do not answer in the other one."
         }
         val register = "Reply the way a friend replies to a text: casual spoken $lang, not formal, bookish or textbook $lang. " +
@@ -66,6 +82,17 @@ object StyleReminder {
         return "[App note, not part of my message; never quote or mention it. Language: my latest message is $style. " +
             "Reply in $style. $script$guard $register$conflict]"
     }
+
+    // Grammar anchors, so Romanized Marathi is written as Marathi and not as Hindi in Latin letters, and the reverse.
+    private const val MARATHI_LATIN_GRAMMAR = "Write real Marathi grammar the way a Marathi speaker types it: aahe/ahe, nahi, kay, mala, tula, " +
+        "tujha/tujhi, khup, mhanje, karto/karte, zhala/zhali, madhe. Do not use Hindi forms such as hai, kya, mujhe, tera, bahut, " +
+        "matlab, karna hai."
+    private const val MARATHI_DEV_GRAMMAR = "Write real Marathi grammar: आहे, नाही, काय, मला, तुला, तुझा/तुझी, खूप, म्हणजे, करतो/करते, मध्ये. " +
+        "Do not use Hindi forms such as है, क्या, मुझे, तेरा, बहुत, मतलब."
+    private const val HINDI_LATIN_GRAMMAR = "Write real Hindi grammar the way people type it: hai/hain, nahi, kya, mujhe, mera/teri, bahut, " +
+        "matlab, karna. Do not use Marathi forms such as aahe, mala, tula, khup, kay, madhe."
+    private const val HINDI_DEV_GRAMMAR = "Write real Hindi grammar: है, नहीं, क्या, मुझे, मेरा/तेरी, बहुत, मतलब. " +
+        "Do not use Marathi forms such as आहे, मला, तुला, खूप, काय, मध्ये."
 
     private fun familiar(lang: Lang) = when (lang) {
         Lang.MARATHI -> "tu / tula, not tumhi"
@@ -82,25 +109,26 @@ object StyleReminder {
         val dev = d.script == Script.DEVANAGARI
         val hindi = when {
             level == 1 -> if (dev) "साला, बकवास, पागल" else "saala, bakwaas, pagal"
-            level == 2 -> if (dev) "साला, बकवास, ढक्कन, चिरकुट, बकचोदी, भसड़, and friendly चूतिया" else "saala, bakwaas, dhakkan, chirkut, bakchodi, bhasad, and a friendly chutiya"
+            level == 2 -> if (dev) "साला, बकवास, ढक्कन, चिरकुट, बकचोदी, भसड़" else "saala, bakwaas, dhakkan, chirkut, bakchodi, bhasad"
             level == 3 -> if (dev) "साला, चूतिया, ढक्कन, चिरकुट, बकचोदी" else "saala, chutiya, dhakkan, chirkut, bakchodi"
             else -> if (dev) "साला, चूतिया, ढक्कन, चिरकुट, बकचोदी; भेनचोद or मादरचोद only as a casual exclamation" else
                 "saala, chutiya, dhakkan, chirkut, bakchodi; bhenchod or madarchod only as a casual exclamation about the situation"
         }
         val marathi = when {
             level == 1 -> if (dev) "बावळट (fool), चावट (silly, playful)" else "bavlat (fool), chavat (silly, playful)"
-            level == 2 -> if (dev) "बावळट, चावट, and the Hindi word चूतिया that Marathi speakers use too" else "bavlat, chavat, and the Hindi word chutiya that Marathi speakers use too"
+            level == 2 -> if (dev) "बावळट (fool), चावट (silly, playful)" else "bavlat (fool), chavat (silly, playful)"
             else -> if (dev) "बावळट, चावट, चूतिया, and blunt funny Marathi sentences like \"किती बावळट आहेस तू\"" else
                 "bavlat, chavat, chutiya, and blunt funny Marathi sentences like \"kiti bavlat aahes tu\""
         }
         val words = when (d.lang) {
-            Lang.MARATHI -> "Marathi: $marathi. Do not invent Marathi swear words; if you do not know a Marathi word that fits, use the Hindi word chutiya (Marathi speakers use it, as I did) or a blunt, funny Marathi sentence instead."
+            Lang.MARATHI -> "Marathi: $marathi. Do not invent Marathi swear words; if you do not know a Marathi word that fits, " +
+                (if (level >= 3) "use the Hindi word chutiya (Marathi speakers use it too) or " else "use ") + "a blunt, funny Marathi sentence instead."
             Lang.HINDI -> "Hindi: $hindi."
             else -> "Hindi: $hindi. Marathi: $marathi."
         }
         val strong = if (level >= 3) "" else " Keep it at this level, no stronger."
         return "[App note, not part of my message; never quote or mention it. Words for this level in my language, as hints only: $words " +
-            "Choose by the moment, use one or none, do not copy every swear word I use, do not swear in every reply, and never use " +
-            "English swear words in a Hindi or Marathi reply.$strong]"
+            "A swear word is optional: a plain, witty reply with none is often better. Use at most one, only where it fits what I said, " +
+            "never stack insults, and never use English swear words in a Hindi or Marathi reply.$strong]"
     }
 }

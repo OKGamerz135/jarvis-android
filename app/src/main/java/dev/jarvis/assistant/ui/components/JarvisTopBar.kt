@@ -1,14 +1,10 @@
 package dev.jarvis.assistant.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,13 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +32,7 @@ import androidx.compose.ui.unit.sp
  * The app bar for every screen ("core bar").
  *
  * Shape, not a divider: the bar is a tonal panel (surfaceContainer) with rounded bottom corners, so it reads as the surface
- * the conversation sits under. Home carries the identity: the JARVIS core mark and the wordmark on the left, and the actions
+ * the conversation sits under. Home carries the identity through the JARVIS wordmark alone (no logo or icon beside it), with the actions
  * grouped into one rounded tonal pill on the right. Every other screen shows a round tonal Back button and a left-aligned
  * title. Only theme colours and the type scale are used, so it follows Light, Dark, System and custom themes and grows with
  * the text size; the title is one line, ends with an ellipsis if it cannot fit, and is announced as a heading.
@@ -74,8 +65,6 @@ fun JarvisTopBar(
                     onClick = onBack,
                     colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainerHighest, contentColor = colors.onSurface),
                 ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            } else if (isHome) {
-                CoreMark(Modifier.padding(start = 4.dp))
             }
             Text(
                 title,
@@ -86,7 +75,8 @@ fun JarvisTopBar(
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                // With no Back button the wordmark starts at the standard 16 dp content edge (12 dp bar padding + 4 dp).
+                modifier = Modifier.weight(1f).padding(start = if (onBack == null) 4.dp else 0.dp).semantics { heading() },
             )
             if (actions != null) ActionPill(actions)
         }
@@ -98,32 +88,6 @@ fun JarvisTopBar(
 private fun ActionPill(actions: @Composable RowScope.() -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
-    }
-}
-
-/**
- * The JARVIS core: a ring, an inner arc and a centre point, drawn from theme colours. It is decorative (the wordmark beside
- * it names the app), so it is hidden from accessibility services.
- */
-@Composable
-private fun CoreMark(modifier: Modifier = Modifier) {
-    val ring = MaterialTheme.colorScheme.primary
-    val arc = MaterialTheme.colorScheme.onSurfaceVariant
-    val density = LocalDensity.current
-    Box(modifier.size(28.dp).clearAndSetSemantics { }) {
-        Canvas(Modifier.size(28.dp)) {
-            val outer = with(density) { 2.5.dp.toPx() }
-            val inner = with(density) { 2.dp.toPx() }
-            val pad = outer / 2
-            drawCircle(ring, radius = size.minDimension / 2 - pad, style = Stroke(width = outer))
-            val gap = size.minDimension * 0.24f
-            drawArc(
-                color = arc, startAngle = -40f, sweepAngle = 250f, useCenter = false,
-                topLeft = Offset(gap, gap), size = Size(size.width - 2 * gap, size.height - 2 * gap),
-                style = Stroke(width = inner, cap = StrokeCap.Round),
-            )
-            drawCircle(ring, radius = size.minDimension * 0.09f)
-        }
     }
 }
 

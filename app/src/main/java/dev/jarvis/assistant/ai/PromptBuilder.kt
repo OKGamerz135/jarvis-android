@@ -26,6 +26,7 @@ object PromptBuilder {
             appendLine("Reply in $language by default. If the user's own message is clearly in another language or script, or they ask for another language, follow that instead.")
         }
         appendLine(LanguageGuidance.RULES)
+        appendLine(LanguageGuidance.CONVERSATION)
 
         val name = oneLine(s.addressAs)
         if (name.isNotEmpty()) appendLine("Address the user as \"$name\".")
