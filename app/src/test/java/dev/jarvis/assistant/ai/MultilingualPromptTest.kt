@@ -40,7 +40,7 @@ class MultilingualPromptTest {
     @Test fun theExistingLanguageSettingStillWorksAndIsNotDuplicated() {
         assertTrue(prompt(0).contains("Reply in the language the user writes in."))
         val hindi = prompt(0, "Hindi")
-        assertTrue(hindi.contains("Reply in Hindi unless the user asks for another language."))
+        assertTrue(hindi.contains("Reply in Hindi by default."))
         assertFalse(hindi.contains("language the user writes in."))
         // still the only language field
         val src = listOf("app/src/main/java/dev/jarvis/assistant/settings/JarvisSettings.kt", "src/main/java/dev/jarvis/assistant/settings/JarvisSettings.kt")
@@ -79,7 +79,7 @@ class MultilingualPromptTest {
         val s = LanguageGuidance.SWEARING
         assertTrue(s.contains("Romanized Hindi or Marathi, swear in the same Latin spelling"))
         assertTrue(s.contains("Never fall back to English swearing in a Hindi or Marathi conversation"))
-        assertTrue(s.contains("never a literal translation"))
+        assertTrue(s.contains("never as a literal translation"))
         assertTrue(s.contains("Match the user's intensity without copying it"))
         assertTrue(s.contains("You don't need to repeat every swear word"))
         assertTrue(s.contains("Don't put a swear word in every reply"))

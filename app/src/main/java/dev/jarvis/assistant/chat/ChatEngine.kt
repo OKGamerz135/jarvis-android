@@ -25,6 +25,11 @@ class ChatTarget(
     val systemPrompt: String,
     /** Restates the personality setting on the newest user message of the request (not saved). Empty = none. */
     val styleReminder: String = "",
+    /**
+     * Builds the note from the user's recent messages (oldest first) so it can state the language and script they actually
+     * wrote. When set it is used instead of [styleReminder]. Nothing here is sent anywhere or saved.
+     */
+    val styleFor: ((List<String>) -> String)? = null,
 )
 
 sealed interface GenResult {
@@ -69,7 +74,9 @@ class ChatEngine(
         memoryNote: String = "",
         onPartial: (String) -> Unit,
     ): GenResult {
-        val history = withReminder(HistoryTrimmer.select(conv.messages, target.historyBudgetChars).messages, target.styleReminder)
+        val trimmed = HistoryTrimmer.select(conv.messages, target.historyBudgetChars).messages
+        val recentUser = trimmed.filter { it.role == ChatRole.USER }.map { it.text }
+        val history = withReminder(trimmed, target.styleFor?.invoke(recentUser) ?: target.styleReminder)
         // Relevant memories are added to a COPY of the system prompt for this request only. The saved conversation and
         // its history are never changed, and any memory failure just means "no memories", never a failed chat.
         val extra = try {

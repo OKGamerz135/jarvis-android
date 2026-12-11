@@ -4,6 +4,7 @@ import dev.jarvis.assistant.settings.Humour
 import dev.jarvis.assistant.settings.JarvisSettings
 import dev.jarvis.assistant.settings.LanguageGuidance
 import dev.jarvis.assistant.settings.Profanity
+import dev.jarvis.assistant.settings.StyleReminder
 
 /** Turns the user's Personal Intelligence settings into the system prompt sent to the AI. */
 object PromptBuilder {
@@ -22,7 +23,7 @@ object PromptBuilder {
         if (language.isEmpty()) {
             appendLine("Reply in the language the user writes in.")
         } else {
-            appendLine("Reply in $language unless the user asks for another language.")
+            appendLine("Reply in $language by default. If the user's own message is clearly in another language or script, or they ask for another language, follow that instead.")
         }
         appendLine(LanguageGuidance.RULES)
 
@@ -50,8 +51,13 @@ object PromptBuilder {
         appendLine(Profanity.of(s.profanity).prompt)
     }.trim()
 
-    /** The per-request note for the newest user message. See [Profanity.reminder]. Empty at level 0. */
-    fun styleReminder(s: JarvisSettings): String = Profanity.reminder(s.profanity)
+    /**
+     * The per-request note for the newest user message. With no [recentUserTexts] it is just [Profanity.reminder] (empty at
+     * level 0). With them it also states the language and script of what the user actually wrote, see [StyleReminder].
+     */
+    fun styleReminder(s: JarvisSettings, recentUserTexts: List<String> = emptyList()): String =
+        if (recentUserTexts.isEmpty()) Profanity.reminder(s.profanity)
+        else StyleReminder.build(s.profanity, oneLine(s.language), recentUserTexts)
 
     /** Short single-line fields can't smuggle extra lines into the prompt. */
     private fun oneLine(value: String): String =

@@ -71,6 +71,7 @@ class SettingsProviderSource(
             apiKey = key,
             systemPrompt = PromptBuilder.build(s),
             styleReminder = PromptBuilder.styleReminder(s),
+            styleFor = { recentUser -> PromptBuilder.styleReminder(s, recentUser) },
         )
         return Resolved.Ready(target, llm)
     }
