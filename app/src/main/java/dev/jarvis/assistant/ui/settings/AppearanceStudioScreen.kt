@@ -152,6 +152,8 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
                     Text(
                         if (item.inUse) "${item.name} (in use)" else item.name,
                         style = MaterialTheme.typography.titleSmall,
+                        // Takes the remaining width and wraps, so a long name stays readable at the largest text size.
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (item.ref == ThemeRef.DEFAULT) {
