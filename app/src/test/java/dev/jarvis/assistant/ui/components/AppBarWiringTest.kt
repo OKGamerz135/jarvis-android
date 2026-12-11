@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** D-6.5: the app bar is the shared JarvisTopBar and keeps every existing action. Source-text wiring only; it does not prove rendering. */
+/** D-6.5R: the app bar is the shared JarvisTopBar ("core bar") and keeps every existing action. Source-text wiring only; it does not prove rendering. */
 class AppBarWiringTest {
     private fun src(p: String): String {
         val c = listOf("app/src/main/java/dev/jarvis/assistant/", "src/main/java/dev/jarvis/assistant/")
@@ -26,12 +26,15 @@ class AppBarWiringTest {
         assertTrue(main.contains("backDispatcher?.onBackPressed() ?: run { nav = nav.back() }"))
         assertTrue(main.contains("onBack = if (nav.canGoBack)"))
         assertTrue(main.contains("TextButton(onClick = { nav = nav.open(Screen.History) }) { Text(\"Chats\") }"))
+        assertTrue("Chats keeps its name when collapsed to an icon", main.contains("contentDescription = \"Chats\""))
+        assertTrue(main.contains("if (compactActions())"))
         assertTrue(main.contains("chatVm.newChat()"))
         assertTrue(main.contains("contentDescription = \"New chat\""))
         assertTrue(main.contains("nav = nav.open(Screen.Settings)"))
         assertTrue(main.contains("contentDescription = \"Settings\""))
         // the actions still appear only on Home
-        assertTrue(Regex("""actions = \{\s*if \(screen == Screen\.Home\)""").containsMatchIn(main))
+        assertTrue(Regex("""actions = if \(screen == Screen\.Home\)""").containsMatchIn(main))
+        assertTrue(Regex("""\} else null,\s*\)\s*\},\s*\) \{ padding ->""").containsMatchIn(main))
         // the provider screen still titles itself with the provider being edited
         assertTrue(main.contains("if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title"))
         // the screens and insets handling are untouched
@@ -45,10 +48,9 @@ class AppBarWiringTest {
 
     @Test fun barUsesOnlyThemeColoursAndTheTypeScale() {
         assertFalse(bar.contains("Color(0x"))
-        assertFalse(bar.contains("RoundedCornerShape"))
-        assertFalse(Regex("""\d\s*\.sp\b|fontSize\s*=""").containsMatchIn(bar))
-        assertFalse(Regex("""\.height\(\d+\.dp\)""").containsMatchIn(bar))
-        for (c in listOf("colors.background", "colors.onBackground", "colors.onSurfaceVariant", "colors.outlineVariant")) assertTrue(c, bar.contains(c))
+        assertFalse(Regex("""fontSize\s*=""").containsMatchIn(bar))
+        for (c in listOf("colors.surfaceContainer", "colors.surfaceContainerHighest", "colors.onSurface", "colors.primary", "colors.onSurfaceVariant"))
+            assertTrue(c, bar.contains(c) || bar.contains(c.replace("colors.", "MaterialTheme.colorScheme.")))
         assertTrue(bar.contains("MaterialTheme.typography.titleLarge"))
     }
 
@@ -58,9 +60,32 @@ class AppBarWiringTest {
         assertTrue(bar.contains("TextOverflow.Ellipsis"))
     }
 
-    @Test fun barStaysFlatAndKeepsTheMaterialInsets() {
-        assertTrue(bar.contains("TopAppBar("))
-        assertTrue(bar.contains("scrolledContainerColor = colors.background"))
-        assertTrue(bar.contains("HorizontalDivider("))
+    @Test fun designIsAShapeNotADividerOrAFlatBar() {
+        assertFalse("no divider", bar.contains("HorizontalDivider"))
+        assertFalse("no raw Material bar", Regex("""\bTopAppBar\(""").containsMatchIn(bar))
+        assertTrue(bar.contains("RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)"))
+        assertTrue(bar.contains("color = colors.surfaceContainer"))
+    }
+
+    @Test fun largeTextAndInsetsAreHandled() {
+        assertTrue("the bar grows, it never clips", bar.contains("heightIn(min = 64.dp)"))
+        assertFalse(Regex("""\.height\(\d+\.dp\)""").containsMatchIn(bar))
+        assertTrue(bar.contains("statusBarsPadding()"))
+        assertTrue(bar.contains("fontScale > 1.25f"))
+        assertTrue(bar.contains("screenWidthDp < 360"))
+    }
+
+    @Test fun homeHasTheMarkAndWordmarkOtherScreensHaveBack() {
+        assertTrue(bar.contains("CoreMark("))
+        assertTrue(bar.contains("else if (isHome)"))
+        assertTrue("the mark is decorative", bar.contains("clearAndSetSemantics"))
+        assertTrue(bar.contains("letterSpacing = if (isHome)"))
+        assertTrue("actions are one pill, composed only when passed", bar.contains("if (actions != null) ActionPill(actions)"))
+        assertTrue(bar.contains("CircleShape"))
+    }
+
+    @Test fun backAndActionTargetsKeepTheDefaultMinimumSize() {
+        // IconButton is 48dp; nothing in the bar shrinks it.
+        assertFalse(Regex("""IconButton\([^)]*size\(""").containsMatchIn(bar))
     }
 }

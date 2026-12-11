@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,6 +52,7 @@ import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.JarvisTopBar
+import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
@@ -195,9 +197,16 @@ private fun JarvisApp() {
                 onBack = if (nav.canGoBack) {
                     { backDispatcher?.onBackPressed() ?: run { nav = nav.back() } }
                 } else null,
-                actions = {
-                    if (screen == Screen.Home) {
-                        TextButton(onClick = { nav = nav.open(Screen.History) }) { Text("Chats") }
+                actions = if (screen == Screen.Home) {
+                    {
+                        // At large text or on a narrow window the label becomes an icon so the pill never wraps or crowds the wordmark.
+                        if (compactActions()) {
+                            IconButton(onClick = { nav = nav.open(Screen.History) }) {
+                                Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Chats")
+                            }
+                        } else {
+                            TextButton(onClick = { nav = nav.open(Screen.History) }) { Text("Chats") }
+                        }
                         IconButton(onClick = { chatVm.newChat() }) {
                             Icon(Icons.Filled.Add, contentDescription = "New chat")
                         }
@@ -205,7 +214,7 @@ private fun JarvisApp() {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings")
                         }
                     }
-                },
+                } else null,
             )
         },
     ) { padding ->
