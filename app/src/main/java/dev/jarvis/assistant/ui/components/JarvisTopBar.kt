@@ -118,7 +118,7 @@ private fun CoreMark(modifier: Modifier = Modifier) {
             drawCircle(ring, radius = size.minDimension / 2 - pad, style = Stroke(width = outer))
             val gap = size.minDimension * 0.24f
             drawArc(
-                color = arc, startAngle = -40f, sweep = 250f, useCenter = false,
+                color = arc, startAngle = -40f, sweepAngle = 250f, useCenter = false,
                 topLeft = Offset(gap, gap), size = Size(size.width - 2 * gap, size.height - 2 * gap),
                 style = Stroke(width = inner, cap = StrokeCap.Round),
             )
