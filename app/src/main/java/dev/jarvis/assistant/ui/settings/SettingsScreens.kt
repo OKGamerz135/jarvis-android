@@ -200,7 +200,8 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
             )
             Text(
                 Profanity.of(s.profanity).blurb + " Off by default. Swearing adapts to your mood: supportive when you're upset, " +
-                    "never slurs, threats or hate. Applies to every reply.",
+                    "never slurs, threats or hate. Applies to every reply. " +
+                    "Swearing is for English; in Hindi and Marathi the level changes tone only (humour, teasing, directness).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

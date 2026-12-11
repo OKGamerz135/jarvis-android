@@ -55,6 +55,13 @@ class PersonalIntelligenceWiringTest {
         assertTrue(screen.contains("never slurs, threats or hate. Applies to every reply."))
     }
 
+    @Test fun theSliderHelpExplainsTheLanguagePolicy() {
+        assertTrue(screen.contains("Swearing is for English; in Hindi and Marathi the level changes tone only (humour, teasing, directness)."))
+        // still the one existing slider and the one existing storage field
+        assertEquals(1, Regex("""title = "Profanity and roast intensity"""").findAll(screen).count())
+        assertTrue(screen.contains("vm.update { it.copy(profanity = v) }"))
+    }
+
     @Test fun theKeyboardFixAndProviderRegionAreUntouched() {
         val hub = src("ui/settings/SettingsScreens.kt")
         assertTrue(hub.contains("ScreenContainer(modifier) {"))
