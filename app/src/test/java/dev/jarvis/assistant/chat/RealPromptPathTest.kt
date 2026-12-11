@@ -68,7 +68,7 @@ class RealPromptPathTest {
         assertTrue(u.contains("do not use Devanagari"))
         assertTrue(u.contains(Profanity.reminder(4)))
         assertTrue(u.contains("Words for this level in my language"))
-        assertTrue(r.systemPrompt.contains("Profanity and insults"))
+        assertTrue(r.systemPrompt.contains("Profanity and roast intensity: level 4 of 4 (Unhinged)"))
         assertTrue(r.systemPrompt.indexOf("Reply in Marathi by default") >= 0)
     }
 
