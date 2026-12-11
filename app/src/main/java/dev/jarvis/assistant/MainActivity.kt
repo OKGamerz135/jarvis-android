@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
+import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.chat.ChatScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
@@ -188,17 +187,14 @@ private fun JarvisApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title) },
-                navigationIcon = {
-                    if (nav.canGoBack) {
-                        // Goes through the back dispatcher, so a screen with unsaved edits (the theme editor) can ask first. The
-                        // handler registered below is enabled whenever this button is shown, so it still just goes back.
-                        IconButton(onClick = { backDispatcher?.onBackPressed() ?: run { nav = nav.back() } }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
+            JarvisTopBar(
+                title = if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title,
+                isHome = screen == Screen.Home,
+                // Goes through the back dispatcher, so a screen with unsaved edits (the theme editor) can ask first. The
+                // handler registered above is enabled whenever this button is shown, so it still just goes back.
+                onBack = if (nav.canGoBack) {
+                    { backDispatcher?.onBackPressed() ?: run { nav = nav.back() } }
+                } else null,
                 actions = {
                     if (screen == Screen.Home) {
                         TextButton(onClick = { nav = nav.open(Screen.History) }) { Text("Chats") }
