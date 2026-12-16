@@ -63,7 +63,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -105,14 +104,20 @@ fun ChatScreen(
     modifier: Modifier = Modifier,
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
-    var input by rememberSaveable { mutableStateOf("") }
+    val drafts by vm.draftState.collectAsStateWithLifecycle()
+    // The text belongs to the conversation the composer is bound to; for any other conversation the box is empty.
+    val input = drafts.composer.takeIf { it.conversationId == ui.conversation.id }?.text.orEmpty()
     val listState = rememberLazyListState()
 
     // The failover countdown only runs while the app is on screen, so a switch is never silent.
     LifecycleStartEffect(Unit) {
         vm.setVisible(true)
         vm.checkRecovery()
-        onStopOrDispose { vm.setVisible(false) }
+        vm.retryDrafts() // the app is active again: a new save round for anything that is not saved
+        onStopOrDispose {
+            vm.setVisible(false)
+            vm.flushDrafts() // stopping or leaving Home: write every unsaved draft now
+        }
     }
     val messages = ui.conversation.messages
     val streaming = ui.streaming
@@ -247,6 +252,8 @@ fun ChatScreen(
                 }
             }
 
+            DraftNotices(drafts, vm)
+
             // Remembered only for the two short "double tap" guards in ComposerPolicy.
             var lastStopAt by remember { mutableStateOf<Long?>(null) }
             var lastSendAt by remember { mutableStateOf<Long?>(null) }
@@ -266,8 +273,7 @@ fun ChatScreen(
             // The round Send button uses this function, with the same lock and guards as before.
             val submit: () -> Unit = {
                 val a = actionNow()
-                if (a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED) {
-                    input = ""
+                if (a.button == ComposerButton.Send && a.enabled && vm.send() == SendResult.ACCEPTED) {
                     lastSendAt = SystemClock.elapsedRealtime()
                 }
             }
@@ -280,7 +286,7 @@ fun ChatScreen(
             }
             ChatComposer(
                 input = input,
-                onInput = { input = it.take(8000) },
+                onInput = { vm.onComposerInput(ui.conversation.id, it.take(8000)) },
                 action = actionNow(),
                 onSend = submit,
                 onStop = onStop,

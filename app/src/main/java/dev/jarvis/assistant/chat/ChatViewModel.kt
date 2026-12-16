@@ -7,6 +7,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.jarvis.assistant.ai.ProviderAdapters
 import dev.jarvis.assistant.ai.Providers
+import dev.jarvis.assistant.chat.drafts.AndroidDraftCrypto
+import dev.jarvis.assistant.chat.drafts.ConversationLookup
+import dev.jarvis.assistant.chat.drafts.DiscardResult
+import dev.jarvis.assistant.chat.drafts.DraftCoordinator
+import dev.jarvis.assistant.chat.drafts.DraftManager
+import dev.jarvis.assistant.chat.drafts.DraftsState
+import dev.jarvis.assistant.chat.drafts.FileDraftStore
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.memory.Memories
 import dev.jarvis.assistant.providers.ProviderId
@@ -26,6 +33,9 @@ import java.io.File
  *
  * It also carries the active conversation id through activity recreation and process death while the task is retained
  * (T-01). Only that one id is saved: never credentials, and never composer or draft text.
+ *
+ * It also owns the composer and the drafts (DM-01 S1), so they outlive the screen. Drafts are stored encrypted in their own
+ * folder, apart from the chats.
  */
 class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(app) {
     /**
@@ -65,6 +75,21 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
         startup = startupMode,
     )
 
+    private val drafts = DraftCoordinator(
+        runner = runner,
+        manager = DraftManager(
+            store = FileDraftStore(File(app.filesDir, "drafts"), AndroidDraftCrypto()),
+            scope = viewModelScope,
+            io = Dispatchers.IO,
+            conversations = ConversationLookup { storage.load(it) },
+        ),
+        scope = viewModelScope,
+    )
+
+    init {
+        drafts.start()
+    }
+
     init {
         // Pull at save time: nothing is mirrored or cached. Android asks, and the id is read from the runner's
         // current state at that moment. Before loading finishes this returns the restored id (or nothing on a cold
@@ -77,7 +102,8 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
 
     val state: StateFlow<ChatUiState> = runner.state
 
-    fun send(text: String): SendResult = runner.send(text)
+    /** Sends what is in the message box. The text comes from the box's own draft, not from the screen. */
+    fun send(): SendResult = drafts.send()
     fun retry(): SendResult = runner.retry()
     fun stop() = runner.stop()
     fun newChat() = runner.newChat()
@@ -95,4 +121,27 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
     fun acceptRecovery() = runner.acceptRecovery()
     fun declineRecovery() = runner.declineRecovery()
     fun checkRecovery() = runner.checkRecovery()
+
+    // ------------------------------------------------------------------ drafts (DM-01 S1)
+
+    val draftState: StateFlow<DraftsState> = drafts.state
+
+    /** The user edited the message box that belongs to [conversationId]. */
+    fun onComposerInput(conversationId: String, text: String) = drafts.onInput(conversationId, text)
+
+    /** [onDone] gets null on success, or the sentence to show when nothing was changed. */
+    fun pasteDraft(id: String, acknowledgeUnverified: Boolean = false, onDone: (String?) -> Unit) =
+        drafts.pasteAsync(id, acknowledgeUnverified, onDone)
+
+    fun restoreDraft(id: String, onDone: (String?) -> Unit) = drafts.restoreAsync(id, onDone)
+
+    fun discardDraft(id: String, onDone: (DiscardResult) -> Unit) = drafts.discardAsync(id, onDone)
+
+    /** The screen stopped or the user left Home: write every unsaved draft now. */
+    fun flushDrafts() = drafts.flush()
+
+    /** The app became active again, or Retry was tapped: start a new save round and read drafts that were unreadable for now. */
+    fun retryDrafts() = drafts.retry()
+    fun dismissSendNotice() = drafts.dismissSendNotice()
+    fun dismissDraftInfo() = drafts.dismissInfoNotice()
 }

@@ -201,12 +201,14 @@ class ChatRunner(
         _state.update { it.copy(conversation = newConversation(), problem = null, note = null, streaming = null, rejection = null) }
     }
 
-    fun open(id: String) {
-        if (gate.isBusy) return
+    /** [onResult] (optional) is told whether the conversation really became the current one; nothing else changes. */
+    fun open(id: String, onResult: ((Boolean) -> Unit)? = null) {
+        if (gate.isBusy) { onResult?.invoke(false); return }
         scope.launch {
-            val conv = withContext(io) { storage.load(id) } ?: return@launch
-            if (gate.isBusy) return@launch
+            val conv = withContext(io) { storage.load(id) }
+            if (conv == null || gate.isBusy) { onResult?.invoke(false); return@launch }
             _state.update { it.copy(conversation = conv, problem = null, note = null, streaming = null, rejection = null) }
+            onResult?.invoke(true)
         }
     }
 
@@ -228,7 +230,7 @@ class ChatRunner(
      * BUSY means a reply is still being generated (or a provider switch is counting down): the message is refused,
      * not queued, and never sent later.
      */
-    fun send(text: String): SendResult {
+    fun send(text: String, attempt: SendAttempt? = null): SendResult {
         val clean = text.trim()
         if (clean.isEmpty()) return SendResult.EMPTY
         synchronized(runLock) {
@@ -237,7 +239,7 @@ class ChatRunner(
                 return SendResult.BUSY
             }
             begin()
-            launchGeneration(userText = clean)
+            launchGeneration(userText = clean, attempt = attempt)
         }
         return SendResult.ACCEPTED
     }
@@ -251,7 +253,7 @@ class ChatRunner(
                 return SendResult.BUSY
             }
             begin()
-            launchGeneration(userText = null)
+            launchGeneration(userText = null, attempt = null)
         }
         return SendResult.ACCEPTED
     }
@@ -385,8 +387,8 @@ class ChatRunner(
 
     // ------------------------------------------------------------------ the generation loop
 
-    private fun launchGeneration(userText: String?) {
-        val j = scope.launch { runGeneration(userText) }
+    private fun launchGeneration(userText: String?, attempt: SendAttempt?) {
+        val j = scope.launch { runGeneration(userText, attempt) }
         job = j
         // Runs however the job ends, even if it was cancelled before it started: the lock can never get stuck.
         j.invokeOnCompletion {
@@ -400,11 +402,29 @@ class ChatRunner(
         }
     }
 
-    private suspend fun runGeneration(userText: String?) {
+    /**
+     * Saves the user's message. With a [SendAttempt] (a message sent from a draft) the intent is written first, the message
+     * is saved under the attempt's id, and the attempt is told the outcome; none of that can be cancelled half-way, so a
+     * record is never left describing a state that did not happen. Without one this is exactly the original behaviour.
+     */
+    private suspend fun saveUserMessage(text: String, attempt: SendAttempt?): Conversation {
+        if (attempt == null) return withContext(io) { engine.addUserMessage(_state.value.conversation, text) }
+        withContext(NonCancellable) { attempt.beforeSave() }
+        val saved = try {
+            withContext(NonCancellable + io) { engine.addUserMessage(_state.value.conversation, text, attempt.messageId) }
+        } catch (e: Exception) {
+            withContext(NonCancellable) { attempt.notSaved() }
+            throw e
+        }
+        withContext(NonCancellable) { attempt.saved() }
+        return saved
+    }
+
+    private suspend fun runGeneration(userText: String?, attempt: SendAttempt?) {
         try {
             if (userText != null) {
                 val recent = _state.value.conversation.messages.takeLast(6).map { ChatTurn(it.role == ChatRole.USER, it.text) }
-                val withUser = withContext(io) { engine.addUserMessage(_state.value.conversation, userText) }
+                val withUser = saveUserMessage(userText, attempt)
                 _state.update { it.copy(conversation = withUser) }
                 // Remembering happens BEFORE the reply is requested, so the reply is based on what really happened:
                 // the AI is given the true result and can only claim a save that is in the database. It is bounded

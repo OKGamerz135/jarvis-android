@@ -7,6 +7,7 @@ import dev.jarvis.assistant.providers.ProviderId
 enum class Screen(val title: String) {
     Home("JARVIS"),
     History("Chats"),
+    Drafts("Drafts"),
     Settings("Settings"),
     PersonalIntelligence("Personal Intelligence"),
     Providers("AI providers"),

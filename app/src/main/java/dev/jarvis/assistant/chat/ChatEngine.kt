@@ -53,11 +53,16 @@ class ChatEngine(
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val memory: MemoryContext = NoMemory,
 ) {
-    /** Adds the user's message and saves it right away, so it survives a crash or a failed request. */
-    fun addUserMessage(conv: Conversation, text: String): Conversation {
+    /**
+     * Adds the user's message and saves it right away, so it survives a crash or a failed request.
+     * A caller may supply [messageId] (DM-01 send identity). Adding is then idempotent: if the conversation already holds
+     * a message with that id, nothing is added and nothing is saved.
+     */
+    fun addUserMessage(conv: Conversation, text: String, messageId: String? = null): Conversation {
+        if (messageId != null && conv.messages.any { it.id == messageId }) return conv
         val now = clock()
         val base = if (conv.isEmpty) conv.copy(title = Conversation.titleFrom(text)) else conv
-        val updated = base.withMessage(StoredMessage(newId(), ChatRole.USER, text, timeMillis = now))
+        val updated = base.withMessage(StoredMessage(messageId ?: newId(), ChatRole.USER, text, timeMillis = now))
         storage.save(updated)
         return updated
     }

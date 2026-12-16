@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -54,6 +55,7 @@ import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
+import dev.jarvis.assistant.ui.chat.DraftsScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
 import dev.jarvis.assistant.ui.settings.DiagnosticsScreen
@@ -181,6 +183,7 @@ private fun JarvisApp() {
         mutableStateOf(NavState())
     }
     val chatVm: ChatViewModel = viewModel()
+    val draftState by chatVm.draftState.collectAsStateWithLifecycle()
     val registry = viewModel<SettingsViewModel>().registry
     val screen = nav.current
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
@@ -207,6 +210,14 @@ private fun JarvisApp() {
                         } else {
                             TextButton(onClick = { nav = nav.open(Screen.History) }) { Text("Chats") }
                         }
+                        val draftCount = draftState.items.size
+                        if (compactActions()) {
+                            IconButton(onClick = { nav = nav.open(Screen.Drafts) }) {
+                                Icon(Icons.Filled.Edit, contentDescription = if (draftCount > 0) "Drafts, $draftCount" else "Drafts")
+                            }
+                        } else {
+                            TextButton(onClick = { nav = nav.open(Screen.Drafts) }) { Text(if (draftCount > 0) "Drafts ($draftCount)" else "Drafts") }
+                        }
                         IconButton(onClick = { chatVm.newChat() }) {
                             Icon(Icons.Filled.Add, contentDescription = "New chat")
                         }
@@ -222,6 +233,7 @@ private fun JarvisApp() {
         when (screen) {
             Screen.Home -> ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = modifier)
             Screen.History -> HistoryScreen(vm = chatVm, onOpened = { nav = nav.home() }, modifier = modifier)
+            Screen.Drafts -> DraftsScreen(vm = chatVm, onDone = { nav = nav.home() }, modifier = modifier)
             Screen.Settings -> SettingsHubScreen(
                 onOpenPersonalIntelligence = { nav = nav.open(Screen.PersonalIntelligence) },
                 onOpenProvider = { nav = nav.open(Screen.Providers) },
