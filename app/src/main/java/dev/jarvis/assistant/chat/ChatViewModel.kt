@@ -1,7 +1,9 @@
 package dev.jarvis.assistant.chat
 
 import android.app.Application
+import android.os.Bundle
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.jarvis.assistant.ai.ProviderAdapters
 import dev.jarvis.assistant.ai.Providers
@@ -19,8 +21,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Thin Android wrapper: wires the real settings, keys, quota ledger and network to [ChatRunner]. */
-class ChatViewModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Thin Android wrapper: wires the real settings, keys, quota ledger and network to [ChatRunner].
+ *
+ * It also carries the active conversation id through activity recreation and process death while the task is retained
+ * (T-01). Only that one id is saved: never credentials, and never composer or draft text.
+ */
+class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : AndroidViewModel(app) {
+    /**
+     * Read exactly once. The saved value is a one-entry Bundle written by the provider below; a missing or unusable
+     * value is a cold launch.
+     */
+    private val restoredId: String? =
+        (savedStateHandle.get<Any>(ACTIVE_CONVERSATION_KEY) as? Bundle)?.getString(ACTIVE_CONVERSATION_KEY)
+    private val startupMode: StartupMode = StartupDecision.decide(restoredId)
+
     private val storage = FileChatStorage(File(app.filesDir, "chats"))
     private val ledger = QuotaLedgers.get(app)
     private val settingsRepo = SettingsRepository(app)
@@ -47,7 +62,18 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         network = AndroidNetworkWatcher(app),
         trace = DiagnosticsTraceSink(DiagnosticsLog, { DiagnosticsLog.entries.value }),
         memoryObserver = hooks,
+        startup = startupMode,
     )
+
+    init {
+        // Pull at save time: nothing is mirrored or cached. Android asks, and the id is read from the runner's
+        // current state at that moment. Before loading finishes this returns the restored id (or nothing on a cold
+        // launch), never the placeholder.
+        savedStateHandle.setSavedStateProvider(ACTIVE_CONVERSATION_KEY) {
+            val id = ActiveIdSnapshot.idToSave(runner.state.value, restoredId)
+            Bundle().apply { if (id != null) putString(ACTIVE_CONVERSATION_KEY, id) }
+        }
+    }
 
     val state: StateFlow<ChatUiState> = runner.state
 

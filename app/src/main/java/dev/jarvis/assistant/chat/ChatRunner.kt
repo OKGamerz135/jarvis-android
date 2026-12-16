@@ -58,7 +58,7 @@ data class FailoverOffer(
 
 data class ChatUiState(
     val loaded: Boolean = false,
-    val conversation: Conversation = Conversation.empty("pending", 0),
+    val conversation: Conversation = Conversation.empty(PENDING_ID, 0),
     /** The reply being streamed right now, or null. */
     val streaming: String? = null,
     val generating: Boolean = false,
@@ -124,6 +124,8 @@ class ChatRunner(
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val trace: TraceSink = NoTrace,
     private val memoryObserver: MemoryObserver = NoObserver,
+    /** How this launch starts: a new empty chat (default), or the exact conversation to restore. */
+    private val startup: StartupMode = StartupMode.ColdLaunch,
 ) {
     private val gate = SendGate()
 
@@ -155,13 +157,32 @@ class ChatRunner(
     private val _state = MutableStateFlow(ChatUiState())
     val state: StateFlow<ChatUiState> = _state.asStateFlow()
 
+    /** Set once refreshHistory() has published a listing, so the older listing taken by init is never applied over it. */
+    @Volatile private var historyRefreshed = false
+
     init {
         scope.launch {
-            val (latest, list) = withContext(io) {
+            // History is always listed. The conversation to show comes from the startup mode, never from "the newest".
+            val (startConversation, list) = withContext(io) {
                 val list = storage.list()
-                list.firstOrNull()?.let { storage.load(it.id) } to list
+                val conversation = when (val mode = startup) {
+                    // A new empty chat, held in memory only; nothing is written until the first message is sent.
+                    StartupMode.ColdLaunch -> newConversation()
+                    // Exactly the requested conversation; if it was never saved, an empty one with that same id (not written).
+                    is StartupMode.Restore -> storage.load(mode.id) ?: Conversation.empty(mode.id, clock())
+                }
+                conversation to list
             }
-            _state.update { it.copy(loaded = true, conversation = latest ?: newConversation(), history = list) }
+            // Apply the startup conversation only if nothing has replaced the placeholder yet. A New chat, Open or Delete
+            // done before loading finished keeps its conversation; loading still completes and History is filled in.
+            _state.update { current ->
+                current.copy(
+                    loaded = true,
+                    conversation = if (current.conversation.id == PENDING_ID) startConversation else current.conversation,
+                    // A refresh that finished while loading is newer than this initial listing; keep it.
+                    history = if (historyRefreshed) current.history else list,
+                )
+            }
         }
     }
 
@@ -169,6 +190,7 @@ class ChatRunner(
 
     private suspend fun refreshHistory() {
         val list = withContext(io) { storage.list() }
+        historyRefreshed = true // before publishing, so init's update either runs first (and is overwritten here) or skips its list
         _state.update { it.copy(history = list) }
     }
 
