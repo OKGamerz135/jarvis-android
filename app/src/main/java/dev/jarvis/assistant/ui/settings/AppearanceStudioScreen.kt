@@ -3,6 +3,7 @@ package dev.jarvis.assistant.ui.settings
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -84,7 +85,24 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
     var confirmResetAll by rememberSaveable { mutableStateOf(false) }
     var confirmJarvis by rememberSaveable { mutableStateOf(false) }
 
-    ScreenContainer(modifier) {
+    var previewDark by rememberSaveable { mutableStateOf(true) }
+    // While a theme is being edited, its preview stays pinned above the scrolling editor.
+    val pinnedPreview: (@Composable () -> Unit)? = if (editing != null && draft != null) {
+        {
+            Column(verticalArrangement = Arrangement.spacedBy(JarvisTokens.current.spacing.xs)) {
+                SectionHeader("Preview")
+                Text(
+                    "Preview only. Nothing changes in the app until you save and use the theme.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ChipGroup(options = listOf(true, false), selected = previewDark, label = { if (it) "Dark" else "Light" }, onSelect = { previewDark = it })
+                ThemePreview(draft.opaque(), previewDark, compact = true)
+            }
+        }
+    } else null
+
+    ScreenContainer(modifier, pinned = pinnedPreview) {
         notice?.let { msg ->
             JarvisCard {
                 Text(msg, style = MaterialTheme.typography.bodyMedium)

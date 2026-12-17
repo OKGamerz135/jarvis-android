@@ -18,8 +18,8 @@ class StudioAccessibilityWiringTest {
 
     @Test fun sectionTitlesAreHeadings() {
         // SectionHeader is the shared component that announces itself as a heading
-        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/AppearanceStudioScreen.kt")).count() >= 3)
-        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/ThemeEditor.kt")).count() >= 6)
+        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/AppearanceStudioScreen.kt")).count() >= 4) // incl. the pinned "Preview"
+        assertTrue(Regex("""SectionHeader\(""").findAll(src("ui/settings/ThemeEditor.kt")).count() >= 5)
         assertTrue(src("ui/components/SectionHeader.kt").contains("heading()"))
     }
 

@@ -80,4 +80,13 @@ class EditorWiringTest {
         val edit = studio.substringAfter("if (item.custom) {\n        val id").substringBefore("TextButton(onClick = { deleting = id }")
         assertTrue(edit.contains("Text(\"Edit\")"))
     }
+
+    @Test fun colourFieldsOfferAWheelAndRedGreenBlueSlidersNextToTheHexAndHslSliders() {
+        val editor = src("ui/settings/ThemeEditor.kt")
+        assertTrue(editor.contains("ColorWheel(hsl.h, hsl.s) { h, sat -> onChange(hsl.copy(h = h, s = sat).toColor()) }"))
+        assertTrue("the wheel is skipped by screen readers", editor.contains(".clearAndSetSemantics { }\n                .pointerInput(Unit)"))
+        assertTrue(editor.contains("for (ch in ColorPad.Channel.entries)") && editor.contains("\"\$label \${name.lowercase()} value\""))
+        assertTrue("hex field and HSL sliders are still there", editor.contains("HexColor.parse(it)") && editor.contains("\$label hue"))
+        assertTrue("no picker library", !editor.contains("import com.") )
+    }
 }

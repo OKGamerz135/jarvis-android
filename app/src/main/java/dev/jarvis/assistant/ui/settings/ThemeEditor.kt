@@ -1,6 +1,15 @@
 package dev.jarvis.assistant.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import dev.jarvis.assistant.settings.ColorPad
+import dev.jarvis.assistant.ui.theme.AccentDerivation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +86,6 @@ internal fun ThemeEditor(
     val clean = draft.opaque()
     val report = EditorModel.report(clean)
     val reason = EditorModel.saveBlockReason(clean, otherNameKeys, report)
-    var previewDark by rememberSaveable { mutableStateOf(true) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Back (system or the top bar) asks before throwing away unsaved edits.
     BackHandler(enabled = true) { if (dirty) confirmDiscard = true else onClose() }
@@ -94,22 +102,6 @@ internal fun ThemeEditor(
             isError = ThemeNames.check(draft.name, otherNameKeys) !is dev.jarvis.assistant.settings.NameCheck.Ok,
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-
-    JarvisCard {
-        SectionHeader("Preview")
-        Text(
-            "This is only a preview. Nothing changes in the app until you save and use the theme.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        ChipGroup(
-            options = listOf(true, false),
-            selected = previewDark,
-            label = { if (it) "Dark" else "Light" },
-            onSelect = { previewDark = it },
-        )
-        ThemePreview(clean, previewDark)
     }
 
     JarvisCard {
@@ -246,9 +238,12 @@ internal fun ThemeEditor(
     }
 }
 
-/** A small, non-interactive chat drawn in its own nested theme, so it can show the draft without touching the real app. */
+/**
+ * A small, non-interactive chat drawn in its own nested theme, so it can show the draft without touching the real app.
+ * [compact] keeps just the two bubbles, for the strip that stays pinned above the editor.
+ */
 @Composable
-private fun ThemePreview(spec: ThemeSpec, dark: Boolean) {
+internal fun ThemePreview(spec: ThemeSpec, dark: Boolean, compact: Boolean = false) {
     val resolved = remember(spec) { ThemePresets.resolveSpec(ThemeRef.Custom(spec.id), spec) }
     JarvisTheme(darkTheme = dark, theme = resolved) {
         val chat = JarvisChat.colors
@@ -268,7 +263,7 @@ private fun ThemePreview(spec: ThemeSpec, dark: Boolean) {
             Box(
                 Modifier.align(Alignment.Start).background(chat.assistantFill, shape).border(1.dp, chat.assistantBorder, shape).padding(12.dp),
             ) { Text("Good morning. Here is what is on today.", style = MaterialTheme.typography.bodyMedium, color = chat.onAssistant) }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = shape) {
+            if (!compact) Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = shape) {
                 Text(
                     "Message JARVIS",
                     modifier = Modifier.padding(12.dp),
@@ -276,7 +271,7 @@ private fun ThemePreview(spec: ThemeSpec, dark: Boolean) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp)) {
+            if (!compact) Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(20.dp)) {
                 Text(
                     "Sample button",
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -325,10 +320,12 @@ private fun ColorField(label: String, color: Int, onChange: (Int) -> Unit) {
                 supportingText = { if (parsed == null) Text("Use six digits, like #2DD4A7.") },
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { sliders = !sliders }) { Text(if (sliders) "Hide sliders" else "Sliders") }
+            TextButton(onClick = { sliders = !sliders }) { Text(if (sliders) "Hide tools" else "Colour tools") }
         }
         if (sliders) {
             val hsl = Hsl.of(color)
+            // The wheel is a quick way to pick; the sliders below do the same thing exactly and are what a screen reader uses.
+            ColorWheel(hsl.h, hsl.s) { h, sat -> onChange(hsl.copy(h = h, s = sat).toColor()) }
             Text("Hue", style = MaterialTheme.typography.labelMedium)
             Slider(
                 value = hsl.h,
@@ -350,6 +347,58 @@ private fun ColorField(label: String, color: Int, onChange: (Int) -> Unit) {
                 valueRange = 0f..1f,
                 modifier = Modifier.semantics { contentDescription = "$label lightness" },
             )
+            for (ch in ColorPad.Channel.entries) {
+                val name = ch.name
+                Text(name, style = MaterialTheme.typography.labelMedium)
+                Slider(
+                    value = ColorPad.channel(color, ch).toFloat(),
+                    onValueChange = { onChange(ColorPad.withChannel(color, ch, Math.round(it))) },
+                    valueRange = 0f..255f,
+                    modifier = Modifier.semantics { contentDescription = "$label ${name.lowercase()} value" },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A hue and saturation wheel: round and around for hue, towards the middle for less colour. Lightness stays as it is.
+ * Dragging or tapping picks. It is drawn here with no library. Screen readers skip it; the sliders next to it do the same job.
+ */
+@Composable
+private fun ColorWheel(hue: Float, saturation: Float, onPick: (hue: Float, saturation: Float) -> Unit) {
+    val sweep = remember {
+        Brush.sweepGradient(List(7) { Color(AccentDerivation.fromHsl((it * 60f).coerceAtMost(359.99f), 1f, 0.5f)) })
+    }
+    val fade = Brush.radialGradient(listOf(Color(0xFF808080), Color(0x00808080)))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier
+                .size(180.dp)
+                .clearAndSetSemantics { }
+                .pointerInput(Unit) {
+                    fun pick(o: Offset) {
+                        val r = size.width / 2f
+                        val (h, s) = ColorPad.wheelToHueSat(o.x - r, o.y - r, r)
+                        onPick(h, s)
+                    }
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        pick(down.position)
+                        do {
+                            val e = awaitPointerEvent()
+                            e.changes.firstOrNull()?.let { if (it.pressed) { pick(it.position); it.consume() } }
+                        } while (e.changes.any { it.pressed })
+                    }
+                },
+        ) {
+            val r = size.minDimension / 2f
+            drawCircle(sweep, radius = r)
+            drawCircle(fade, radius = r)
+            val (mx, my) = ColorPad.hueSatToWheel(hue, saturation, r)
+            val c = Offset(r + mx, r + my)
+            drawCircle(Color.White, radius = 9.dp.toPx(), center = c, style = Stroke(width = 3.dp.toPx()))
+            drawCircle(Color.Black, radius = 11.dp.toPx(), center = c, style = Stroke(width = 1.dp.toPx()))
         }
     }
 }

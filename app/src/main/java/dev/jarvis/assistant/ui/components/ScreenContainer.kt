@@ -22,9 +22,21 @@ import dev.jarvis.assistant.ui.theme.JarvisTokens
  * width, 16 dp sides, 12 dp between items). On a wider window the column is centred and limited in width so lines stay readable.
  */
 @Composable
-fun ScreenContainer(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun ScreenContainer(modifier: Modifier = Modifier, pinned: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val spacing = JarvisTokens.current.spacing
     val limit = rememberWidthClass().contentMaxWidth()
+    if (pinned != null) {
+        // Something that stays in view while the rest scrolls (the theme editor's preview). Without it, nothing below applies.
+        androidx.compose.foundation.layout.Column(modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(
+                    (if (limit != null) Modifier.widthIn(max = limit) else Modifier).fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+                ) { pinned() }
+            }
+            ScreenContainer(Modifier.weight(1f), null, content)
+        }
+        return
+    }
     Box(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.TopCenter,

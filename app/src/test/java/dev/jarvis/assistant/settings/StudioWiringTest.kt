@@ -78,4 +78,15 @@ class StudioWiringTest {
         for (banned in listOf("providers", "SecretStore", "ChatRunner", "ChatViewModel", "net.")) assertFalse(banned, s.contains(banned))
         assertTrue(s.contains("clearAndSetSemantics"))
     }
+
+    @Test fun theEditorPreviewStaysPinnedWhileTheEditorScrolls() {
+        val studio = src("ui/settings/AppearanceStudioScreen.kt")
+        val editor = src("ui/settings/ThemeEditor.kt")
+        val container = src("ui/components/ScreenContainer.kt")
+        assertTrue(studio.contains("ScreenContainer(modifier, pinned = pinnedPreview)"))
+        assertTrue(studio.contains("ThemePreview(draft.opaque(), previewDark, compact = true)"))
+        assertTrue("the editor no longer scrolls its own copy", !editor.contains("ThemePreview(clean"))
+        assertTrue(container.contains("pinned: (@Composable () -> Unit)? = null"))
+        assertTrue("without a pinned slot the container is unchanged", container.contains("if (pinned != null) {") && container.contains("verticalScroll(rememberScrollState())"))
+    }
 }
