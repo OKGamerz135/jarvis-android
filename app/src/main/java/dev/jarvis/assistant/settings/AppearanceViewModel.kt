@@ -182,6 +182,29 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
         _notice.value = "Appearance reset: System mode and the JARVIS theme. Your own themes are kept."
     }
 
+    /**
+     * Starts a new theme of the person's own from the JARVIS look, through the same checked copy path as "Make a copy"
+     * (same limit, same names, same storage; nothing new is stored). [onCreated] gets the new theme's id once it is really
+     * saved, so the editor can open on it. The new theme is not applied.
+     */
+    fun createOwnTheme(onCreated: (String) -> Unit) {
+        if (!themesReady()) return
+        val source = ThemePresets.specFor(ThemeRef.DEFAULT_PRESET_ID, jarvisBackground()) ?: return
+        viewModelScope.launch {
+            try {
+                when (val r = themeRepo.apply(ThemeOp.Duplicate(source))) {
+                    is ThemeOpResult.Saved -> r.affected?.let { onCreated(it.id) }
+                    is ThemeOpResult.Refused -> _notice.value = StudioModel.refusalMessage(r.reason)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "could not create theme: ${e.javaClass.simpleName}")
+                _notice.value = "That could not be saved. Nothing was changed."
+            }
+        }
+    }
+
     private fun change(op: ThemeOp) {
         viewModelScope.launch {
             try {

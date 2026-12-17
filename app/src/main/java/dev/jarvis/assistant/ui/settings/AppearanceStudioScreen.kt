@@ -158,6 +158,19 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        JarvisCard {
+            SectionHeader("Create your own theme")
+            Text(
+                "Start from the JARVIS look and change the colours, bubbles and text yourself. Your theme is saved here and only used when you choose it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { vm.createOwnTheme { id -> draftList = null; editingId = id } },
+                enabled = ready && StudioModel.canAddMore(customCount),
+                modifier = Modifier.semantics { contentDescription = "Create your own theme" },
+            ) { Text("Create your own theme") }
+        }
         gallery.forEach { item ->
             val swatches = ThemeResolver.resolve(ThemeRef.format(item.ref), themeState.themes, bg)
             JarvisCard {

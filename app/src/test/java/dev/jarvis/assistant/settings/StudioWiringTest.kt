@@ -89,4 +89,14 @@ class StudioWiringTest {
         assertTrue(container.contains("pinned: (@Composable () -> Unit)? = null"))
         assertTrue("without a pinned slot the container is unchanged", container.contains("if (pinned != null) {") && container.contains("verticalScroll(rememberScrollState())"))
     }
+
+    @Test fun createYourOwnThemeUsesTheCheckedCopyPathAndOpensTheEditor() {
+        val studio = src("ui/settings/AppearanceStudioScreen.kt")
+        val vm = src("settings/AppearanceViewModel.kt")
+        assertTrue(studio.contains("vm.createOwnTheme { id -> draftList = null; editingId = id }"))
+        assertTrue("off when not ready or at the limit", studio.contains("enabled = ready && StudioModel.canAddMore(customCount),\n                modifier = Modifier.semantics { contentDescription = \"Create your own theme\" }"))
+        val fn = vm.substring(vm.indexOf("fun createOwnTheme("), vm.indexOf("private fun change("))
+        assertTrue(fn.contains("if (!themesReady()) return") && fn.contains("ThemeOp.Duplicate(source)"))
+        assertTrue("no new stored keys, no new write path", !fn.contains("edit {") && !fn.contains("Keys.") && !fn.contains("stringPreferencesKey"))
+    }
 }
