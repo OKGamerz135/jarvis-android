@@ -21,6 +21,13 @@ class MemoryDiagnosticsWiringTest {
         assertTrue("cancel changes nothing", memory.contains("onDismiss = { deleting = null },"))
     }
 
+    @Test fun memoryScreenShowsTheStaticNoticeWithNoDateAndNoNewStorage() {
+        assertTrue(memory.contains("MEMORY_NOTICE,"))
+        assertTrue(memory.contains("Memory is basic for now and can be inconsistent. A more advanced memory system is planned."))
+        assertEquals(1, Regex("""MEMORY_NOTICE""").findAll(memory).count { true } - 1) // one definition, one use
+        assertFalse("no promised date", Regex("""20\d\d|Q[1-4]|soon""").containsMatchIn(Regex("""MEMORY_NOTICE =\s*\n?\s*"[^"]*"""").find(memory)!!.value))
+    }
+
     @Test fun deleteIsOnlyCalledFromTheConfirmButton() {
         assertEquals(1, Regex("""vm\.delete\(""").findAll(memory).count())
         assertEquals(1, Regex("""vm\.clearAll\(""").findAll(memory).count())

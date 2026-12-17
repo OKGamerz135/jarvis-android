@@ -51,6 +51,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+internal const val MEMORY_NOTICE =
+    "Memory is basic for now and can be inconsistent. A more advanced memory system is planned."
+
 private val DATE = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.getDefault()).withZone(ZoneId.systemDefault())
 
 @Composable
@@ -73,6 +76,12 @@ fun MemoryScreen(
     val active = all.filter { it.status == MemoryStatus.ACTIVE }
 
     ScreenContainer(modifier) {
+        // Static, honest note about the current state of memory. No date is promised.
+        Text(
+            MEMORY_NOTICE,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         JarvisCard {
             val memoryOn = settings?.memoryEnabled ?: true
             // The whole row is the switch, so a screen reader announces "Use memory" with its state.
