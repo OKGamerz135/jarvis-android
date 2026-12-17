@@ -70,4 +70,13 @@ class MemoryDiagnosticsWiringTest {
     @Test fun nothingOutsideThePlannedFilesWasNeeded() {
         for (f in listOf("ui/settings/ProvidersScreen.kt", "ui/settings/ProviderTools.kt")) assertFalse(src(f).contains("ConfirmDialog"))
     }
+
+    @Test fun theLogCanBeDownloadedThroughTheSystemSaveScreenWithTheSameTextAndNoPermission() {
+        assertTrue(diagnostics.contains("ActivityResultContracts.CreateDocument(\"text/plain\")"))
+        assertTrue(diagnostics.contains("it.write(text.toByteArray(Charsets.UTF_8))"))
+        assertTrue(diagnostics.contains("saveAs.launch(\"jarvis-diagnostics.txt\")"))
+        assertTrue(diagnostics.contains("Text(\"Download log\")"))
+        assertTrue("same text as the screen and the copy", Regex("""DiagnosticsFormat\.toText\(""").findAll(diagnostics).count() == 1)
+        assertTrue("no storage permission", !File("src/main/AndroidManifest.xml").exists() || !File("src/main/AndroidManifest.xml").readText().contains("STORAGE"))
+    }
 }

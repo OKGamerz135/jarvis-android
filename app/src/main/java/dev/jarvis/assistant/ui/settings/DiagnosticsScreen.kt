@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
@@ -37,7 +40,20 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     val entries by DiagnosticsLog.entries.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<Boolean?>(null) }
     val text = DiagnosticsFormat.toText(entries, "build ${BuildConfig.VERSION_CODE}", Instant.now(), ZoneId.systemDefault())
+
+    // The phone's own "save as" screen picks the place, so no storage permission is needed. Only the text shown below is written.
+    val saveAs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) {
+            saved = try {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+            } catch (e: Exception) {
+                Log.w("Diagnostics", "could not save log: ${e.javaClass.simpleName}")
+                false
+            }
+        }
+    }
 
     ScreenContainer(modifier) {
         Text(
@@ -52,11 +68,17 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 cm.setPrimaryClip(ClipData.newPlainText("JARVIS diagnostics", text))
                 copied = true
             }) { Text("Copy log") }
+            OutlinedButton(enabled = entries.isNotEmpty(), onClick = { saved = null; saveAs.launch("jarvis-diagnostics.txt") }) { Text("Download log") }
             OutlinedButton(enabled = entries.isNotEmpty(), onClick = { DiagnosticsLog.clear(); copied = false }) {
                 Text("Clear")
             }
         }
         if (copied) Notice("Copied. Paste it into the chat with me.", NoticeKind.Success)
+        when (saved) {
+            true -> Notice("Saved. The file has the same text as the log below.", NoticeKind.Success)
+            false -> Notice("The log could not be saved. Nothing was changed.", NoticeKind.Error)
+            null -> Unit
+        }
         if (entries.isEmpty()) {
             EmptyState("No calls recorded yet.")
         } else {
