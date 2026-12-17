@@ -7,7 +7,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.graphics.Color
+import android.content.Intent
 import android.os.SystemClock
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -450,6 +454,7 @@ private fun Bubble(m: StoredMessage, gapDp: Int) {
             footer = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
             interrupted = m.interrupted,
             modifier = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp),
+            showActions = true,
         )
     }
 }
@@ -509,7 +514,7 @@ private fun ThinkingDots() {
 private const val DOT_CYCLE_MS = 1200L
 
 @Composable
-private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false) {
+private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false, showActions: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val chat = JarvisChat.colors
     Surface(
@@ -540,7 +545,23 @@ private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
+            if (showActions && text.isNotBlank()) MessageActions(text)
         }
+    }
+}
+
+/** Copy and Share for one finished message. Both use the message's plain text, exactly as stored. No permission is needed. */
+@Composable
+private fun MessageActions(text: String) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    var copied by remember(text) { mutableStateOf(false) }
+    ActionRow(Modifier.padding(top = 4.dp)) {
+        TextButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }) { Text(if (copied) "Copied" else "Copy") }
+        TextButton(onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            try { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+        }) { Text("Share") }
     }
 }
 

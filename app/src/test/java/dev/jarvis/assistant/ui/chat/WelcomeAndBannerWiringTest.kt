@@ -44,6 +44,16 @@ class WelcomeAndBannerWiringTest {
         assertTrue(!welcome.contains("SetupPrompt"))
     }
 
+    @Test fun finishedMessagesHaveCopyAndShareAndKeepSentenceSelection() {
+        val body = body(chat, "private fun BubbleBody(")
+        assertTrue(body.contains("SelectionContainer {"))
+        assertTrue(body.contains("if (showActions && text.isNotBlank()) MessageActions(text)"))
+        assertEquals("only finished messages get the actions", 1, Regex("""showActions = true""").findAll(chat).count())
+        val actions = body(chat, "private fun MessageActions(")
+        assertTrue(actions.contains("clipboard.setText(AnnotatedString(text))"))
+        assertTrue(actions.contains("Intent.ACTION_SEND") && actions.contains("\"text/plain\""))
+    }
+
     @Test fun welcomeIsScrollableCentredAndHasNoFixedSizesOrFakeControls() {
         assertTrue(welcome.contains("verticalScroll(rememberScrollState())"))
         assertTrue(welcome.contains("horizontalAlignment = Alignment.CenterHorizontally"))
