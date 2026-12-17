@@ -38,7 +38,7 @@ class ChatLayoutWiringTest {
         assertTrue(t.contains("imePadding()"))
         assertTrue("Enter is a new line, not Send", t.contains("ImeAction.Default") && !t.contains("ImeAction.Send"))
         assertTrue(t.contains("val submit: () -> Unit"))
-        assertTrue(t.contains("vm.send(input) == SendResult.ACCEPTED"))
+        assertTrue(t.contains("vm.send() == SendResult.ACCEPTED"))
         assertTrue("the policy decides, using the text and the generating state", t.contains("hasText = input.isNotBlank()") && t.contains("generating = ui.generating"))
     }
 

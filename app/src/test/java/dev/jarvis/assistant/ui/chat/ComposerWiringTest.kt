@@ -34,7 +34,7 @@ class ComposerWiringTest {
     }
 
     @Test fun onlyTheRoundButtonSendsAndItUsesTheGuardedPath() {
-        assertTrue(t.contains("a.button == ComposerButton.Send && a.enabled && vm.send(input) == SendResult.ACCEPTED"))
+        assertTrue(t.contains("a.button == ComposerButton.Send && a.enabled && vm.send() == SendResult.ACCEPTED"))
         assertEquals("send is called from exactly one place", 1, Regex("""vm\.send\(""").findAll(t).count())
         assertEquals("the guarded submit is reached only from the round button", 1, Regex("""onClick = if \(isStop\) onStop else onSend""").findAll(t).count())
     }
@@ -55,10 +55,14 @@ class ComposerWiringTest {
         assertTrue(t.contains("delay(ComposerPolicy.STOP_AFTER_SEND_GUARD_MS + 30)"))
     }
 
-    @Test fun inputLimitAndSavedDraftBehaviourAreUnchanged() {
-        assertTrue(t.contains("onInput = { input = it.take(8000) }"))
-        assertTrue(t.contains("var input by rememberSaveable { mutableStateOf(\"\") }"))
-        assertTrue(t.contains("input = \"\""))
+    // DM-01 S1 moved the box text from a screen-local rememberSaveable into the ViewModel's conversation-keyed draft state.
+    // The 8000-character limit is unchanged; what is pinned now is that the screen keeps no copy of its own.
+    @Test fun inputLimitIsKeptAndTheBoxTextIsOwnedByTheViewModelNotTheScreen() {
+        assertTrue(t.contains("onInput = { vm.onComposerInput(ui.conversation.id, it.take(8000)) }"))
+        assertTrue(t.contains("val input = drafts.composer.takeIf { it.conversationId == ui.conversation.id }?.text.orEmpty()"))
+        assertTrue("no screen-local copy of the text", !t.contains("var input by") && !t.contains("input = \"\""))
+        assertTrue("the draft state comes from the ViewModel", t.contains("vm.draftState.collectAsStateWithLifecycle()"))
+        assertEquals("the text is passed to the field only from the ViewModel's state", 1, Regex("""vm\.onComposerInput\(""").findAll(t).count())
     }
 
     @Test fun composerIsInsideTheSingleKeyboardPaddedColumnWithNoExtraInsets() {
