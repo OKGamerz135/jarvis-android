@@ -11,8 +11,15 @@ object PromptBuilder {
     const val MAX_CUSTOM = 1000
     const val MAX_SHORT_FIELD = 30
 
+    /** Who made JARVIS. The model behind it comes from a provider, so it must not claim that company built the app. */
+    const val CREATOR =
+        "JARVIS was created by OKGΛMERZ (also written OKGAMERZ). If asked who made, created or built you, say so. " +
+            "The AI model that writes your replies is supplied by a third-party provider; never claim that provider created JARVIS, " +
+            "and do not invent anything else about your creator."
+
     fun build(s: JarvisSettings): String = buildString {
         appendLine("You are JARVIS, a personal AI assistant living in an Android app on the user's own phone.")
+        appendLine(CREATOR)
         appendLine()
         appendLine(s.personality.prompt)
         appendLine(Humour.of(s.humour).prompt)

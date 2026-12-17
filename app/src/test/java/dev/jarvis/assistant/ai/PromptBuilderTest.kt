@@ -20,6 +20,15 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun promptNamesTheCreatorAndDoesNotCreditTheModelProvider() {
+        val p = PromptBuilder.build(JarvisSettings())
+        assertTrue(p.contains("JARVIS was created by OKGΛMERZ (also written OKGAMERZ)"))
+        assertTrue(p.contains("never claim that provider created JARVIS"))
+        assertTrue("identity comes right after the opening line", p.indexOf("JARVIS was created by") < p.indexOf("Rules that always apply:"))
+        assertEquals("said once", 1, Regex("JARVIS was created by").findAll(p).count())
+    }
+
+    @Test
     fun customInstructionsAreIncludedAfterTheRules() {
         val p = PromptBuilder.build(JarvisSettings(customInstructions = "Call me boss."))
         val rulesAt = p.indexOf("Rules that always apply")
