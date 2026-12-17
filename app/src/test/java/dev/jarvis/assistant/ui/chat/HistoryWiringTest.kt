@@ -71,4 +71,12 @@ class HistoryWiringTest {
     @Test fun historyStillUsesTheWidthLimit() {
         assertTrue(screen.contains("WidthLimited(modifier) { columnModifier ->"))
     }
+
+    @Test fun fullScreenEmptyMessagesAreCentredWithSideSpace() {
+        assertTrue(t.contains("Box(modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center)"))
+        assertTrue(t.contains("EmptyState(\"No saved chats yet. Your conversations will appear here.\", textAlign = TextAlign.Center)"))
+        val drafts = listOf(File("src/main/java/dev/jarvis/assistant"), File("app/src/main/java/dev/jarvis/assistant")).first { it.isDirectory }.let { File(it, "ui/chat/DraftsScreen.kt").readText() }
+        assertTrue(drafts.contains("Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center)"))
+        assertTrue(drafts.contains("textAlign = TextAlign.Center"))
+    }
 }

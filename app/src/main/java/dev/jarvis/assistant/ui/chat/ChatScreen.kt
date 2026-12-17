@@ -656,8 +656,8 @@ fun HistoryScreen(
         return
     }
     if (ui.history.isEmpty()) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyState("No saved chats yet. Your conversations will appear here.")
+        Box(modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+            EmptyState("No saved chats yet. Your conversations will appear here.", textAlign = TextAlign.Center)
         }
         return
     }

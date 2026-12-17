@@ -40,6 +40,7 @@ import dev.jarvis.assistant.ui.components.JarvisCard
 import dev.jarvis.assistant.ui.components.LoadingState
 import dev.jarvis.assistant.ui.components.Notice
 import dev.jarvis.assistant.ui.components.NoticeKind
+import androidx.compose.ui.text.style.TextAlign
 import java.time.ZoneId
 import java.util.Locale
 
@@ -115,8 +116,9 @@ fun DraftsScreen(vm: ChatViewModel, onDone: () -> Unit, modifier: Modifier = Mod
             }
         }
         if (drafts.items.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState("No drafts. Text you leave unsent in the message box is kept here.")
+            // Centred, with side space so the sentence does not touch the screen edges.
+            Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
+                EmptyState("No drafts yet. Unsent text from the message box is kept here.", textAlign = TextAlign.Center)
             }
         } else {
             LazyColumn(
