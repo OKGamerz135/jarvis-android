@@ -78,13 +78,18 @@ class WelcomeAndBannerWiringTest {
 
     // ---- dispatch diagnostics
     @Test fun dispatchLinesAreOneMergedMutedBlockWithAllTextKept() {
-        val a = chat.indexOf("ui.dispatch?.let { d ->"); val block = chat.substring(a, chat.indexOf("val temp = ui.temporaryProvider"))
+        val a = chat.indexOf("ui.dispatch?.takeIf { it.mismatch || it.simulated }?.let { d ->"); val block = chat.substring(a, chat.indexOf("val temp = ui.temporaryProvider"))
         assertEquals("one Column holds both lines", 1, Regex("""Column\(""").findAll(block).count())
         assertTrue(block.contains("semantics(mergeDescendants = true)"))
         for (s in listOf("\"Last request: ${'$'}{d.line}\"", "(simulated, nothing sent)", "\"Confirmed by the adapter: ${'$'}{d.stageText}.\"", " WARNING: adapter does not match the provider.", "d.mismatch", "labelSmall"))
             assertTrue(s, block.contains(s))
         assertTrue("muted unless the adapter mismatches", block.contains("if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant"))
         assertTrue("still inside the chat Column, not moved", chat.indexOf("Column(columnModifier.imePadding())") < a)
+    }
+
+    @Test fun theRoutingTraceIsHiddenInANormalChatAndShownOnlyForMismatchOrSimulation() {
+        assertEquals("the trace is gated exactly once", 1, Regex("""ui\.dispatch\?\.takeIf \{ it\.mismatch \|\| it\.simulated \}""").findAll(chat).count())
+        assertTrue("no ungated dispatch block remains", !chat.contains("ui.dispatch?.let"))
     }
 
     // ---- large fonts

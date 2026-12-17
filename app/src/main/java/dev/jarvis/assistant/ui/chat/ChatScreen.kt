@@ -182,7 +182,9 @@ fun ChatScreen(
                 }
             }
 
-            ui.dispatch?.let { d ->
+            // The routing trace is technical, so a normal chat does not show it (the dispatch state itself is unchanged).
+            // It is still shown when something is wrong (adapter mismatch) or nothing was really sent (simulation).
+            ui.dispatch?.takeIf { it.mismatch || it.simulated }?.let { d ->
                 // Both diagnostic lines, unchanged in wording, as one muted caption block read as a single item.
                 val captionColor = if (d.mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 Column(
