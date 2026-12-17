@@ -67,6 +67,9 @@ class ProfanityNextMessageTest {
 
     /** Sends once the previous reply has fully released the send lock, then waits for this reply to finish. */
     private suspend fun sendAndWait(text: String) {
+        // Startup loading must finish first, as it does in the app (the screen shows a loading state until `loaded`).
+        // A send made before that lands in the placeholder chat, which loading then replaces.
+        withTimeout(5000) { runner.state.first { it.loaded } }
         val before = requests.size
         withTimeout(5000) { while (runner.send(text) != SendResult.ACCEPTED) delay(5) }
         withTimeout(5000) { while (requests.size <= before) delay(5) }
