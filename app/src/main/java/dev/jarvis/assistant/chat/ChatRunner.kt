@@ -258,6 +258,25 @@ class ChatRunner(
         return SendResult.ACCEPTED
     }
 
+    /**
+     * Replaces the newest answer: removes it, then asks again for an answer to the user's message before it. Only the
+     * newest answer is ever replaced; older ones are left alone. If the new request fails, the old answer is already
+     * gone and the chat is simply waiting for a reply (the normal Retry banner applies).
+     */
+    fun regenerateLast(): SendResult {
+        val msgs = _state.value.conversation.messages
+        if (msgs.lastOrNull()?.role != ChatRole.ASSISTANT || msgs.none { it.role == ChatRole.USER }) return SendResult.EMPTY
+        synchronized(runLock) {
+            if (!gate.tryAcquire()) {
+                _state.update { it.copy(rejection = REJECTION) }
+                return SendResult.BUSY
+            }
+            begin()
+            launchGeneration(userText = null, attempt = null, replaceLast = true)
+        }
+        return SendResult.ACCEPTED
+    }
+
     private fun begin() {
         // Sending a message while the "switch back?" question is showing counts as "stay for now".
         _state.value.recoveryOffer?.let { recoveryDeclinedFor = it }
@@ -387,8 +406,8 @@ class ChatRunner(
 
     // ------------------------------------------------------------------ the generation loop
 
-    private fun launchGeneration(userText: String?, attempt: SendAttempt?) {
-        val j = scope.launch { runGeneration(userText, attempt) }
+    private fun launchGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false) {
+        val j = scope.launch { runGeneration(userText, attempt, replaceLast) }
         job = j
         // Runs however the job ends, even if it was cancelled before it started: the lock can never get stuck.
         j.invokeOnCompletion {
@@ -420,8 +439,13 @@ class ChatRunner(
         return saved
     }
 
-    private suspend fun runGeneration(userText: String?, attempt: SendAttempt?) {
+    private suspend fun runGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false) {
         try {
+            if (replaceLast) {
+                // Not cancellable half-way: the removal is saved and shown together, so the file and the screen agree.
+                val trimmed = withContext(NonCancellable + io) { engine.dropLastAnswer(_state.value.conversation) }
+                _state.update { it.copy(conversation = trimmed) }
+            }
             if (userText != null) {
                 val recent = _state.value.conversation.messages.takeLast(6).map { ChatTurn(it.role == ChatRole.USER, it.text) }
                 val withUser = saveUserMessage(userText, attempt)

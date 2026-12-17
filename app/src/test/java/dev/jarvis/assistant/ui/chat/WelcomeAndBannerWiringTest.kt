@@ -57,7 +57,11 @@ class WelcomeAndBannerWiringTest {
         assertTrue(meta.contains("Intent.ACTION_SEND") && meta.contains("\"text/plain\""))
         assertTrue("icon only, with spoken names", meta.contains("contentDescription = if (copied) \"Copied\" else \"Copy message\"") && meta.contains("contentDescription = \"Share message\""))
         assertTrue("no text buttons", !meta.contains("TextButton"))
-        assertTrue("the model name is very faint", meta.contains("tint.copy(alpha = FAINT_MODEL_ALPHA)") && chat.contains("FAINT_MODEL_ALPHA = 0.32f"))
+        assertTrue("the model name lives in the three-dot menu, not on the row", meta.contains("DropdownMenu(expanded = menuOpen") && meta.contains("Text(modelLine,"))
+        assertTrue("the menu shows the time", meta.contains("MessageTime.label("))
+        assertTrue("Retry only when the screen offers it", meta.contains("if (onRetry != null) {") && meta.contains("DropdownMenuItem(text = { Text(\"Retry\") }"))
+        assertTrue("no Branch or web search entries", !meta.contains("Branch") && !meta.contains("Search the web"))
+        assertTrue("only the newest assistant message can retry", chat.contains("onRetry = if (i == 0 && m.role != ChatRole.USER && !ui.generating) vm::regenerateLast else null"))
     }
 
     @Test fun welcomeIsScrollableCentredAndHasNoFixedSizesOrFakeControls() {

@@ -67,6 +67,14 @@ class ChatEngine(
         return updated
     }
 
+    /** Removes the last message if it is an assistant answer, saves the shorter chat, and returns it. Anything else is returned unchanged. */
+    fun dropLastAnswer(conv: Conversation): Conversation {
+        if (conv.messages.lastOrNull()?.role != ChatRole.ASSISTANT) return conv
+        val updated = conv.copy(messages = conv.messages.dropLast(1))
+        storage.save(updated)
+        return updated
+    }
+
     /**
      * Asks the provider to answer the conversation as it stands. Saves the reply, or a partial reply marked
      * interrupted. Cancellation (the Stop button) saves the partial reply and then propagates.

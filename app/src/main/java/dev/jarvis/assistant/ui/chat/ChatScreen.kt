@@ -16,7 +16,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -169,7 +172,11 @@ fun ChatScreen(
                             item(key = "live") { LiveBubble(streaming, ui.note, gap) }
                         }
                         itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
-                            Bubble(m, ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)))
+                            Bubble(
+                                m,
+                                ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)),
+                                onRetry = if (i == 0 && m.role != ChatRole.USER && !ui.generating) vm::regenerateLast else null,
+                            )
                         }
                     }
                 }
@@ -450,7 +457,7 @@ private fun bubbleShape(mine: Boolean): Shape {
 }
 
 @Composable
-private fun Bubble(m: StoredMessage, gapDp: Int) {
+private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
@@ -461,7 +468,9 @@ private fun Bubble(m: StoredMessage, gapDp: Int) {
             BubbleBody(mine = mine, text = m.text, interrupted = m.interrupted)
             MessageMeta(
                 text = m.text,
+                timeMillis = m.timeMillis,
                 modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
+                onRetry = onRetry,
             )
         }
     }
@@ -550,14 +559,16 @@ private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifi
 }
 
 /**
- * Under a finished message, outside the bubble: icon-only Copy and Share, and (assistant only) the model name in a very
- * faint colour. Copy and Share use the message's plain text exactly as stored. No permission is needed.
+ * Under a finished message, outside the bubble: icon-only Copy and Share, and a three-dot menu holding the model name
+ * (assistant messages only), the date and time, and Retry (the newest assistant reply only). Copy and Share use the
+ * message's plain text exactly as stored. No permission is needed.
  */
 @Composable
-private fun MessageMeta(text: String, modelLine: String?) {
+private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember(text) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (text.isNotBlank()) {
@@ -576,19 +587,26 @@ private fun MessageMeta(text: String, modelLine: String?) {
                 Icon(Icons.Filled.Share, contentDescription = "Share message", tint = tint, modifier = Modifier.size(18.dp))
             }
         }
-        if (modelLine != null) {
-            // Deliberately faint: it is there for anyone who looks for it, not to be noticed.
-            Text(
-                modelLine,
-                style = MaterialTheme.typography.labelSmall,
-                color = tint.copy(alpha = FAINT_MODEL_ALPHA),
-                modifier = Modifier.padding(start = 6.dp, end = 8.dp),
-            )
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "More about this message", tint = tint, modifier = Modifier.size(18.dp))
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                // Plain information lines first (not buttons), then the one action.
+                val time = remember(timeMillis, menuOpen) {
+                    MessageTime.label(timeMillis, System.currentTimeMillis(), java.time.ZoneId.systemDefault(), java.util.Locale.getDefault())
+                }
+                Text(time, style = MaterialTheme.typography.bodyMedium, color = tint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                if (modelLine != null) {
+                    Text(modelLine, style = MaterialTheme.typography.bodyMedium, color = tint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+                if (onRetry != null) {
+                    DropdownMenuItem(text = { Text("Retry") }, onClick = { menuOpen = false; onRetry() })
+                }
+            }
         }
     }
 }
-
-private const val FAINT_MODEL_ALPHA = 0.32f
 
 /** Two overlapping sheets (the usual "copy" icon), drawn here because the extended icon set is not a dependency. */
 private val CopyIcon: ImageVector = ImageVector.Builder("Copy", 24.dp, 24.dp, 24f, 24f).apply {

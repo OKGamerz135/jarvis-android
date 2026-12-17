@@ -125,6 +125,8 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
     suspend fun hasUsableProvider(): Boolean =
         try { source.snapshot().candidates.any { it.enabled && it.hasKey } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { true } // unknown: don't nag
 
+    /** Replaces the newest assistant answer with a fresh one. Only the newest is ever replaced. */
+    fun regenerateLast() { runner.regenerateLast() }
     fun acceptRecovery() = runner.acceptRecovery()
     fun declineRecovery() = runner.declineRecovery()
     fun checkRecovery() = runner.checkRecovery()
