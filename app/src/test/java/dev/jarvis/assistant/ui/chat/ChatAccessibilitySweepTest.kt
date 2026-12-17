@@ -15,9 +15,9 @@ class ChatAccessibilitySweepTest {
 
     @Test fun everyIconButtonHasANameAndATouchTargetOfAtLeast48dp() {
         val buttons = Regex("""(FilledIconButton|IconButton)\(""").findAll(chat).count()
-        assertEquals(2, buttons)
-        assertEquals(2, Regex("""\.size\(48\.dp\)""").findAll(chat).count())
-        assertEquals(2, Regex("""contentDescription = (if \(isStop\)|"Delete chat)""").findAll(chat).count())
+        assertEquals("send/stop, delete, and the message Copy and Share", 4, buttons)
+        assertEquals(4, Regex("""\.size\(48\.dp\)""").findAll(chat).count())
+        assertEquals(4, Regex("""contentDescription = (if \(isStop\)|"Delete chat|if \(copied\) "Copied" else "Copy message"|"Share message")""").findAll(chat).count())
     }
 
     @Test fun iconsInsideNamedButtonsAreDecorative() {

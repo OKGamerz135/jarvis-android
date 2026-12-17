@@ -12,6 +12,11 @@ import android.os.SystemClock
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Share
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -448,14 +453,17 @@ private fun bubbleShape(mine: Boolean): Shape {
 private fun Bubble(m: StoredMessage, gapDp: Int) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
-        BubbleBody(
-            mine = mine,
-            text = m.text,
-            footer = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
-            interrupted = m.interrupted,
-            modifier = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp),
-            showActions = true,
-        )
+        // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
+        Column(
+            Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp),
+            horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
+        ) {
+            BubbleBody(mine = mine, text = m.text, interrupted = m.interrupted)
+            MessageMeta(
+                text = m.text,
+                modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
+            )
+        }
     }
 }
 
@@ -464,7 +472,7 @@ private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = Alignment.CenterStart) {
         val cap = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp)
         if (!text.isNullOrEmpty()) {
-            BubbleBody(mine = false, text = text, footer = null, interrupted = false, streaming = true, modifier = cap)
+            BubbleBody(mine = false, text = text, interrupted = false, streaming = true, modifier = cap)
         } else {
             val chat = JarvisChat.colors
             Surface(
@@ -514,7 +522,7 @@ private fun ThinkingDots() {
 private const val DOT_CYCLE_MS = 1200L
 
 @Composable
-private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false, showActions: Boolean = false) {
+private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val chat = JarvisChat.colors
     Surface(
@@ -537,33 +545,60 @@ private fun BubbleBody(mine: Boolean, text: String, footer: String?, interrupted
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            if (footer != null) {
-                Text(
-                    footer,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            if (showActions && text.isNotBlank()) MessageActions(text)
         }
     }
 }
 
-/** Copy and Share for one finished message. Both use the message's plain text, exactly as stored. No permission is needed. */
+/**
+ * Under a finished message, outside the bubble: icon-only Copy and Share, and (assistant only) the model name in a very
+ * faint colour. Copy and Share use the message's plain text exactly as stored. No permission is needed.
+ */
 @Composable
-private fun MessageActions(text: String) {
+private fun MessageMeta(text: String, modelLine: String?) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember(text) { mutableStateOf(false) }
-    ActionRow(Modifier.padding(top = 4.dp)) {
-        TextButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }) { Text(if (copied) "Copied" else "Copy") }
-        TextButton(onClick = {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-            try { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
-        }) { Text("Share") }
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (text.isNotBlank()) {
+            IconButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    if (copied) Icons.Filled.Check else CopyIcon,
+                    contentDescription = if (copied) "Copied" else "Copy message",
+                    tint = tint,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                try { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+            }, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Filled.Share, contentDescription = "Share message", tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+        if (modelLine != null) {
+            // Deliberately faint: it is there for anyone who looks for it, not to be noticed.
+            Text(
+                modelLine,
+                style = MaterialTheme.typography.labelSmall,
+                color = tint.copy(alpha = FAINT_MODEL_ALPHA),
+                modifier = Modifier.padding(start = 6.dp, end = 8.dp),
+            )
+        }
     }
 }
+
+private const val FAINT_MODEL_ALPHA = 0.32f
+
+/** Two overlapping sheets (the usual "copy" icon), drawn here because the extended icon set is not a dependency. */
+private val CopyIcon: ImageVector = ImageVector.Builder("Copy", 24.dp, 24.dp, 24f, 24f).apply {
+    addPath(
+        pathData = PathParser().parsePathString(
+            "M16,1L4,1c-1.1,0 -2,0.9 -2,2v14h2L4,3h12L16,1zM19,5L8,5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2L21,7c0,-1.1 -0.9,-2 -2,-2zM19,21L8,21L8,7h11v14z",
+        ).toNodes(),
+        fill = SolidColor(Color.Black),
+    )
+}.build()
 
 @Composable
 private fun ProblemBanner(

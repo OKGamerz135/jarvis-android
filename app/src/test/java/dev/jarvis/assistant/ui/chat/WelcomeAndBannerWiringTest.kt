@@ -44,14 +44,20 @@ class WelcomeAndBannerWiringTest {
         assertTrue(!welcome.contains("SetupPrompt"))
     }
 
-    @Test fun finishedMessagesHaveCopyAndShareAndKeepSentenceSelection() {
+    @Test fun copyShareAndTheModelNameSitBelowTheBubbleNotInsideIt() {
         val body = body(chat, "private fun BubbleBody(")
-        assertTrue(body.contains("SelectionContainer {"))
-        assertTrue(body.contains("if (showActions && text.isNotBlank()) MessageActions(text)"))
-        assertEquals("only finished messages get the actions", 1, Regex("""showActions = true""").findAll(chat).count())
-        val actions = body(chat, "private fun MessageActions(")
-        assertTrue(actions.contains("clipboard.setText(AnnotatedString(text))"))
-        assertTrue(actions.contains("Intent.ACTION_SEND") && actions.contains("\"text/plain\""))
+        assertTrue("sentence selection kept", body.contains("SelectionContainer {"))
+        for (inside in listOf("MessageMeta", "IconButton", "footer")) assertTrue("not inside the bubble: $inside", !body.contains(inside))
+        val bubble = body(chat, "private fun Bubble(")
+        assertTrue(bubble.indexOf("BubbleBody(") in 0 until bubble.indexOf("MessageMeta("))
+        assertEquals("only finished messages get the row", 1, Regex("""MessageMeta\(""").findAll(chat).count { true } - 1)
+        assertTrue("the live (streaming) bubble has no row", !body(chat, "private fun LiveBubble(").contains("MessageMeta"))
+        val meta = body(chat, "private fun MessageMeta(")
+        assertTrue(meta.contains("clipboard.setText(AnnotatedString(text))"))
+        assertTrue(meta.contains("Intent.ACTION_SEND") && meta.contains("\"text/plain\""))
+        assertTrue("icon only, with spoken names", meta.contains("contentDescription = if (copied) \"Copied\" else \"Copy message\"") && meta.contains("contentDescription = \"Share message\""))
+        assertTrue("no text buttons", !meta.contains("TextButton"))
+        assertTrue("the model name is very faint", meta.contains("tint.copy(alpha = FAINT_MODEL_ALPHA)") && chat.contains("FAINT_MODEL_ALPHA = 0.32f"))
     }
 
     @Test fun welcomeIsScrollableCentredAndHasNoFixedSizesOrFakeControls() {
