@@ -73,6 +73,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jarvis.assistant.ai.ChatRole
@@ -132,12 +134,18 @@ fun ChatScreen(
         return
     }
 
+    // null = not known yet (nothing is shown). Re-read on every return to this screen, so a key added in Settings clears the prompt.
+    var providerConnected by remember { mutableStateOf<Boolean?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { providerConnected = null }
+    LaunchedEffect(providerConnected) { if (providerConnected == null) providerConnected = vm.hasUsableProvider() }
+
     // Only the chat area gets the chat background; with the default theme it is the same colour as the screen behind it.
     WidthLimited(modifier, JarvisChat.colors.background) { columnModifier ->
         Column(columnModifier.imePadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (messages.isEmpty() && !ui.generating) {
                     WelcomeState(ui.preferredProvider?.let { vm.labelOf(it) })
+                    if (providerConnected == false) SetupPrompt(onOpenProvider, Modifier.align(Alignment.BottomCenter))
                 } else {
                     LazyColumn(
                         state = listState,
@@ -364,6 +372,24 @@ private fun WidthLimited(modifier: Modifier, background: Color = Color.Unspecifi
     val fill = if (background == Color.Unspecified) Modifier else Modifier.background(background)
     Box(modifier.fillMaxSize().then(fill), contentAlignment = Alignment.TopCenter) {
         content(if (limit != null) Modifier.widthIn(max = limit).fillMaxSize() else Modifier.fillMaxSize())
+    }
+}
+
+/** Shown in an empty chat only while no provider is connected. It is a prompt, not an error, and has one action. */
+@Composable
+private fun SetupPrompt(onOpenProvider: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "JARVIS needs an AI provider to reply. Add an API key to get started.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = onOpenProvider) { Text("Open AI providers") }
     }
 }
 

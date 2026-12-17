@@ -118,6 +118,13 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
 
     /** The name to show for a provider id. Display only. */
     fun labelOf(id: ProviderId): String = source.labelOf(id)
+    /**
+     * True when at least one provider is enabled and has a usable key saved. Read-only: it reads the same provider snapshot
+     * the chat already uses and changes nothing. The chat uses it only to decide whether to show the setup prompt.
+     */
+    suspend fun hasUsableProvider(): Boolean =
+        try { source.snapshot().candidates.any { it.enabled && it.hasKey } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { true } // unknown: don't nag
+
     fun acceptRecovery() = runner.acceptRecovery()
     fun declineRecovery() = runner.declineRecovery()
     fun checkRecovery() = runner.checkRecovery()

@@ -36,6 +36,14 @@ class WelcomeAndBannerWiringTest {
         assertTrue(chat.contains("WelcomeState(ui.preferredProvider?.let { vm.labelOf(it) })"))
     }
 
+    @Test fun theSetupPromptIsInTheEmptyChatOnlyWhileNoProviderIsConnected() {
+        assertEquals(1, Regex("""if \(providerConnected == false\) SetupPrompt\(onOpenProvider""").findAll(chat).count())
+        val a = chat.indexOf("WelcomeState(ui.preferredProvider"); val b = chat.indexOf("SetupPrompt(onOpenProvider")
+        assertTrue("it sits in the empty-chat branch, right after the welcome", a in 0 until b && b - a < 200)
+        assertTrue("re-read on every return to the screen", chat.contains("LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { providerConnected = null }"))
+        assertTrue(!welcome.contains("SetupPrompt"))
+    }
+
     @Test fun welcomeIsScrollableCentredAndHasNoFixedSizesOrFakeControls() {
         assertTrue(welcome.contains("verticalScroll(rememberScrollState())"))
         assertTrue(welcome.contains("horizontalAlignment = Alignment.CenterHorizontally"))
