@@ -55,6 +55,9 @@ import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
+import dev.jarvis.assistant.ui.chat.DraftBubble
+import dev.jarvis.assistant.ui.chat.DraftBubbleModel
+import dev.jarvis.assistant.ui.chat.DraftLaunchPopup
 import dev.jarvis.assistant.ui.chat.DraftsScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
@@ -185,6 +188,8 @@ private fun JarvisApp() {
     }
     val chatVm: ChatViewModel = viewModel()
     val draftState by chatVm.draftState.collectAsStateWithLifecycle()
+    // The launch popup (DM-01 S2) is offered once per launch; saved with the screen state so rotation never repeats it.
+    var launchPopupHandled by rememberSaveable { mutableStateOf(false) }
     val registry = viewModel<SettingsViewModel>().registry
     val screen = nav.current
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
@@ -232,7 +237,21 @@ private fun JarvisApp() {
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         when (screen) {
-            Screen.Home -> ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = modifier)
+            Screen.Home -> Box(modifier) {
+                ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier)
+                DraftBubble(
+                    count = draftState.items.size,
+                    onClick = { nav = nav.open(Screen.Drafts) },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                )
+                if (DraftBubbleModel.showLaunchPopup(draftState.loaded, draftState.loadFailed, draftState.items.size, launchPopupHandled)) {
+                    DraftLaunchPopup(
+                        count = draftState.items.size,
+                        onOpen = { launchPopupHandled = true; nav = nav.open(Screen.Drafts) },
+                        onDismiss = { launchPopupHandled = true },
+                    )
+                }
+            }
             Screen.History -> HistoryScreen(vm = chatVm, onOpened = { nav = nav.home() }, modifier = modifier)
             Screen.Drafts -> DraftsScreen(vm = chatVm, onDone = { nav = nav.home() }, modifier = modifier)
             Screen.Settings -> SettingsHubScreen(
