@@ -13,7 +13,7 @@ class SettingsHubModelTest {
         assertEquals(listOf("Assistant", "Connections", "Look", "Support"), SettingsHubModel.layout.map { it.first.title })
         assertEquals(
             listOf(
-                listOf(HubEntry.PersonalIntelligence, HubEntry.Memory),
+                listOf(HubEntry.PersonalIntelligence, HubEntry.Memory, HubEntry.Drafts),
                 listOf(HubEntry.Providers),
                 listOf(HubEntry.Appearance),
                 listOf(HubEntry.Diagnostics, HubEntry.FutureUpdates, HubEntry.Updates),

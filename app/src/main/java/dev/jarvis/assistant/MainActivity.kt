@@ -240,8 +240,8 @@ private fun JarvisApp() {
             Screen.Home -> Box(modifier) {
                 ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier)
                 DraftBubble(
-                    count = draftState.items.size,
-                    onClick = { nav = nav.open(Screen.Drafts) },
+                    vm = chatVm,
+                    onOpenDrafts = { nav = nav.open(Screen.Drafts) },
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
                 )
                 if (DraftBubbleModel.showLaunchPopup(draftState.loaded, draftState.loadFailed, draftState.items.size, launchPopupHandled)) {

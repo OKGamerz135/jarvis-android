@@ -9,13 +9,13 @@ enum class HubGroup(val title: String) {
 }
 
 /** Everything that appears on the hub. [Updates] is the app-update card. */
-enum class HubEntry { PersonalIntelligence, Memory, Providers, Appearance, Diagnostics, FutureUpdates, Updates }
+enum class HubEntry { PersonalIntelligence, Memory, Drafts, Providers, Appearance, Diagnostics, FutureUpdates, Updates }
 
 /** What the Settings hub shows, as plain functions with no Android types so the JVM can test it. */
 object SettingsHubModel {
     /** Which entries sit in which group, in display order. Every entry appears exactly once. */
     val layout: List<Pair<HubGroup, List<HubEntry>>> = listOf(
-        HubGroup.Assistant to listOf(HubEntry.PersonalIntelligence, HubEntry.Memory),
+        HubGroup.Assistant to listOf(HubEntry.PersonalIntelligence, HubEntry.Memory, HubEntry.Drafts),
         HubGroup.Connections to listOf(HubEntry.Providers),
         HubGroup.Look to listOf(HubEntry.Appearance),
         HubGroup.Support to listOf(HubEntry.Diagnostics, HubEntry.FutureUpdates, HubEntry.Updates),

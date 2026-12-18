@@ -27,27 +27,69 @@ class DraftBubbleTest {
         assertTrue(DraftBubbleModel.popupText(4).startsWith("You have 4 unsent drafts."))
     }
 
-    @Test fun thePiecesAreWiredOnHomeOnlyAndLeadToTheDraftsScreen() {
+    @Test fun thePiecesAreWiredOnHomeOnly() {
         val main = src("MainActivity.kt")
         assertTrue(main.contains("var launchPopupHandled by rememberSaveable { mutableStateOf(false) }"))
-        assertTrue(main.contains("onClick = { nav = nav.open(Screen.Drafts) },"))
+        assertTrue(main.contains("vm = chatVm,"))
+        assertTrue(main.contains("onOpenDrafts = { nav = nav.open(Screen.Drafts) },"))
         assertTrue(main.contains("onOpen = { launchPopupHandled = true; nav = nav.open(Screen.Drafts) }"))
         assertTrue(main.contains("onDismiss = { launchPopupHandled = true }"))
     }
 
-    @Test fun noPermissionOverlayOrStorageAndNoDraftIsChanged() {
+    @Test fun noPermissionOverlayOrStorageAndOnlyTheExistingDraftCallsAreUsed() {
         val f = src("ui/chat/DraftBubble.kt")
-        for (bad in listOf("SYSTEM_ALERT", "WindowManager", "Settings.canDrawOverlays", "DataStore", "SettingsRepository", "discard", "paste", "restore", "ChatViewModel")) {
+        for (bad in listOf("SYSTEM_ALERT", "WindowManager", "canDrawOverlays", "DataStore", "SettingsRepository", "DraftManager", "DraftStore", "send(")) {
             assertFalse(bad, f.contains(bad))
         }
+        // S3 reuses the three calls the Drafts screen uses; nothing new was added to the ViewModel for it.
+        for (call in listOf("vm.pasteDraft(", "vm.restoreDraft(", "vm.discardDraft(")) assertTrue(call, f.contains(call))
         val manifest = listOf(File("src/main/AndroidManifest.xml"), File("app/src/main/AndroidManifest.xml")).first { it.isFile }.readText()
         assertFalse(manifest.contains("SYSTEM_ALERT_WINDOW"))
     }
 
-    @Test fun theBubbleIsAtLeast48dpAndLabelled() {
+    @Test fun theBubbleGrowsIntoTheListAndShrinksBackWithAnimation() {
+        val f = src("ui/chat/DraftBubble.kt")
+        assertTrue(f.contains("AnimatedContent("))
+        assertTrue(f.contains("SizeTransform(clip = true)"))
+        assertTrue(f.contains("BackHandler(enabled = expanded) { expanded = false }"))
+        assertTrue("discard is confirmed before anything is deleted", f.contains("Discard this draft?"))
+        assertTrue(f.contains("contentDescription = \"Close drafts\""))
+    }
+
+    @Test fun touchTargetsAre48dpAndLabelled() {
         val f = src("ui/chat/DraftBubble.kt")
         assertTrue(f.contains("heightIn(min = 48.dp)"))
         assertTrue(f.contains("contentDescription = DraftBubbleModel.bubbleDescription(count)"))
         assertTrue(f.contains("role = Role.Button"))
+        assertFalse("every TextButton in the panel keeps the 48 dp height", Regex("""TextButton\(onClick = [^\n]*\)\s*\{\s*Text\("(Paste|Restore|Manage|Open all)"\)""").findAll(f).any { !it.value.contains("48.dp") })
+    }
+
+    @Test fun actionsAreOffWhileAReplyIsWrittenAndRestoreNeedsTheOriginal() {
+        assertFalse(DraftBubbleModel.canAct(busy = true, canBind = true))
+        assertTrue(DraftBubbleModel.canAct(busy = false, canBind = true))
+        assertFalse(DraftBubbleModel.canAct(busy = false, canBind = false))
+        assertFalse(DraftBubbleModel.canRestore(false, true, null))
+        assertTrue(DraftBubbleModel.canRestore(false, true, "Chat"))
+    }
+
+    @Test fun deleteAllWordingAndCounting() {
+        val m = DraftsDeleteModel
+        assertEquals("Delete 1 draft?", m.confirmTitle(1))
+        assertEquals("Delete all 3 drafts?", m.confirmTitle(3))
+        assertTrue(m.summary(0, false).startsWith("No drafts"))
+        assertTrue("a failed read is not 'no drafts'", m.summary(0, true).contains("could not be read"))
+        assertEquals("Deleted 3 drafts.", m.result(3, 0))
+        assertEquals("Deleted 1 draft.", m.result(1, 0))
+        assertEquals("Deleted 2. 1 could not be deleted and is still in the list.", m.result(3, 1))
+        assertEquals("Couldn't delete the drafts. They are still in the list.", m.result(2, 2))
+    }
+
+    @Test fun settingsDeleteAllIsConfirmedUsesTheDiscardCallAndTouchesNothingElse() {
+        val card = src("ui/settings/DraftsSettingsCard.kt")
+        assertTrue(card.contains("vm.discardDraft(id)"))
+        assertTrue(card.contains("enabled = drafts.loaded && !drafts.loadFailed && count > 0"))
+        assertTrue(card.contains("AlertDialog("))
+        for (bad in listOf("DataStore", "SettingsRepository", "File(", "delete()", "deleteRecursively")) assertFalse(bad, card.contains(bad))
+        assertTrue(src("ui/settings/SettingsScreens.kt").contains("HubEntry.Drafts -> DraftsSettingsCard(chatVm)"))
     }
 }

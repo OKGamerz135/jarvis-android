@@ -114,6 +114,7 @@ fun SettingsHubScreen(
                         subtitle = if (s == null) "" else "What JARVIS remembers about you. Use memory: ${if (s.memoryEnabled) "on" else "off"}",
                         onClick = onOpenMemory,
                     )
+                    HubEntry.Drafts -> DraftsSettingsCard(chatVm)
                     HubEntry.Providers -> NavCard(
                         title = "AI providers",
                         // The same status model the provider tabs use: configuration and test result are stated separately.
