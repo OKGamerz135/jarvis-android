@@ -15,6 +15,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
@@ -70,7 +71,10 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -283,6 +287,10 @@ fun ChatScreen(
             // Remembered only for the two short "double tap" guards in ComposerPolicy.
             var lastStopAt by remember { mutableStateOf<Long?>(null) }
             var lastSendAt by remember { mutableStateOf<Long?>(null) }
+            // Hint text: moves on only after an accepted send (never by timer, never while typing). Not stored anywhere.
+            val profanity by vm.profanityLevel.collectAsStateWithLifecycle(initialValue = 0)
+            var sentCount by rememberSaveable { mutableIntStateOf(0) }
+            val hintStart = rememberSaveable { kotlin.random.Random.nextInt(ComposerPlaceholder.PER_SET) }
             var tick by remember { mutableIntStateOf(0) }
             LaunchedEffect(lastStopAt) {
                 if (lastStopAt != null) { delay(ComposerPolicy.SEND_AFTER_STOP_GUARD_MS + 30); tick++ }
@@ -301,6 +309,7 @@ fun ChatScreen(
                 val a = actionNow()
                 if (a.button == ComposerButton.Send && a.enabled && vm.send() == SendResult.ACCEPTED) {
                     lastSendAt = SystemClock.elapsedRealtime()
+                    sentCount++
                 }
             }
             val onStop: () -> Unit = {
@@ -314,6 +323,7 @@ fun ChatScreen(
                 input = input,
                 onInput = { vm.onComposerInput(ui.conversation.id, it.take(8000)) },
                 action = actionNow(),
+                hint = ComposerPlaceholder.pick(profanity, sentCount, hintStart),
                 onSend = submit,
                 onStop = onStop,
             )
@@ -327,7 +337,7 @@ fun ChatScreen(
  * It lives inside the chat Column that carries the one imePadding(), so it stays directly above the keyboard.
  */
 @Composable
-private fun ChatComposer(input: String, onInput: (String) -> Unit, action: ComposerAction, onSend: () -> Unit, onStop: () -> Unit) {
+private fun ChatComposer(input: String, onInput: (String) -> Unit, action: ComposerAction, hint: String, onSend: () -> Unit, onStop: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -338,10 +348,21 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+            // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
+            var plusOpen by remember { mutableStateOf(false) }
+            Box(Modifier.align(Alignment.Bottom)) {
+                IconButton(onClick = { plusOpen = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Add, contentDescription = "Add to message", tint = colors.onSurfaceVariant)
+                }
+                DropdownMenu(expanded = plusOpen, onDismissRequest = { plusOpen = false }) {
+                    DropdownMenuItem(text = { Text("Photo from gallery (coming later)") }, enabled = false, onClick = { })
+                    DropdownMenuItem(text = { Text("Take a photo (coming later)") }, enabled = false, onClick = { })
+                }
+            }
             TextField(
                 value = input,
                 onValueChange = onInput,
-                placeholder = { Text("Message JARVIS") },
+                placeholder = { Crossfade(targetState = hint, animationSpec = tween(350), label = "hint") { Text(it) } },
                 modifier = Modifier.weight(1f),
                 maxLines = 6,
                 interactionSource = interaction,

@@ -81,4 +81,14 @@ class ComposerWiringTest {
         assertTrue(t.contains("maxLines = 6"))
         assertTrue(t.contains("shape = JarvisTokens.current.shapes.large"))
     }
+
+    @Test fun theHintFollowsTheSliderMovesOnlyAfterASendAndFades() {
+        val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
+        assertTrue(chat.contains("hint = ComposerPlaceholder.pick(profanity, sentCount, hintStart)"))
+        assertEquals("counted in exactly one place, on an accepted send", 1, Regex("""sentCount\+\+""").findAll(chat).count())
+        assertTrue(chat.indexOf("sentCount++") > chat.indexOf("vm.send() == SendResult.ACCEPTED"))
+        assertTrue(chat.contains("Crossfade(targetState = hint, animationSpec = tween(350)"))
+        assertTrue("no timer drives it", !Regex("""LaunchedEffect\([^)]*(hint|sentCount)""").containsMatchIn(chat))
+        assertTrue("the old fixed text is gone", !chat.contains("Text(\"Message JARVIS\")"))
+    }
 }

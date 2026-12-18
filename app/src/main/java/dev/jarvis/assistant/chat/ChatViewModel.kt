@@ -23,7 +23,9 @@ import dev.jarvis.assistant.providers.QuotaLedgers
 import dev.jarvis.assistant.settings.AndroidKeyBook
 import dev.jarvis.assistant.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -124,6 +126,9 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
      */
     suspend fun hasUsableProvider(): Boolean =
         try { source.snapshot().candidates.any { it.enabled && it.hasKey } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { true } // unknown: don't nag
+
+    /** The profanity slider level (0 to 4), read-only. The message box uses it only to choose its hint text. */
+    val profanityLevel: Flow<Int> = settingsRepo.settings.map { it.profanity }
 
     /** Replaces the newest assistant answer with a fresh one. Only the newest is ever replaced. */
     fun regenerateLast() { runner.regenerateLast() }
