@@ -3,6 +3,9 @@ package dev.jarvis.assistant.ui.settings
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -14,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,10 +36,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.jarvis.assistant.R
 import dev.jarvis.assistant.settings.AliasState
 import dev.jarvis.assistant.settings.AppIcon
 import dev.jarvis.assistant.settings.AppIconModel
+import dev.jarvis.assistant.settings.CustomIconModel
 import dev.jarvis.assistant.ui.components.CardSize
 import dev.jarvis.assistant.ui.components.JarvisCard
 
@@ -64,6 +73,21 @@ fun AppIconCard() {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppIconModel.current(read(context))) }
     var failed by remember { mutableStateOf(false) }
+    var customNote by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    // The system photo picker: no storage permission. The chosen picture is only used to build the shortcut.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { requestCustomIcon(context, uri) }
+                customNote = when (result) {
+                    CustomIconResult.Asked -> CustomIconModel.ASKED
+                    CustomIconResult.Unsupported -> CustomIconModel.UNSUPPORTED
+                    CustomIconResult.Unreadable -> CustomIconModel.UNREADABLE
+                }
+            }
+        }
+    }
     JarvisCard(size = CardSize.Compact) {
         Text("App icon", style = MaterialTheme.typography.titleMedium)
         Text(AppIconModel.HINT, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -104,6 +128,11 @@ fun AppIconCard() {
                 }
             }
         }
+        OutlinedButton(
+            onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Add custom icon to home screen") }
+        customNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (failed) Text("Couldn't change the icon. Nothing was changed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }

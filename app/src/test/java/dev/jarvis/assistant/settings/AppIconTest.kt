@@ -85,3 +85,45 @@ class AppIconTest {
         assertTrue(File(main, "java/dev/jarvis/assistant/ui/settings/SettingsScreens.kt").readText().contains("HubEntry.AppIcon -> AppIconCard()"))
     }
 }
+
+class CustomIconTest {
+    private val main = listOf(File("src/main"), File("app/src/main")).first { File(it, "AndroidManifest.xml").isFile }
+    private fun src(rel: String) = File(main, "java/dev/jarvis/assistant/$rel").readText()
+
+    @Test fun cropIsTheLargestCentredSquareAndNeverStretches() {
+        assertEquals(CustomIconModel.Crop(0, 0, 100), CustomIconModel.centerCrop(100, 100))
+        assertEquals(CustomIconModel.Crop(150, 0, 600), CustomIconModel.centerCrop(900, 600))
+        assertEquals(CustomIconModel.Crop(0, 200, 400), CustomIconModel.centerCrop(400, 800))
+    }
+
+    @Test fun decodeSizeOnlyShrinksAndKeepsTheShape() {
+        assertEquals(800 to 600, CustomIconModel.decodeSize(800, 600))
+        assertEquals(1024 to 512, CustomIconModel.decodeSize(4096, 2048))
+        assertEquals(512 to 1024, CustomIconModel.decodeSize(2000, 4000))
+        val (w, h) = CustomIconModel.decodeSize(100000, 1)
+        assertEquals(1024, w); assertEquals(1, h)
+    }
+
+    @Test fun theVisiblePartIsTwoThirdsOfTheLayerAndCentred() {
+        assertEquals(432, CustomIconModel.LAYER_PX)
+        assertEquals(288, CustomIconModel.VISIBLE_PX)
+        assertEquals(72, CustomIconModel.INSET_PX)
+        assertEquals(CustomIconModel.LAYER_PX, CustomIconModel.INSET_PX * 2 + CustomIconModel.VISIBLE_PX)
+    }
+
+    @Test fun itUsesThePickerAndTheShortcutServiceOnlyAndKeepsNothing() {
+        val shortcut = src("ui/settings/CustomIconShortcut.kt")
+        val card = src("ui/settings/AppIconCard.kt")
+        assertTrue(card.contains("ActivityResultContracts.PickVisualMedia()"))
+        assertTrue(shortcut.contains("requestPinShortcut("))
+        assertTrue(shortcut.contains("Icon.createWithAdaptiveBitmap("))
+        assertTrue(shortcut.contains("isRequestPinShortcutSupported"))
+        for (bad in listOf("openOutputStream", "FileOutputStream", "writeBytes", "filesDir", "DataStore", "SharedPreferences", "compress(")) assertFalse(bad, shortcut.contains(bad))
+        val manifest = File(main, "AndroidManifest.xml").readText()
+        assertFalse(manifest.contains("READ_MEDIA") || manifest.contains("READ_EXTERNAL") || manifest.contains("WRITE_EXTERNAL") || manifest.contains("INSTALL_SHORTCUT"))
+    }
+
+    @Test fun theOriginalIconIsLeftAloneAndSaidSo() {
+        assertTrue(CustomIconModel.ASKED.contains("original JARVIS icon stays"))
+    }
+}
