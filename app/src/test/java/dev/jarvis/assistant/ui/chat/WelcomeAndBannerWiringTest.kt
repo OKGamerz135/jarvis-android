@@ -56,7 +56,7 @@ class WelcomeAndBannerWiringTest {
         assertTrue(meta.contains("clipboard.setText(AnnotatedString(text))"))
         assertTrue(meta.contains("Intent.ACTION_SEND") && meta.contains("\"text/plain\""))
         assertTrue("icon only, with spoken names", meta.contains("contentDescription = if (copied) \"Copied\" else \"Copy message\"") && meta.contains("contentDescription = \"Share message\""))
-        assertTrue("no text buttons", !meta.contains("TextButton"))
+        assertTrue("Copy and Share are icons; the only text button is the unsent-message Retry", Regex("""TextButton\(""").findAll(meta).count() == 1 && meta.contains("TextButton(onClick = onRetryUnsent"))
         assertTrue("the model name lives in the three-dot menu, not on the row", meta.contains("DropdownMenu(expanded = menuOpen") && meta.contains("Text(modelLine,"))
         assertTrue("the menu shows the time", meta.contains("MessageTime.label("))
         assertTrue("Retry only when the screen offers it", meta.contains("if (onRetry != null) {") && meta.contains("DropdownMenuItem(text = { Text(\"Retry\") }"))

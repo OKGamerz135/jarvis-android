@@ -73,6 +73,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
@@ -180,6 +181,8 @@ fun ChatScreen(
                                 m,
                                 ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)),
                                 onRetry = if (i == 0 && m.role != ChatRole.USER && !ui.generating) vm::regenerateLast else null,
+                                // Stays until another message is sent: the newest message is the user's and has no answer yet.
+                                onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) vm::retry else null,
                             )
                         }
                     }
@@ -332,6 +335,23 @@ fun ChatScreen(
 }
 
 /**
+ * The hint on one line, so the box keeps the same height for every sentence. A long sentence shrinks a step at a time
+ * (16 sp down to 12 sp) until it fits; only if it still does not fit is it cut with an ellipsis.
+ */
+@Composable
+private fun HintText(text: String) {
+    var size by remember(text) { mutableFloatStateOf(16f) }
+    Text(
+        text,
+        fontSize = size.sp,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (it.didOverflowWidth && size > 12f) size -= 1f },
+    )
+}
+
+/**
  * One rounded surface holding the text field and a single round button. The button is Send (arrow, filled with the accent)
  * or Stop (square, error container) and is never both: while a reply is generated it is Stop, so tapping it cannot send.
  * It lives inside the chat Column that carries the one imePadding(), so it stays directly above the keyboard.
@@ -362,7 +382,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
             TextField(
                 value = input,
                 onValueChange = onInput,
-                placeholder = { Crossfade(targetState = hint, animationSpec = tween(350), label = "hint") { Text(it) } },
+                placeholder = { Crossfade(targetState = hint, animationSpec = tween(350), label = "hint") { HintText(it) } },
                 modifier = Modifier.weight(1f),
                 maxLines = 6,
                 interactionSource = interaction,
@@ -478,7 +498,7 @@ private fun bubbleShape(mine: Boolean): Shape {
 }
 
 @Composable
-private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?) {
+private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
@@ -492,6 +512,7 @@ private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?) {
                 timeMillis = m.timeMillis,
                 modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
                 onRetry = onRetry,
+                onRetryUnsent = onRetryUnsent,
             )
         }
     }
@@ -585,7 +606,7 @@ private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifi
  * message's plain text exactly as stored. No permission is needed.
  */
 @Composable
-private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?) {
+private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember(text) { mutableStateOf(false) }
@@ -606,6 +627,13 @@ private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRe
                 try { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
             }, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Filled.Share, contentDescription = "Share message", tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+        if (onRetryUnsent != null) {
+            // The newest message has no answer (no internet, no provider, a provider error, the app closed...). This stays,
+            // even after the error banner is dismissed, until another message is sent.
+            TextButton(onClick = onRetryUnsent, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("No reply yet. Retry", color = MaterialTheme.colorScheme.error)
             }
         }
         Box {

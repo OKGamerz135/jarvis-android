@@ -91,4 +91,19 @@ class ComposerWiringTest {
         assertTrue("no timer drives it", !Regex("""LaunchedEffect\([^)]*(hint|sentCount)""").containsMatchIn(chat))
         assertTrue("the old fixed text is gone", !chat.contains("Text(\"Message JARVIS\")"))
     }
+
+    @Test fun theHintStaysOnOneLineAndShrinksBeforeItIsCut() {
+        val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
+        val hint = chat.substring(chat.indexOf("private fun HintText("), chat.indexOf("One rounded surface holding"))
+        assertTrue(hint.contains("maxLines = 1") && hint.contains("softWrap = false") && hint.contains("TextOverflow.Ellipsis"))
+        assertTrue(hint.contains("mutableFloatStateOf(16f)") && hint.contains("it.didOverflowWidth && size > 12f"))
+        assertTrue(chat.contains("HintText(it)"))
+    }
+
+    @Test fun anUnansweredNewestMessageAlwaysOffersRetryUntilAnotherMessageIsSent() {
+        val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
+        assertTrue(chat.contains("onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) vm::retry else null"))
+        assertTrue("it does not depend on the error banner", !chat.substring(chat.indexOf("onRetryUnsent = if"), chat.indexOf("onRetryUnsent = if") + 200).contains("problem"))
+        assertTrue(chat.contains("Text(\"No reply yet. Retry\""))
+    }
 }
