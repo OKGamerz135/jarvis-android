@@ -115,6 +115,7 @@ fun SettingsHubScreen(
                         onClick = onOpenMemory,
                     )
                     HubEntry.Drafts -> DraftsSettingsCard(chatVm)
+                    HubEntry.AppIcon -> AppIconCard()
                     HubEntry.Providers -> NavCard(
                         title = "AI providers",
                         // The same status model the provider tabs use: configuration and test result are stated separately.
