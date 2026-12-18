@@ -102,7 +102,7 @@ class ComposerWiringTest {
 
     @Test fun anUnansweredNewestMessageAlwaysOffersRetryUntilAnotherMessageIsSent() {
         val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
-        assertTrue(chat.contains("onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) vm::retry else null"))
+        assertTrue(chat.contains("onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) ({ vm.retry() }) else null"))
         assertTrue("it does not depend on the error banner", !chat.substring(chat.indexOf("onRetryUnsent = if"), chat.indexOf("onRetryUnsent = if") + 200).contains("problem"))
         assertTrue(chat.contains("Text(\"No reply yet. Retry\""))
     }

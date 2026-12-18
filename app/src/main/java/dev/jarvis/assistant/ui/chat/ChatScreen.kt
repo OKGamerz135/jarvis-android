@@ -182,7 +182,7 @@ fun ChatScreen(
                                 ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)),
                                 onRetry = if (i == 0 && m.role != ChatRole.USER && !ui.generating) vm::regenerateLast else null,
                                 // Stays until another message is sent: the newest message is the user's and has no answer yet.
-                                onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) vm::retry else null,
+                                onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) ({ vm.retry() }) else null,
                             )
                         }
                     }
