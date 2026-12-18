@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,6 +36,8 @@ import dev.jarvis.assistant.ui.components.ScreenContainer
 import dev.jarvis.assistant.ui.components.SectionHeader
 import java.time.Instant
 import java.time.ZoneId
+
+private const val REPORT_URL = "https://github.com/OKGamerz135/jarvis-android/issues/new"
 
 @Composable
 fun DiagnosticsScreen(modifier: Modifier = Modifier) {
@@ -69,6 +73,14 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 copied = true
             }) { Text("Copy log") }
             OutlinedButton(enabled = entries.isNotEmpty(), onClick = { saved = null; saveAs.launch("jarvis-diagnostics.txt") }) { Text("Download log") }
+            OutlinedButton(onClick = {
+                // Opens the project's new-issue page in the browser. Nothing is sent from the app; paste the copied log there if useful.
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPORT_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    Log.w("Diagnostics", "no app can open the report page: ${e.javaClass.simpleName}")
+                }
+            }) { Text("Report a problem") }
             OutlinedButton(enabled = entries.isNotEmpty(), onClick = { DiagnosticsLog.clear(); copied = false }) {
                 Text("Clear")
             }

@@ -79,4 +79,11 @@ class MemoryDiagnosticsWiringTest {
         assertTrue("same text as the screen and the copy", Regex("""DiagnosticsFormat\.toText\(""").findAll(diagnostics).count() == 1)
         assertTrue("no storage permission", !File("src/main/AndroidManifest.xml").exists() || !File("src/main/AndroidManifest.xml").readText().contains("STORAGE"))
     }
+
+    @Test fun reportOpensTheIssuePageInTheBrowserAndSendsNothingItself() {
+        assertTrue(diagnostics.contains("private const val REPORT_URL = \"https://github.com/OKGamerz135/jarvis-android/issues/new\""))
+        assertTrue(diagnostics.contains("Intent(Intent.ACTION_VIEW, Uri.parse(REPORT_URL))"))
+        assertTrue(diagnostics.contains("Text(\"Report a problem\")"))
+        assertTrue("the log text is not put into the address", !Regex("""REPORT_URL\s*\+""").containsMatchIn(diagnostics) && !diagnostics.contains("EXTRA_TEXT"))
+    }
 }
