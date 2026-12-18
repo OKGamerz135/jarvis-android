@@ -108,6 +108,9 @@ import dev.jarvis.assistant.ui.components.NoticeKind
 import dev.jarvis.assistant.ui.layout.ResponsiveLayout
 import dev.jarvis.assistant.ui.layout.contentMaxWidth
 import dev.jarvis.assistant.ui.layout.rememberWidthClass
+import dev.jarvis.assistant.ui.orb.JarvisOrb
+import dev.jarvis.assistant.ui.orb.OrbModel
+import dev.jarvis.assistant.ui.orb.OrbState
 import dev.jarvis.assistant.ui.theme.rememberReducedMotion
 import dev.jarvis.assistant.ui.theme.JarvisChat
 import dev.jarvis.assistant.ui.theme.JarvisTokens
@@ -140,6 +143,16 @@ fun ChatScreen(
     }
     val messages = ui.conversation.messages
     val streaming = ui.streaming
+    // The thinking orb is shown for at least OrbModel.MIN_THINKING_MS before streamed words appear, so it can be seen.
+    val reducedMotion = rememberReducedMotion()
+    var wordsRevealed by remember { mutableStateOf(true) }
+    LaunchedEffect(ui.generating) {
+        wordsRevealed = !ui.generating || OrbModel.revealText(0L, reducedMotion)
+        if (!wordsRevealed) {
+            delay(OrbModel.MIN_THINKING_MS)
+            wordsRevealed = true
+        }
+    }
 
     // The list is reversed (newest at the bottom, anchored there), so index 0 is the newest item.
     LaunchedEffect(ui.conversation.id, messages.size, ui.generating) {
@@ -164,6 +177,15 @@ fun ChatScreen(
                     WelcomeState(ui.preferredProvider?.let { vm.labelOf(it) })
                     if (providerConnected == false) SetupPrompt(onOpenProvider, Modifier.align(Alignment.BottomCenter))
                 } else {
+                    // Resting behind the conversation; red while a failed request's message is on screen. Bubbles are opaque, so
+                    // it never sits between a reader and the words.
+                    if (!ui.generating) {
+                        JarvisOrb(
+                            OrbModel.stateFor(generating = false, hasText = false, problem = ui.problem != null),
+                            Modifier.align(Alignment.Center).graphicsLayer { alpha = 0.55f },
+                            size = OrbModel.BEHIND_DP.dp,
+                        )
+                    }
                     LazyColumn(
                         state = listState,
                         reverseLayout = true,
@@ -174,7 +196,7 @@ fun ChatScreen(
                         val newestFirst = messages.asReversed()
                         if (ui.generating) {
                             val gap = ConversationLayout.gapDp(messages.lastOrNull()?.let(::senderOf), Sender.Assistant)
-                            item(key = "live") { LiveBubble(streaming, ui.note, gap) }
+                            item(key = "live") { LiveBubble(streaming.takeIf { wordsRevealed }, ui.note, gap) }
                         }
                         itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                             Bubble(
@@ -481,6 +503,8 @@ private fun WelcomeState(providerLabel: String?) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+        // The marble, resting under the words.
+        JarvisOrb(OrbState.Idle, Modifier.padding(top = 28.dp))
     }
 }
 
@@ -523,9 +547,15 @@ private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = Alignment.CenterStart) {
         val cap = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp)
         if (!text.isNullOrEmpty()) {
-            BubbleBody(mine = false, text = text, interrupted = false, streaming = true, modifier = cap)
+            Row(verticalAlignment = Alignment.Top) {
+                // The small ball the words come out of.
+                JarvisOrb(OrbState.Responding, Modifier.padding(top = 14.dp, end = 8.dp), size = OrbModel.COMPACT_DP.dp, compact = true)
+                BubbleBody(mine = false, text = text, interrupted = false, streaming = true, modifier = cap)
+            }
         } else {
             val chat = JarvisChat.colors
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            JarvisOrb(OrbState.Thinking, size = OrbModel.MARBLE_DP.dp)
             Surface(
                 shape = bubbleShape(mine = false),
                 color = chat.assistantFill,
@@ -542,6 +572,7 @@ private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
                     // The words already say what is happening, so with animations turned off the dots are simply left out.
                     if (!rememberReducedMotion()) ThinkingDots()
                 }
+            }
             }
         }
     }
