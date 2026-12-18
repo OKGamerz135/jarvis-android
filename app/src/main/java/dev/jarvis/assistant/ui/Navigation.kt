@@ -15,6 +15,7 @@ enum class Screen(val title: String) {
     Diagnostics("Diagnostics log"),
     Memory("Memory"),
     Appearance("Appearance"),
+    FutureUpdates("Future updates"),
 }
 
 /** The two tabs on the AI providers screen. */

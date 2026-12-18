@@ -82,6 +82,7 @@ fun SettingsHubScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenMemory: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenFutureUpdates: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = viewModel(),
     testVm: ConnectionTestViewModel = viewModel(),
@@ -133,6 +134,11 @@ fun SettingsHubScreen(
                         title = "Diagnostics log",
                         subtitle = "Metadata of recent AI calls. No keys, prompts or replies.",
                         onClick = onOpenDiagnostics,
+                    )
+                    HubEntry.FutureUpdates -> NavCard(
+                        title = "Future updates",
+                        subtitle = "What is planned. Nothing here works yet.",
+                        onClick = onOpenFutureUpdates,
                     )
                     HubEntry.Updates -> UpdateSection()
                 }

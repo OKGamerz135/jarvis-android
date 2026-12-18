@@ -9,7 +9,7 @@ enum class HubGroup(val title: String) {
 }
 
 /** Everything that appears on the hub. [Updates] is the app-update card. */
-enum class HubEntry { PersonalIntelligence, Memory, Providers, Appearance, Diagnostics, Updates }
+enum class HubEntry { PersonalIntelligence, Memory, Providers, Appearance, Diagnostics, FutureUpdates, Updates }
 
 /** What the Settings hub shows, as plain functions with no Android types so the JVM can test it. */
 object SettingsHubModel {
@@ -18,7 +18,7 @@ object SettingsHubModel {
         HubGroup.Assistant to listOf(HubEntry.PersonalIntelligence, HubEntry.Memory),
         HubGroup.Connections to listOf(HubEntry.Providers),
         HubGroup.Look to listOf(HubEntry.Appearance),
-        HubGroup.Support to listOf(HubEntry.Diagnostics, HubEntry.Updates),
+        HubGroup.Support to listOf(HubEntry.Diagnostics, HubEntry.FutureUpdates, HubEntry.Updates),
     )
 
     /** Shown before the saved choice has been read, and whenever it could not be read. */

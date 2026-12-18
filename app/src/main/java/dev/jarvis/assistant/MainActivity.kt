@@ -59,6 +59,7 @@ import dev.jarvis.assistant.ui.chat.DraftsScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
 import dev.jarvis.assistant.ui.settings.DiagnosticsScreen
+import dev.jarvis.assistant.ui.settings.FutureUpdatesScreen
 import dev.jarvis.assistant.ui.settings.MemoryScreen
 import dev.jarvis.assistant.ui.settings.PersonalIntelligenceScreen
 import dev.jarvis.assistant.ui.NavState
@@ -240,6 +241,7 @@ private fun JarvisApp() {
                 onOpenDiagnostics = { nav = nav.open(Screen.Diagnostics) },
                 onOpenMemory = { nav = nav.open(Screen.Memory) },
                 onOpenAppearance = { nav = nav.open(Screen.Appearance) },
+                onOpenFutureUpdates = { nav = nav.open(Screen.FutureUpdates) },
                 modifier = modifier,
             )
             Screen.PersonalIntelligence -> PersonalIntelligenceScreen(modifier)
@@ -267,6 +269,7 @@ private fun JarvisApp() {
             Screen.Diagnostics -> DiagnosticsScreen(modifier)
             Screen.Memory -> MemoryScreen(modifier)
             Screen.Appearance -> AppearanceStudioScreen(modifier)
+            Screen.FutureUpdates -> FutureUpdatesScreen(modifier)
         }
     }
 }
