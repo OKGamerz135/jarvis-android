@@ -46,3 +46,14 @@ internal object DraftsDeleteModel {
         else -> "Deleted ${total - failed}. $failed could not be deleted and ${if (failed == 1) "is" else "are"} still in the list."
     }
 }
+
+/**
+ * Timing for the launch popup's exit. [q1] runs 0..1 over the first half of the animation (the card narrows into a circle),
+ * [q2] over the second half (the circle shrinks until it can't be seen), and the card fades out at the very end.
+ */
+internal object PopupMotion {
+    fun q1(p: Float): Float = (p / 0.5f).coerceIn(0f, 1f)
+    fun q2(p: Float): Float = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    fun fade(p: Float): Float = 1f - ((p - 0.7f) / 0.3f).coerceIn(0f, 1f)
+    fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+}

@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,34 +55,27 @@ import dev.jarvis.assistant.chat.drafts.DraftStatus
 import java.time.ZoneId
 import java.util.Locale
 
-/** Offered once at launch. Open goes to the Drafts screen; Not now only closes it. Nothing is changed or deleted. */
-@Composable
-internal fun DraftLaunchPopup(count: Int, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Unsent drafts") },
-        text = { Text(DraftBubbleModel.popupText(count)) },
-        confirmButton = { TextButton(onClick = onOpen) { Text("Open drafts") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
-    )
-}
-
 /**
  * DM-01 S2 and S3. A small pill that grows into a mini list of drafts and shrinks back, like an app opening and closing.
  * Paste, Restore and Discard use the same calls as the Drafts screen; nothing here sends a draft, and the in-app list needs
  * no permission. A draft that needs more than that (unreadable, send not checked) is handled on the Drafts screen.
  */
 @Composable
-internal fun DraftBubble(vm: ChatViewModel, onOpenDrafts: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DraftBubble(
+    vm: ChatViewModel,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onOpenDrafts: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val drafts by vm.draftState.collectAsStateWithLifecycle()
     val chat by vm.state.collectAsStateWithLifecycle()
     val count = drafts.items.size
-    var expanded by rememberSaveable { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var pendingDiscard by remember { mutableStateOf<DraftItem?>(null) }
     // The list goes away with the last draft, so the next draft starts from a closed bubble.
-    LaunchedEffect(count) { if (count == 0) { expanded = false; message = null } }
-    BackHandler(enabled = expanded) { expanded = false }
+    LaunchedEffect(count) { if (count == 0) { onExpandedChange(false); message = null } }
+    BackHandler(enabled = expanded) { onExpandedChange(false) }
 
     AnimatedVisibility(
         visible = count > 0,
@@ -111,7 +103,7 @@ internal fun DraftBubble(vm: ChatViewModel, onOpenDrafts: () -> Unit, modifier: 
                         Modifier
                             .heightIn(min = 48.dp)
                             .semantics(mergeDescendants = true) { contentDescription = DraftBubbleModel.bubbleDescription(count) }
-                            .clickable(role = Role.Button) { expanded = true }
+                            .clickable(role = Role.Button) { onExpandedChange(true) }
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -125,10 +117,10 @@ internal fun DraftBubble(vm: ChatViewModel, onOpenDrafts: () -> Unit, modifier: 
                         busy = chat.generating,
                         message = message,
                         count = count,
-                        onClose = { expanded = false },
-                        onOpenDrafts = { expanded = false; onOpenDrafts() },
-                        onPaste = { item -> vm.pasteDraft(item.id) { err -> if (err == null) expanded = false else message = err } },
-                        onRestore = { item -> vm.restoreDraft(item.id) { err -> if (err == null) expanded = false else message = err } },
+                        onClose = { onExpandedChange(false) },
+                        onOpenDrafts = { onExpandedChange(false); onOpenDrafts() },
+                        onPaste = { item -> vm.pasteDraft(item.id) { err -> if (err == null) onExpandedChange(false) else message = err } },
+                        onRestore = { item -> vm.restoreDraft(item.id) { err -> if (err == null) onExpandedChange(false) else message = err } },
                         onDiscard = { item -> pendingDiscard = item },
                     )
                 }

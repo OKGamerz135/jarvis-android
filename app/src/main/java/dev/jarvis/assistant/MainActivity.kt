@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -57,7 +56,7 @@ import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
 import dev.jarvis.assistant.ui.chat.DraftBubble
 import dev.jarvis.assistant.ui.chat.DraftBubbleModel
-import dev.jarvis.assistant.ui.chat.DraftLaunchPopup
+import dev.jarvis.assistant.ui.chat.DraftLaunchOverlay
 import dev.jarvis.assistant.ui.chat.DraftsScreen
 import dev.jarvis.assistant.ui.chat.HistoryScreen
 import dev.jarvis.assistant.ui.settings.AppearanceStudioScreen
@@ -190,6 +189,7 @@ private fun JarvisApp() {
     val draftState by chatVm.draftState.collectAsStateWithLifecycle()
     // The launch popup (DM-01 S2) is offered once per launch; saved with the screen state so rotation never repeats it.
     var launchPopupHandled by rememberSaveable { mutableStateOf(false) }
+    var draftListOpen by rememberSaveable { mutableStateOf(false) }
     val registry = viewModel<SettingsViewModel>().registry
     val screen = nav.current
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
@@ -216,14 +216,6 @@ private fun JarvisApp() {
                         } else {
                             TextButton(onClick = { nav = nav.open(Screen.History) }) { Text("Chats") }
                         }
-                        val draftCount = draftState.items.size
-                        if (compactActions()) {
-                            IconButton(onClick = { nav = nav.open(Screen.Drafts) }) {
-                                Icon(Icons.Filled.Edit, contentDescription = if (draftCount > 0) "Drafts, $draftCount" else "Drafts")
-                            }
-                        } else {
-                            TextButton(onClick = { nav = nav.open(Screen.Drafts) }) { Text(if (draftCount > 0) "Drafts ($draftCount)" else "Drafts") }
-                        }
                         IconButton(onClick = { chatVm.newChat() }) {
                             Icon(Icons.Filled.Add, contentDescription = "New chat")
                         }
@@ -241,14 +233,16 @@ private fun JarvisApp() {
                 ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier)
                 DraftBubble(
                     vm = chatVm,
+                    expanded = draftListOpen,
+                    onExpandedChange = { draftListOpen = it },
                     onOpenDrafts = { nav = nav.open(Screen.Drafts) },
                     modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
                 )
                 if (DraftBubbleModel.showLaunchPopup(draftState.loaded, draftState.loadFailed, draftState.items.size, launchPopupHandled)) {
-                    DraftLaunchPopup(
+                    DraftLaunchOverlay(
                         count = draftState.items.size,
-                        onOpen = { launchPopupHandled = true; nav = nav.open(Screen.Drafts) },
-                        onDismiss = { launchPopupHandled = true },
+                        onOpenList = { draftListOpen = true },
+                        onFinished = { launchPopupHandled = true },
                     )
                 }
             }

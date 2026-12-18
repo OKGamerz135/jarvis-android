@@ -30,10 +30,35 @@ class DraftBubbleTest {
     @Test fun thePiecesAreWiredOnHomeOnly() {
         val main = src("MainActivity.kt")
         assertTrue(main.contains("var launchPopupHandled by rememberSaveable { mutableStateOf(false) }"))
-        assertTrue(main.contains("vm = chatVm,"))
+        assertTrue(main.contains("var draftListOpen by rememberSaveable { mutableStateOf(false) }"))
+        assertTrue(main.contains("expanded = draftListOpen,"))
+        assertTrue(main.contains("onExpandedChange = { draftListOpen = it },"))
         assertTrue(main.contains("onOpenDrafts = { nav = nav.open(Screen.Drafts) },"))
-        assertTrue(main.contains("onOpen = { launchPopupHandled = true; nav = nav.open(Screen.Drafts) }"))
-        assertTrue(main.contains("onDismiss = { launchPopupHandled = true }"))
+        assertTrue("Open drafts opens the list, not the screen", main.contains("onOpenList = { draftListOpen = true },"))
+        assertTrue(main.contains("onFinished = { launchPopupHandled = true },"))
+    }
+
+    @Test fun thereIsOnlyOneDraftsEntryOnHomeAndItIsTheBubble() {
+        val main = src("MainActivity.kt")
+        assertFalse(main.contains("Drafts (\$draftCount)"))
+        assertFalse(main.contains("contentDescription = if (draftCount > 0)"))
+        assertTrue("the Chats action is still there", main.contains("TextButton(onClick = { nav = nav.open(Screen.History) }) { Text(\"Chats\") }"))
+        assertTrue("the Drafts screen is still reachable (from the bubble's Open all)", main.contains("Screen.Drafts -> DraftsScreen("))
+    }
+
+    @Test fun theLaunchPopupAnimatesIntoTheListOrShrinksAwayAndNothingIsChanged() {
+        val f = src("ui/chat/DraftLaunchOverlay.kt")
+        for (needle in listOf("PopupExit.ToList", "PopupExit.Vanish", "NarrowingShape", "BackHandler(enabled = exit == PopupExit.None)", "if (kind == PopupExit.ToList) onOpenList()")) assertTrue(needle, f.contains(needle))
+        for (bad in listOf("vm.", "ChatViewModel", "discard", "SettingsRepository", "DataStore")) assertFalse(bad, f.contains(bad))
+        assertTrue(f.contains("heightIn(min = 48.dp)"))
+    }
+
+    @Test fun popupMotionRunsInTwoHalvesAndFadesAtTheEnd() {
+        val m = PopupMotion
+        assertEquals(0f, m.q1(0f), 0f); assertEquals(1f, m.q1(0.5f), 0f); assertEquals(1f, m.q1(1f), 0f)
+        assertEquals(0f, m.q2(0.5f), 0f); assertEquals(1f, m.q2(1f), 0f)
+        assertEquals(1f, m.fade(0.7f), 0f); assertEquals(0f, m.fade(1f), 0f)
+        assertEquals(5f, m.lerp(0f, 10f, 0.5f), 0f)
     }
 
     @Test fun noPermissionOverlayOrStorageAndOnlyTheExistingDraftCallsAreUsed() {
@@ -51,7 +76,7 @@ class DraftBubbleTest {
         val f = src("ui/chat/DraftBubble.kt")
         assertTrue(f.contains("AnimatedContent("))
         assertTrue(f.contains("SizeTransform(clip = true)"))
-        assertTrue(f.contains("BackHandler(enabled = expanded) { expanded = false }"))
+        assertTrue(f.contains("BackHandler(enabled = expanded) { onExpandedChange(false) }"))
         assertTrue("discard is confirmed before anything is deleted", f.contains("Discard this draft?"))
         assertTrue(f.contains("contentDescription = \"Close drafts\""))
     }
