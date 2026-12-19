@@ -50,7 +50,7 @@ class OrbColorTest {
     @Test fun theOrbReadsItFromOneAppWideValueAndErrorStaysRed() {
         val orb = src("ui/orb/JarvisOrb.kt")
         assertTrue(orb.contains("if (state == OrbState.Error) MaterialTheme.colorScheme.error else (LocalOrbColor.current ?: MaterialTheme.colorScheme.primary)"))
-        assertTrue(src("MainActivity.kt").contains("LocalOrbColor provides orbColor.color?.let { Color(it) }"))
+        assertTrue(src("MainActivity.kt").contains("LocalOrbColor provides orbColor.color?.let { androidx.compose.ui.graphics.Color(it) }"))
         assertTrue(src("ui/settings/AppearanceStudioScreen.kt").contains("OrbColorCard(vm)"))
         val card = src("ui/settings/OrbColorCard.kt")
         assertTrue(card.contains("Use theme colour"))

@@ -49,7 +49,18 @@ class SettingsRepository(context: Context) {
         store.edit { if (argb == null) it.remove(ORB_COLOR) else it[ORB_COLOR] = OrbColorCodec.encode(argb) }
     }
 
+    /** Whether the onboarding tour was finished or skipped. Reading never writes; a missing value means "not yet". */
+    val onboardingDone: Flow<Boolean> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[ONBOARDING_DONE] ?: false }
+
+    /** A separate single-key write, like [setAppearance]: no other setting is touched. */
+    suspend fun setOnboardingDone(done: Boolean) {
+        store.edit { it[ONBOARDING_DONE] = done }
+    }
+
     private companion object {
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ORB_COLOR = stringPreferencesKey(OrbColorCodec.KEY_NAME)
         val APPEARANCE = stringPreferencesKey(AppearanceCodec.KEY_NAME)
         val PERSONALITY = stringPreferencesKey("personality")

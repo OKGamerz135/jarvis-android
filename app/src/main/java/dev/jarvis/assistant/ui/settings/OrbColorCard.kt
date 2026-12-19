@@ -53,7 +53,7 @@ fun OrbColorCard(vm: AppearanceViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            CompositionLocalProvider(LocalOrbColor provides shown?.let { Color(it) } ?: LocalOrbColor.current) {
+            CompositionLocalProvider(LocalOrbColor provides (shown?.let { Color(it) } ?: LocalOrbColor.current)) {
                 JarvisOrb(OrbState.Idle, size = 150.dp)
             }
         }

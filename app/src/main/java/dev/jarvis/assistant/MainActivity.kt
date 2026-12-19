@@ -34,8 +34,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import dev.jarvis.assistant.settings.OnboardingViewModel
+import dev.jarvis.assistant.ui.tour.LocalTourAnchors
+import dev.jarvis.assistant.ui.tour.OnboardingModel
+import dev.jarvis.assistant.ui.tour.TourAnchor
+import dev.jarvis.assistant.ui.tour.TourAnchors
+import dev.jarvis.assistant.ui.tour.TourHost
+import dev.jarvis.assistant.ui.tour.tourAnchor
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
 import dev.jarvis.assistant.ui.orb.LocalOrbColor
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -118,7 +124,7 @@ class MainActivity : ComponentActivity() {
             val theme = remember(themeState) { activeThemeFor(themeState) }
             val orbColor by appearance.orbColor.collectAsStateWithLifecycle()
             JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme) {
-                CompositionLocalProvider(LocalOrbColor provides orbColor.color?.let { Color(it) }) {
+                CompositionLocalProvider(LocalOrbColor provides orbColor.color?.let { androidx.compose.ui.graphics.Color(it) }) {
                     JarvisApp()
                 }
             }
@@ -198,9 +204,17 @@ private fun JarvisApp() {
     var draftListOpen by rememberSaveable { mutableStateOf(false) }
     val registry = viewModel<SettingsViewModel>().registry
     val screen = nav.current
+    // The onboarding tour (see ui/tour): starts by itself once, when the saved flag says it was never finished or skipped.
+    val onboardingVm: OnboardingViewModel = viewModel()
+    val onboarding by onboardingVm.state.collectAsStateWithLifecycle()
+    val tourAnchors = remember { TourAnchors() }
+    var tourStep by rememberSaveable { mutableStateOf(-1) }
+    LaunchedEffect(onboarding.done) { if (OnboardingModel.shouldAutoStart(onboarding.done) && tourStep < 0) tourStep = 0 }
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
+    CompositionLocalProvider(LocalTourAnchors provides tourAnchors) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -225,7 +239,7 @@ private fun JarvisApp() {
                         IconButton(onClick = { chatVm.newChat() }) {
                             Icon(Icons.Filled.Add, contentDescription = "New chat")
                         }
-                        IconButton(onClick = { nav = nav.open(Screen.Settings) }) {
+                        IconButton(onClick = { nav = nav.open(Screen.Settings) }, modifier = Modifier.tourAnchor(TourAnchor.SettingsButton)) {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings")
                         }
                     }
@@ -261,6 +275,7 @@ private fun JarvisApp() {
                 onOpenMemory = { nav = nav.open(Screen.Memory) },
                 onOpenAppearance = { nav = nav.open(Screen.Appearance) },
                 onOpenFutureUpdates = { nav = nav.open(Screen.FutureUpdates) },
+                onReplayTour = { tourStep = 0 },
                 modifier = modifier,
             )
             Screen.PersonalIntelligence -> PersonalIntelligenceScreen(modifier)
@@ -290,5 +305,24 @@ private fun JarvisApp() {
             Screen.Appearance -> AppearanceStudioScreen(modifier)
             Screen.FutureUpdates -> FutureUpdatesScreen(modifier)
         }
+    }
+    if (tourStep >= 0) {
+        TourHost(
+            step = tourStep,
+            anchors = tourAnchors,
+            onStep = { tourStep = it },
+            onNavigate = { target ->
+                if (nav.current != target) {
+                    nav = when (target) {
+                        Screen.Settings -> NavState().open(Screen.Settings)
+                        Screen.Providers -> NavState().open(Screen.Settings).open(Screen.Providers)
+                        else -> NavState()
+                    }
+                }
+            },
+            onFinish = { tourStep = -1; onboardingVm.markDone() },
+        )
+    }
+    }
     }
 }

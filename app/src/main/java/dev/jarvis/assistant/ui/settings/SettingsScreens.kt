@@ -67,6 +67,8 @@ import dev.jarvis.assistant.ui.components.ChipGroup
 import dev.jarvis.assistant.ui.components.JarvisCard
 import dev.jarvis.assistant.ui.components.LoadingState
 import dev.jarvis.assistant.ui.components.NavCard
+import dev.jarvis.assistant.ui.tour.TourAnchor
+import dev.jarvis.assistant.ui.tour.tourAnchor
 import dev.jarvis.assistant.ui.components.ScreenContainer
 import dev.jarvis.assistant.ui.components.SectionHeader
 import dev.jarvis.assistant.ui.components.SliderRow
@@ -83,6 +85,7 @@ fun SettingsHubScreen(
     onOpenMemory: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFutureUpdates: () -> Unit,
+    onReplayTour: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = viewModel(),
     testVm: ConnectionTestViewModel = viewModel(),
@@ -108,6 +111,7 @@ fun SettingsHubScreen(
                         title = "Personal Intelligence",
                         subtitle = if (s == null) "" else "${s.personality.label}, humour: ${Humour.of(s.humour).label}, profanity: ${Profanity.of(s.profanity).label}",
                         onClick = onOpenPersonalIntelligence,
+                        modifier = Modifier.tourAnchor(TourAnchor.PersonalityRow),
                     )
                     HubEntry.Memory -> NavCard(
                         title = "Memory",
@@ -126,11 +130,18 @@ fun SettingsHubScreen(
                             s.failoverEnabled,
                         ),
                         onClick = onOpenProvider,
+                        modifier = Modifier.tourAnchor(TourAnchor.ProvidersRow),
                     )
                     HubEntry.Appearance -> NavCard(
                         title = "Appearance",
                         subtitle = SettingsHubModel.appearanceSubtitle(appearance, appearanceThemes),
                         onClick = onOpenAppearance,
+                        modifier = Modifier.tourAnchor(TourAnchor.AppearanceRow),
+                    )
+                    HubEntry.Tour -> NavCard(
+                        title = "Replay the tour",
+                        subtitle = "A short walk through setting JARVIS up.",
+                        onClick = onReplayTour,
                     )
                     HubEntry.Diagnostics -> NavCard(
                         title = "Diagnostics log",

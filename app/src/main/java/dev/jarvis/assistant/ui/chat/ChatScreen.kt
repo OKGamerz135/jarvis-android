@@ -111,6 +111,8 @@ import dev.jarvis.assistant.ui.layout.rememberWidthClass
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import dev.jarvis.assistant.ui.orb.JarvisOrb
+import dev.jarvis.assistant.ui.tour.TourAnchor
+import dev.jarvis.assistant.ui.tour.tourAnchor
 import dev.jarvis.assistant.ui.orb.OrbChoreography
 import dev.jarvis.assistant.ui.orb.OrbModel
 import dev.jarvis.assistant.ui.orb.OrbState
@@ -391,7 +393,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
         shape = JarvisTokens.current.shapes.large,
         color = colors.surfaceContainerHigh,
         border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer),
     ) {
         Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
