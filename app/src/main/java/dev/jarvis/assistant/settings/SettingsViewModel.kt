@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.jarvis.assistant.providers.ProviderId
 import dev.jarvis.assistant.providers.ProviderRegistry
 import dev.jarvis.assistant.providers.providerRegistry
+import dev.jarvis.assistant.providers.toAiProviderOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,9 +59,18 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun saveKey(provider: ProviderId, key: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                // Read BEFORE saving, so "was another provider already usable?" is not answered by the key just saved.
+                val usableBefore = keys.states().filterValues { it == KeyState.USABLE }.keys
                 val stored = keys.save(provider, key.filterNot { it.isWhitespace() })
                 _notice.value = KeyNotice.saved(provider, stored)
-                if (stored) KeyChanges.changed(provider)
+                if (stored) {
+                    KeyChanges.changed(provider)
+                    // The first key you add makes that provider the preferred one; a later key never moves a working choice.
+                    provider.toAiProviderOrNull()?.let { target ->
+                        val otherUsable = usableBefore.any { it != provider }
+                        repo.update { PreferredOnFirstKey.apply(it, target, otherUsable) }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
