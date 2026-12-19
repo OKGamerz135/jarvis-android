@@ -15,14 +15,14 @@ import java.io.File
 
 class ThemePresetsTest {
     private fun c(rgb: Int) = rgb or (0xFF shl 24)
-    private val xml = ColorPair(c(0x060B1A), c(0xF4F8FC))
+    private val xml = ColorPair(c(0x000000), c(0xF4F8FC))
     private val resolve = { raw: String? -> ThemeResolver.resolve(raw, emptyList(), xml) }
 
     private fun resFile() = listOf(File("src/main/res/values/colors.xml"), File("app/src/main/res/values/colors.xml")).first { it.isFile }.readText()
 
     @Test fun theTestBackgroundsAreTheXmlBackgrounds() {
         val x = resFile()
-        assertTrue(x.contains("""<color name="jarvis_background_dark">#060B1A</color>"""))
+        assertTrue(x.contains("""<color name="jarvis_background_dark">#000000</color>"""))
         assertTrue(x.contains("""<color name="jarvis_background_light">#F4F8FC</color>"""))
     }
 
@@ -117,9 +117,10 @@ class ThemePresetsTest {
         for (p in ThemePresets.all) assertEquals(p.name, emptyList<String>(), report(p.id).blocked.map { "${it.mode} ${it.check.id} %.2f".format(it.ratio) })
     }
 
-    @Test fun jarvisWarningsAreExactlyTheTwoKnownBaselineOnes() {
+    @Test fun jarvisWarningsAreExactlyTheOneKnownBaselineOne() {
+        // 19 Dec: the neutral black dark palette lifted Dark outlineVariant to 3:1 on surfaceContainerHighest, so only the Light one remains.
         assertEquals(
-            listOf("Dark outlineVariant/surfaceContainerHighest", "Light outlineVariant/surfaceContainerHighest"),
+            listOf("Light outlineVariant/surfaceContainerHighest"),
             report("jarvis").warnings.map { "${it.mode} ${it.check.id}" },
         )
     }

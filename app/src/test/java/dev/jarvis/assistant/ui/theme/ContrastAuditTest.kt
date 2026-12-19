@@ -17,7 +17,7 @@ class ContrastAuditTest {
 
     /** The shipped JARVIS palette with the D-4 chat mapping, exactly as the app renders it today. */
     private fun jarvisLiteral() = listOf(
-        JarvisPalettes.dark(c(0x060B1A)).let { DerivedTheme(PaletteMode.Dark, it, ChatPalette.defaultFor(it), emptyList()) },
+        JarvisPalettes.dark(c(0x000000)).let { DerivedTheme(PaletteMode.Dark, it, ChatPalette.defaultFor(it), emptyList()) },
         JarvisPalettes.light(c(0xF4F8FC)).let { DerivedTheme(PaletteMode.Light, it, ChatPalette.defaultFor(it), emptyList()) },
     )
 
@@ -58,12 +58,13 @@ class ContrastAuditTest {
         assertEquals(emptyList<String>(), report.blocked.map { "${it.mode} ${it.check.id}" })
     }
 
-    @Test fun theShippedJarvisPaletteHasExactlyTwoKnownEdgeWarnings() {
+    @Test fun theShippedJarvisPaletteHasExactlyOneKnownEdgeWarning() {
+        // 19 Dec: the dark palette became neutral grey on pure black and its outlineVariant now clears 3:1, so only the Light warning remains.
         // Recorded baseline, not changed by D-5: outlineVariant is 2.97 and 2.98 on surfaceContainerHighest (the D-4 tests hold it
         // to 3:1 on surfaceContainerHigh, the surface actually used by the bubbles). The palette stays byte-identical.
         val report = ContrastAudit.auditThemes(jarvisLiteral())
         assertEquals(
-            listOf("Dark outlineVariant/surfaceContainerHighest", "Light outlineVariant/surfaceContainerHighest"),
+            listOf("Light outlineVariant/surfaceContainerHighest"),
             report.warnings.map { "${it.mode} ${it.check.id}" },
         )
         for (w in report.warnings) assertTrue(w.ratio > 2.9)
@@ -121,7 +122,7 @@ class ContrastAuditTest {
     }
 
     @Test fun bubblesWithTheSameFillAndTheSameBorderWarn() {
-        val r = JarvisPalettes.dark(c(0x060B1A))
+        val r = JarvisPalettes.dark(c(0x000000))
         val same = ChatPalette.defaultFor(r).let { it.copy(userFill = it.assistantFill, userBorder = it.assistantBorder) }
         val report = ContrastAudit.auditThemes(listOf(DerivedTheme(PaletteMode.Dark, r, same, emptyList())))
         assertTrue(report.warnings.any { it.check.group == AuditGroup.Distinction })
@@ -130,7 +131,7 @@ class ContrastAuditTest {
 
     @Test fun bubblesThatShareAFillButHaveDifferentBordersDoNotWarn() {
         // Fill alone is only 1.1 to 1.4:1 in the shipped palette too; the border (and side and corner) tell the speakers apart.
-        val r = JarvisPalettes.dark(c(0x060B1A))
+        val r = JarvisPalettes.dark(c(0x000000))
         val sameFill = ChatPalette.defaultFor(r).let { it.copy(userFill = it.assistantFill) }
         val report = ContrastAudit.auditThemes(listOf(DerivedTheme(PaletteMode.Dark, r, sameFill, emptyList())))
         assertTrue(report.warnings.none { it.check.group == AuditGroup.Distinction })

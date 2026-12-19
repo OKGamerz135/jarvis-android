@@ -11,7 +11,7 @@ import org.junit.Test
  * This proves numbers, not appearance: the palette still needs your eyes on the devices.
  */
 class ChatSurfaceContrastTest {
-    private val dark = JarvisPalettes.dark(0xFF060B1A.toInt()).asNamedMap()
+    private val dark = JarvisPalettes.dark(0xFF000000.toInt()).asNamedMap()
     private val light = JarvisPalettes.light(0xFFF4F8FC.toInt()).asNamedMap()
 
     private fun need(failures: MutableList<String>, mode: String, m: Map<String, Int>, fg: String, bg: String, min: Double) {
