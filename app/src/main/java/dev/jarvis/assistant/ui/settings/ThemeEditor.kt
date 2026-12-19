@@ -366,7 +366,7 @@ private fun ColorField(label: String, color: Int, onChange: (Int) -> Unit) {
  * Dragging or tapping picks. It is drawn here with no library. Screen readers skip it; the sliders next to it do the same job.
  */
 @Composable
-private fun ColorWheel(hue: Float, saturation: Float, onPick: (hue: Float, saturation: Float) -> Unit) {
+internal fun ColorWheel(hue: Float, saturation: Float, onPick: (hue: Float, saturation: Float) -> Unit) {
     val sweep = remember {
         Brush.sweepGradient(List(7) { Color(AccentDerivation.fromHsl((it * 60f).coerceAtMost(359.99f), 1f, 0.5f)) })
     }

@@ -26,6 +26,11 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AppearanceState())
     val state: StateFlow<AppearanceState> = _state.asStateFlow()
 
+    private val _orbColor = MutableStateFlow(OrbColorState())
+
+    /** The orb colour the person chose (null = follow the theme). Read on its own, so a problem here never blocks the rest. */
+    val orbColor: StateFlow<OrbColorState> = _orbColor.asStateFlow()
+
     private val _themeState = MutableStateFlow(ThemeState())
 
     /** The saved theme choice. Read independently of the mode, so a problem with one never blocks the other. */
@@ -47,6 +52,16 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 // JARVIS and no custom themes stay in effect; nothing is written.
                 _themeState.value = ThemeState(status = AppearanceLoadStatus.Failed)
+            }
+        }
+        viewModelScope.launch {
+            try {
+                repo.orbColor.collect { _orbColor.value = OrbColorState(it, loaded = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The theme colour stays in effect; nothing is written.
+                _orbColor.value = OrbColorState(null, loaded = false)
             }
         }
         viewModelScope.launch {
@@ -81,6 +96,12 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
                 Log.w(TAG, "could not save appearance: ${e.javaClass.simpleName}")
             }
         }
+    }
+
+    /** Saves the orb colour from the wheel (null = back to the theme colour). Ignored until the saved value has really been read. */
+    fun setOrbColor(argb: Int?) {
+        if (!_orbColor.value.loaded) return
+        launchWrite("could not save orb colour") { repo.setOrbColor(argb) }
     }
 
     /** Saves a built-in theme the person picked. Ignored until the saved theme has really been read, like [setMode]. */

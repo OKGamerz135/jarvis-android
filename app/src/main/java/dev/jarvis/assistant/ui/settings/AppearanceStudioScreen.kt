@@ -152,6 +152,8 @@ fun AppearanceStudioScreen(modifier: Modifier = Modifier, vm: AppearanceViewMode
             )
         }
 
+        OrbColorCard(vm)
+
         SectionHeader("Themes")
         Text(
             StudioModel.countLabel(customCount),

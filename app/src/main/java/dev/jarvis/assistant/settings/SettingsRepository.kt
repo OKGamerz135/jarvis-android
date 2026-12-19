@@ -39,7 +39,18 @@ class SettingsRepository(context: Context) {
         store.edit { it[APPEARANCE] = AppearanceCodec.encode(mode) }
     }
 
+    /** The orb colour the person chose with the wheel; null when none is saved (the theme colour is used). Reading never writes. */
+    val orbColor: Flow<Int?> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { OrbColorCodec.decode(it[ORB_COLOR]) }
+
+    /** Saves the orb colour, or removes it (null). A separate single-key write, like [setAppearance]: no other setting is touched. */
+    suspend fun setOrbColor(argb: Int?) {
+        store.edit { if (argb == null) it.remove(ORB_COLOR) else it[ORB_COLOR] = OrbColorCodec.encode(argb) }
+    }
+
     private companion object {
+        val ORB_COLOR = stringPreferencesKey(OrbColorCodec.KEY_NAME)
         val APPEARANCE = stringPreferencesKey(AppearanceCodec.KEY_NAME)
         val PERSONALITY = stringPreferencesKey("personality")
         val TONE = stringPreferencesKey("tone")

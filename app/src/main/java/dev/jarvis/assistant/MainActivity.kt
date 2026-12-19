@@ -34,6 +34,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import dev.jarvis.assistant.ui.orb.LocalOrbColor
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -113,8 +116,11 @@ class MainActivity : ComponentActivity() {
             val state by appearance.state.collectAsStateWithLifecycle()
             val themeState by appearance.themeState.collectAsStateWithLifecycle()
             val theme = remember(themeState) { activeThemeFor(themeState) }
+            val orbColor by appearance.orbColor.collectAsStateWithLifecycle()
             JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme) {
-                JarvisApp()
+                CompositionLocalProvider(LocalOrbColor provides orbColor.color?.let { Color(it) }) {
+                    JarvisApp()
+                }
             }
         }
     }

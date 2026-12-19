@@ -43,7 +43,7 @@ fun JarvisOrb(
     modifier: Modifier = Modifier,
     size: Dp = OrbModel.MARBLE_DP.dp,
     compact: Boolean = false,
-    color: Color = if (state == OrbState.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+    color: Color = if (state == OrbState.Error) MaterialTheme.colorScheme.error else (LocalOrbColor.current ?: MaterialTheme.colorScheme.primary),
 ) {
     val reduced = rememberReducedMotion()
     val spin by animateFloatAsState(OrbModel.speed(state), tween(600), label = "orbSpeed")
