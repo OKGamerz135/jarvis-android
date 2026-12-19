@@ -11,24 +11,22 @@ class PersonalIntelligenceWiringTest {
     private fun src(rel: String) = listOf(File("src/main/java/dev/jarvis/assistant/$rel"), File("app/src/main/java/dev/jarvis/assistant/$rel")).first { it.isFile }.readText()
     private val screen get() = src("ui/settings/SettingsScreens.kt").substringAfter("private fun PersonalIntelligenceContent").substringBefore("// ------------------------------------------------------------ provider")
 
-    @Test fun theOnePageIsGroupedIntoFourCards() {
-        assertEquals(4, Regex("""JarvisCard \{""").findAll(screen).count())
-        for (h in listOf("Personality", "How JARVIS talks", "Language and name", "Your own instructions")) assertTrue(h, screen.contains("SectionHeader(\"$h\")"))
+    @Test fun theOnePageIsGroupedIntoThreeCards() {
+        // The owner removed the Personality card, the Tone and Response length chips and the Preferred language field (19 Dec 2026).
+        assertEquals(3, Regex("""JarvisCard \{""").findAll(screen).count())
+        for (h in listOf("How JARVIS talks", "Name yourself", "Your own instructions")) assertTrue(h, screen.contains("SectionHeader(\"$h\")"))
+        for (gone in listOf("SectionHeader(\"Personality\")", "Language and name", "Preferred language", "Response length", "\"Tone\"")) assertFalse(gone, screen.contains(gone))
         assertEquals(1, Regex("""ScreenContainer\(modifier\)""").findAll(screen).count())
     }
 
     @Test fun everySettingStillSavesThroughTheSameUpdateCalls() {
         for (call in listOf(
-            "vm.update { it.copy(personality = p) }",
-            "vm.update { it.copy(tone = t) }",
             "vm.update { it.copy(humour = v) }",
             "vm.update { it.copy(profanity = v) }",
-            "vm.update { it.copy(length = l) }",
-            "vm.update { it.copy(language = t) }",
             "vm.update { it.copy(addressAs = t) }",
             "vm.update { it.copy(customInstructions = t) }",
         )) assertTrue(call, screen.contains(call))
-        assertEquals(8, Regex("""vm\.update \{""").findAll(screen).count())
+        assertEquals(4, Regex("""vm\.update \{""").findAll(screen).count())
         // limits are unchanged
         assertTrue(screen.contains("v.take(PromptBuilder.MAX_SHORT_FIELD)"))
         assertTrue(screen.contains("v.take(PromptBuilder.MAX_CUSTOM)"))

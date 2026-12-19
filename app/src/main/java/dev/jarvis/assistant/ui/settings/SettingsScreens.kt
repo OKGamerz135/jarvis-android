@@ -177,32 +177,12 @@ fun PersonalIntelligenceScreen(modifier: Modifier = Modifier, vm: SettingsViewMo
 private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel, modifier: Modifier) {
     // Text boxes keep their own state so typing never fights with the saved copy.
     var address by remember { mutableStateOf(s.addressAs) }
-    var language by remember { mutableStateOf(s.language) }
     var custom by remember { mutableStateOf(s.customInstructions) }
     var showPrompt by remember { mutableStateOf(false) }
 
     ScreenContainer(modifier) {
         JarvisCard {
-            SectionHeader("Personality")
-            Personality.entries.forEach { p ->
-                SelectRow(
-                    selected = s.personality == p,
-                    title = p.label,
-                    subtitle = p.blurb,
-                    onClick = { vm.update { it.copy(personality = p) } },
-                )
-            }
-        }
-
-        JarvisCard {
             SectionHeader("How JARVIS talks")
-            Text("Tone", style = MaterialTheme.typography.titleSmall)
-            ChipGroup(
-                options = Tone.entries,
-                selected = s.tone,
-                label = { it.label },
-                onSelect = { t -> vm.update { it.copy(tone = t) } },
-            )
             SliderRow(
                 title = "Humour and sarcasm",
                 valueLabel = Humour.of(s.humour).label,
@@ -224,29 +204,10 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text("Response length", style = MaterialTheme.typography.titleSmall)
-            ChipGroup(
-                options = ResponseLength.entries,
-                selected = s.length,
-                label = { it.label },
-                onSelect = { l -> vm.update { it.copy(length = l) } },
-            )
         }
 
         JarvisCard {
-            SectionHeader("Language and name")
-            OutlinedTextField(
-                value = language,
-                onValueChange = { v ->
-                    val t = v.take(PromptBuilder.MAX_SHORT_FIELD)
-                    language = t
-                    vm.update { it.copy(language = t) }
-                },
-                label = { Text("Preferred language") },
-                supportingText = { Text("Leave empty to match whatever language you write in, including Hindi, Marathi and mixes like Hinglish.") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SectionHeader("Name yourself")
             OutlinedTextField(
                 value = address,
                 onValueChange = { v ->

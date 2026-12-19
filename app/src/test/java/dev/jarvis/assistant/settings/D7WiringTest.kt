@@ -44,9 +44,11 @@ class D7WiringTest {
         for (banned in listOf("import android", "http", "DataStore", "okhttp", "Uri", "Intent")) assertFalse(banned, g.contains(banned))
     }
 
-    @Test fun theLanguageFieldHintMentionsTheNewLanguages() {
+    @Test fun theLanguageFieldWasRemovedFromTheScreenButTheSettingAndPromptRulesRemain() {
+        // The owner removed the Preferred language field (19 Dec 2026). The stored value and its prompt handling are unchanged.
         val ui = src("ui/settings/SettingsScreens.kt")
-        assertTrue(ui.contains("including Hindi, Marathi and mixes like Hinglish"))
-        assertTrue(ui.contains("label = { Text(\"Preferred language\") }"))
+        assertFalse(ui.contains("Preferred language"))
+        assertTrue(src("settings/JarvisSettings.kt").contains("val language: String = \"\""))
+        assertTrue(src("ai/PromptBuilder.kt").contains("Reply in the language the user writes in."))
     }
 }

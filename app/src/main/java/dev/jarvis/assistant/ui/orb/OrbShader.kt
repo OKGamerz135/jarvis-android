@@ -32,7 +32,8 @@ half4 main(float2 fc) {
     float r = length(q);
     float3 tint = uTint;
     float3 white = float3(0.85, 0.95, 1.0);
-    float3 purple = float3(0.45, 0.25, 1.0);
+    // The violet line is pulled towards the chosen colour so a green or red orb is not crossed by a blue-violet stripe.
+    float3 purple = mix(float3(0.45, 0.25, 1.0), tint, 0.45);
     float a = 0.55 * t + 0.6;
     float dx = cos(a);
     float dy = sin(a);
@@ -49,7 +50,8 @@ half4 main(float2 fc) {
     float bright = 0.18 + 0.55 * near + 0.18 * low * inside;
     float rc = clamp(r, 0.0, 1.0);
     float3 fillcol = tint * (bright * 1.05) * (0.75 + 0.25 * (1.0 - rc * rc));
-    float3 inner = float3(0.008, 0.025, 0.12);
+    // The dark side of the glass is the chosen colour, very dark (it used to be a fixed navy, which stayed blue for every colour).
+    float3 inner = tint * tint * 0.14 + float3(0.003, 0.003, 0.003);
     float3 base = inner * (0.4 + 0.8 * r);
     float3 col = base + fillcol * inside;
     float silk = pow(0.5 + 0.5 * sin(26.0 * (s + 0.10 * sin(3.0 * px + t) + 0.06 * sin(5.0 * py - 0.8 * t))), 10.0);
