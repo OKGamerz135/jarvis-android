@@ -7,9 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 
 /**
- * The liquid-glass orb as a GPU shader (AGSL, Android 13 and newer). A hollow glass sphere whose light gathers in curved,
- * silky crescents along the rim (a crisp edge, thin white and violet lines beside it), now and then filling with azure,
- * inside a soft glow. On older Android
+ * The liquid-glass orb as a GPU shader (AGSL, Android 13 and newer). A sphere whose lit region has a curved, silky fold
+ * with a bright line and a violet line beside it, swept slowly back and forth, inside a soft glow. On older Android
  * versions, or if the phone refuses the shader, JarvisOrb draws the simpler canvas version instead.
  */
 internal object OrbShader {
@@ -19,10 +18,6 @@ uniform float uTime;
 uniform float3 uTint;
 uniform float uGlow;
 uniform float uEnergy;
-
-float sq(float x) {
-    return x * x;
-}
 
 float sstep(float a, float b, float x) {
     float k = clamp((x - a) / (b - a), 0.0, 1.0);
@@ -36,52 +31,44 @@ half4 main(float2 fc) {
     float t = uTime;
     float r = length(q);
     float3 tint = uTint;
-    float3 white = float3(0.80, 0.94, 1.0);
-    float3 violet = float3(0.42, 0.22, 0.95);
-    float3 cyan = float3(0.30, 0.75, 1.0);
-    float wx = px + 0.07 * sin(2.1 * py + 0.8 * t) + 0.04 * sin(3.7 * px - 0.6 * t + 1.0);
-    float wy = py + 0.07 * sin(2.3 * px - 0.7 * t + 2.0) + 0.04 * sin(3.3 * py + 0.9 * t);
-    float f = sstep(0.62, 0.95, 0.5 + 0.5 * sin(0.42 * t - 0.6));
-    float a = 0.38 * t + 0.9;
-    float d = 0.42 + 0.50 * (1.0 - f) + 0.10 * sin(0.8 * t);
-    float rr = 1.05 + 0.25 * f + 0.10 * sin(0.6 * t + 1.0);
-    float slide = sstep(0.55, 1.0, f) * 1.6;
-    float cx = -d * cos(a) - slide * cos(a);
-    float cy = -d * sin(a) - slide * sin(a);
-    float u = length(float2(wx - cx, wy - cy)) - rr;
+    float3 white = float3(0.85, 0.95, 1.0);
+    float3 purple = float3(0.45, 0.25, 1.0);
+    float a = 0.55 * t + 0.6;
+    float dx = cos(a);
+    float dy = sin(a);
+    float warp = 0.17 * sin(1.9 * py + 1.1 * t + 0.5) + 0.13 * sin(2.4 * px - 0.9 * t) + 0.04 * sin(4.5 * (px + py) + 1.5 * t);
+    float g = px * dx + py * dy + warp + 0.55 * sin(0.31 * t + 1.0) * (r * r - 0.5);
+    float level = 0.15 + 0.85 * sin(0.45 * t);
+    float s = level - g;
     float disc = r < 1.0 ? 1.0 : 0.0;
-    float outside = 1.0 - disc;
+    float outside = r >= 1.0 ? 1.0 : 0.0;
     float edge = clamp((1.0 - r) / 0.012, 0.0, 1.0);
+    float inside = sstep(-0.03, 0.30, s);
+    float near = exp(-max(s, 0.0) / 0.24) * inside;
+    float low = 0.5 + 0.5 * sin(2.0 * px + 0.7 * t) * sin(1.7 * py - 0.5 * t);
+    float bright = 0.18 + 0.55 * near + 0.18 * low * inside;
     float rc = clamp(r, 0.0, 1.0);
-    float z = sqrt(clamp(1.0 - rc * rc, 0.0, 1.0));
-    float fres = pow(1.0 - z, 2.2);
-    float lit = sstep(-0.02, 0.10, u);
-    float sm = 0.5 + 0.5 * sin(3.1 * wx + 1.7 * sin(2.0 * wy + 0.5 * t) + 0.35 * t) * sin(2.6 * wy + 1.3 * sin(1.9 * wx - 0.4 * t) - 0.3 * t);
-    float sm2 = 0.5 + 0.5 * sin(5.3 * (wx + wy) + 2.2 * sin(3.1 * wx - wy + 0.2 * t));
-    float smoke = 0.65 * sm + 0.35 * sm2;
-    float up = max(u, 0.0);
-    float body = 0.10 + 0.90 * exp(-up / 0.30);
-    float3 col = float3(0.004, 0.014, 0.075) * (0.5 + 0.8 * r);
-    float3 litcol = tint * (0.10 + 0.75 * body * (0.45 + 0.55 * smoke) + 0.10 * f);
-    litcol += cyan * ((0.22 + 0.14 * smoke) * f * sstep(-0.3, 0.6, u));
-    col += litcol * lit * (0.55 + 0.45 * (1.0 - fres));
-    float l1 = exp(-sq((u - 0.07 - 0.02 * sin(4.0 * wx + t)) / 0.012));
-    float l2 = exp(-sq((u - 0.16 - 0.02 * sin(4.0 * wx + t + 1.0)) / 0.010));
-    float l3 = exp(-sq((u - 0.26 - 0.02 * sin(4.0 * wx + t + 2.0)) / 0.012));
-    float l4 = exp(-sq((u + 0.05 - 0.02 * sin(4.0 * wx + t + 3.0)) / 0.012));
-    float sk = 0.4 + 0.6 * smoke;
-    col += (l1 * 0.55 * white + l2 * 0.35 * violet + l3 * 0.22 * tint + l4 * 0.35 * violet) * sk * uEnergy * disc;
-    col += exp(-sq(u / 0.012)) * 0.9 * uEnergy * (white * 0.9 + tint * 0.2) * disc;
-    col += exp(-up / 0.10) * 0.35 * (u > 0.0 ? 1.0 : 0.0) * tint * disc;
-    float side = sstep(-0.1, 0.4, u);
-    float rimline = exp(-sq((r - 0.985) / 0.014));
-    col += rimline * (0.22 + 0.9 * side) * (tint * 0.55 + white * 0.5);
-    col += fres * 0.10 * side * tint;
+    float3 fillcol = tint * (bright * 1.05) * (0.75 + 0.25 * (1.0 - rc * rc));
+    float3 inner = float3(0.008, 0.025, 0.12);
+    float3 base = inner * (0.4 + 0.8 * r);
+    float3 col = base + fillcol * inside;
+    float silk = pow(0.5 + 0.5 * sin(26.0 * (s + 0.10 * sin(3.0 * px + t) + 0.06 * sin(5.0 * py - 0.8 * t))), 10.0);
+    col += silk * 0.16 * exp(-abs(s) / 0.45) * disc * (tint * 0.9 + white * 0.3);
+    float ridge1 = exp(-(s / 0.026) * (s / 0.026)) * 0.70 + exp(-abs(s) / 0.10) * 0.22;
+    float ridge2 = exp(-((s - 0.11) / 0.020) * ((s - 0.11) / 0.020)) * 0.55;
+    float ridge3 = exp(-((s + 0.08) / 0.025) * ((s + 0.08) / 0.025)) * 0.30;
+    col += ridge1 * uEnergy * (white * 0.85 + tint * 0.25);
+    col += ridge2 * uEnergy * purple;
+    col += ridge3 * tint;
+    float fres = sstep(0.90, 1.0, r);
+    float meet = exp(-(s / 0.16) * (s / 0.16));
+    float rim = fres * (0.08 + 1.0 * meet + 0.55 * sstep(0.0, 0.5, s) * (1.0 - 0.5 * (1.0 - sstep(0.9, 1.0, r))));
+    col += rim * (tint * 0.6 + white * 0.55);
     col *= disc * edge;
-    float hal = exp(-sq((r - 1.0) / 0.42)) * (0.10 + 0.16 * f) * uGlow;
-    col += hal * outside * tint;
-    col += exp(-sq((r - 1.0) / 0.05)) * 0.25 * (0.3 + 0.7 * side) * outside * white;
-    col = 1.0 - exp(-col * 1.55);
+    float halo = exp(-((r - 1.0) / 0.30) * ((r - 1.0) / 0.30)) * (0.07 + 0.16 * sstep(-0.4, 0.6, level)) * uGlow;
+    col += halo * outside * tint;
+    col += exp(-((r - 1.0) / 0.05) * ((r - 1.0) / 0.05)) * 0.22 * (meet + 0.3 * sstep(0.0, 0.5, s)) * outside * white;
+    col = 1.0 - exp(-col * 1.5);
     float alpha = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
     return half4(half3(col), half(alpha));
 }
