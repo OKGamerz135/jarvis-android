@@ -53,8 +53,10 @@ class PersonalIntelligenceWiringTest {
         assertTrue(screen.contains("never slurs, threats or hate. Applies to every reply."))
     }
 
-    @Test fun theSliderHelpExplainsTheLanguagePolicy() {
-        assertTrue(screen.contains("Swearing is for English; in Hindi and Marathi the level changes tone only (humour, teasing, directness)."))
+    @Test fun theSliderHelpNoLongerMentionsHindiOrMarathi() {
+        // Owner request 19 Dec: the Hindi/Marathi sentence is off the screen. The prompt rules in LanguageGuidance are unchanged.
+        assertTrue(!screen.contains("Hindi"))
+        assertTrue(!screen.contains("Marathi"))
         // still the one existing slider and the one existing storage field
         assertEquals(1, Regex("""title = "Profanity and roast intensity"""").findAll(screen).count())
         assertTrue(screen.contains("vm.update { it.copy(profanity = v) }"))

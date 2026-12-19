@@ -32,9 +32,11 @@ class AppBarWiringTest {
         assertTrue(main.contains("contentDescription = \"New chat\""))
         assertTrue(main.contains("nav = nav.open(Screen.Settings)"))
         assertTrue(main.contains("contentDescription = \"Settings\""))
-        // the actions still appear only on Home
-        assertTrue(Regex("""actions = if \(screen == Screen\.Home\)""").containsMatchIn(main))
-        assertTrue(Regex("""\} else null,\s*\)\s*\},\s*\) \{ padding ->""").containsMatchIn(main))
+        // Owner request 19 Dec: Home has no bar. The same three actions float in the same pill over the Home chat; every other screen keeps the bar.
+        assertTrue(main.contains("if (screen != Screen.Home) JarvisTopBar("))
+        assertTrue(main.contains("ActionPill {"))
+        assertTrue("the pill is composed inside the Home branch", main.indexOf("Screen.Home -> Box(modifier)") < main.indexOf("ActionPill {"))
+        assertTrue(Regex("""actions = null,\s*\)\s*\},\s*\) \{ padding ->""").containsMatchIn(main))
         // the provider screen still titles itself with the provider being edited
         assertTrue(main.contains("if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title"))
         // the screens and insets handling are untouched

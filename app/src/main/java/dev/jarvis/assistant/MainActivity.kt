@@ -60,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
+import dev.jarvis.assistant.ui.components.ActionPill
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
@@ -218,17 +219,27 @@ private fun JarvisApp() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            JarvisTopBar(
+            if (screen != Screen.Home) JarvisTopBar(
                 title = if (screen == Screen.Provider) nav.editing?.let { registry.get(it)?.label } ?: screen.title else screen.title,
-                isHome = screen == Screen.Home,
+                isHome = false,
                 // Goes through the back dispatcher, so a screen with unsaved edits (the theme editor) can ask first. The
                 // handler registered above is enabled whenever this button is shown, so it still just goes back.
                 onBack = if (nav.canGoBack) {
                     { backDispatcher?.onBackPressed() ?: run { nav = nav.back() } }
                 } else null,
-                actions = if (screen == Screen.Home) {
-                    {
-                        // At large text or on a narrow window the label becomes an icon so the pill never wraps or crowds the wordmark.
+                // Home has no bar: its Chats / New chat / Settings buttons float over the chat (see Screen.Home below).
+                actions = null,
+            )
+        },
+    ) { padding ->
+        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+        when (screen) {
+            Screen.Home -> Box(modifier) {
+                // No top bar on Home: the chat starts below a clear strip and the three buttons float in the top right corner.
+                ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)) {
+                    ActionPill {
+                        // At large text or on a narrow window the label becomes an icon so the pill never wraps.
                         if (compactActions()) {
                             IconButton(onClick = { nav = nav.open(Screen.History) }) {
                                 Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Chats")
@@ -243,20 +254,14 @@ private fun JarvisApp() {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings")
                         }
                     }
-                } else null,
-            )
-        },
-    ) { padding ->
-        val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        when (screen) {
-            Screen.Home -> Box(modifier) {
-                ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier)
+                }
                 DraftBubble(
                     vm = chatVm,
                     expanded = draftListOpen,
                     onExpandedChange = { draftListOpen = it },
                     onOpenDrafts = { nav = nav.open(Screen.Drafts) },
-                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                    // Sits just under the floating buttons so it opens without covering them.
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 12.dp),
                 )
                 if (DraftBubbleModel.showLaunchPopup(draftState.loaded, draftState.loadFailed, draftState.items.size, launchPopupHandled)) {
                     DraftLaunchOverlay(

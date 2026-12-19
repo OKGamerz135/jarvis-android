@@ -85,7 +85,7 @@ fun JarvisTopBar(
 
 /** The actions sit together in one rounded tonal pill. It is only composed when the screen passes actions (Home only). */
 @Composable
-private fun ActionPill(actions: @Composable RowScope.() -> Unit) {
+internal fun ActionPill(actions: @Composable RowScope.() -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
