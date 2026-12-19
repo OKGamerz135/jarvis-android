@@ -72,7 +72,6 @@ import dev.jarvis.assistant.ui.tour.tourAnchor
 import dev.jarvis.assistant.ui.components.ScreenContainer
 import dev.jarvis.assistant.ui.components.SectionHeader
 import dev.jarvis.assistant.ui.components.SliderRow
-import dev.jarvis.assistant.ui.components.SelectRow
 import dev.jarvis.assistant.update.UpdateSection
 
 // ---------------------------------------------------------------- hub

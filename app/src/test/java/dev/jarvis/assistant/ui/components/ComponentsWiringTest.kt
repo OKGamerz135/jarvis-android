@@ -21,16 +21,19 @@ class ComponentsWiringTest {
     }
 
     private val components = listOf(
-        "ScreenContainer", "JarvisCard", "SectionHeader", "NavCard", "SelectRow", "ChipGroup",
+        "ScreenContainer", "JarvisCard", "SectionHeader", "NavCard", "ChipGroup",
         "EmptyState", "LoadingState", "Notice",
     )
+    private val unconsumed = listOf("SelectRow")
+    // SelectRow lost its only consumer when the Personality card was removed (owner request, 19 Dec).
+    // The component file and its accessibility pins are kept; it just has no consumer pin until reused.
     private val adopters = listOf(
         "ui/settings/SettingsScreens.kt", "ui/settings/AppearanceStudioScreen.kt",
         "ui/settings/MemoryScreen.kt", "ui/settings/DiagnosticsScreen.kt",
     )
 
     @Test fun everyComponentFileExistsAndDeclaresItsComposable() {
-        for (c in components) assertTrue("$c", Regex("""fun\s+(<[^>]*>\s*)?$c\s*[<(]""").containsMatchIn(src("ui/components/$c.kt")))
+        for (c in components + unconsumed) assertTrue("$c", Regex("""fun\s+(<[^>]*>\s*)?$c\s*[<(]""").containsMatchIn(src("ui/components/$c.kt")))
     }
 
     @Test fun everyComponentHasARealConsumerOutsideTheComponentsPackage() {
