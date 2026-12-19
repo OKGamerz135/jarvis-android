@@ -7,20 +7,29 @@ enum class OrbState { Idle, Thinking, Responding, Error }
  * Pure rules for the JARVIS orb, so the JVM can test them. The drawing itself is in JarvisOrb.kt.
  */
 object OrbModel {
-    /** A reply that starts streaming sooner than this is held back until this time has passed, so the thinking orb is seen. */
+    /** A reply is held back until this long after the question was sent, so the thinking orb is seen. */
     const val MIN_THINKING_MS = 5000L
 
-    /** The marble. Small on purpose: it must never cover the words. */
-    const val MARBLE_DP = 112
+    /** The marble under the welcome words (owner asked for 50% more than 112). */
+    const val MARBLE_DP = 168
 
-    /** The orb beside the "Thinking..." bubble. */
-    const val THINKING_DP = 96
+    /** Kept for callers that want the thinking size on its own: 50% more than 96. */
+    const val THINKING_DP = 144
 
-    /** The compact ball beside a reply as the words are written. */
-    const val COMPACT_DP = 18
+    /** The box of the small ball the words come out of. The ball drawn inside is half of this wide (see [DOT_DP]). */
+    const val COMPACT_DP = 32
 
-    /** The idle orb resting behind the conversation. */
-    const val BEHIND_DP = 140
+    /** The visible width of that ball: the size of one line of text in the chat (bodyLarge is 16 sp). */
+    const val DOT_DP = 16
+
+    /** The orb resting behind the conversation, and the place the thinking orb stays (50% more than 140). */
+    const val BEHIND_DP = 210
+
+    /** How see-through the resting orb is, so a bubble that crosses it stays readable. */
+    const val BEHIND_ALPHA = 0.85f
+
+    /** The orb is drawn in the middle 62% of its box; the rest is glow. */
+    const val BODY_FRACTION = 0.62f
 
     /** [problem] is true while a failed request's message is shown. A request in progress wins over an old problem. */
     fun stateFor(generating: Boolean, hasText: Boolean, problem: Boolean): OrbState = when {

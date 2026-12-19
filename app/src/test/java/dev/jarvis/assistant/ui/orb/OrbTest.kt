@@ -18,11 +18,11 @@ class OrbTest {
         assertEquals("a new request wins over an old problem", OrbState.Thinking, OrbModel.stateFor(true, false, true))
     }
 
-    @Test fun streamedWordsAreHeldBackForTheMinimumThinkingTime() {
+    @Test fun nothingIsHeldBackWithoutAnimations() {
+        assertTrue("with animations off the answer appears at once", OrbModel.revealText(0, reducedMotion = true))
         assertFalse(OrbModel.revealText(0, reducedMotion = false))
         assertFalse(OrbModel.revealText(OrbModel.MIN_THINKING_MS - 1, false))
         assertTrue(OrbModel.revealText(OrbModel.MIN_THINKING_MS, false))
-        assertTrue("with animations off nothing is held back", OrbModel.revealText(0, reducedMotion = true))
     }
 
     @Test fun thinkingIsTheBusiestStateAndErrorStaysStill() {
@@ -34,12 +34,13 @@ class OrbTest {
         assertEquals(OrbState.entries.size, OrbState.entries.map { OrbModel.description(it) }.toSet().size)
     }
 
-    @Test fun theOrbIsBigEnoughToSeeAndTheReplyBallIsSmall() {
+    @Test fun theOrbIsFiftyPercentBiggerAndTheDotIsTheSizeOfTheText() {
         assertEquals("the owner asked for 5 seconds", 5000L, OrbModel.MIN_THINKING_MS)
-        assertTrue(OrbModel.MARBLE_DP in 96..140)
-        assertTrue(OrbModel.THINKING_DP in 80..120)
-        assertTrue(OrbModel.COMPACT_DP in 12..24)
-        assertTrue(OrbModel.BEHIND_DP in 100..180)
+        assertEquals("112 dp + 50%", 168, OrbModel.MARBLE_DP)
+        assertEquals("96 dp + 50%", 144, OrbModel.THINKING_DP)
+        assertEquals("140 dp + 50%", 210, OrbModel.BEHIND_DP)
+        assertEquals("one line of chat text is 16 sp", 16, OrbModel.DOT_DP)
+        assertEquals("the ball drawn inside the compact box is half its width", OrbModel.DOT_DP * 2, OrbModel.COMPACT_DP)
     }
 
     @Test fun theShaderIsGuardedAndTheCanvasVersionStaysAsFallback() {
@@ -56,12 +57,26 @@ class OrbTest {
     @Test fun theChatScreenUsesItWithoutCoveringTextOrChangingSending() {
         val chat = src("ui/chat/ChatScreen.kt")
         assertTrue(chat.contains("JarvisOrb(OrbState.Idle, Modifier.padding(top = 28.dp))"))
-        assertTrue(chat.contains("OrbModel.stateFor(generating = false, hasText = false, problem = ui.problem != null)"))
+        assertTrue(chat.contains("OrbModel.stateFor(generating = ui.generating, hasText = false, problem = ui.problem != null)"))
         assertTrue("drawn before the list, so the list and its opaque bubbles are on top", chat.indexOf("size = OrbModel.BEHIND_DP.dp") < chat.indexOf("LazyColumn(\n                        state = listState"))
-        assertTrue(chat.contains("LiveBubble(streaming.takeIf { wordsRevealed }, ui.note, gap)"))
-        assertTrue(chat.contains("OrbState.Responding, Modifier.padding(top = 14.dp, end = 8.dp), size = OrbModel.COMPACT_DP.dp, compact = true"))
-        assertTrue(chat.contains("JarvisOrb(OrbState.Thinking, size = OrbModel.THINKING_DP.dp)"))
-        assertTrue("only the display of streamed words is delayed", chat.contains("delay(OrbModel.MIN_THINKING_MS)"))
+        assertTrue("the waiting orb is behind the list, the flying orb and the dot are in front of it",
+            chat.indexOf("ReplyRevealOverlay(reveal, front = false)") < chat.indexOf("LazyColumn(\n                        state = listState") &&
+                chat.indexOf("LazyColumn(\n                        state = listState") < chat.indexOf("ReplyRevealOverlay(reveal, front = true)"))
+        assertTrue("the thinking note is all the live item shows: the answer is never streamed into it", chat.contains("item(key = \"live\") { LiveBubble(ui.note, gap) }"))
+        assertTrue("the answer is held out of the list until the hold is over", chat.contains("all.filter { it.id != hiddenId }"))
+        assertTrue(chat.contains("ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = !OrbModel.revealText(0L, reducedMotion))"))
+        assertTrue("copy and share stay unreachable while the letters are written", chat.contains("detectTapGestures { }"))
+        assertTrue("the old delay that only hid streamed text is gone", !chat.contains("wordsRevealed"))
+    }
+
+    @Test fun theRevealKeepsTheBubbleSizeAndDoesNotTouchSending() {
+        val md = src("ui/chat/MarkdownText.kt")
+        assertTrue("unwritten letters are transparent, so the layout never changes", md.contains("SpanStyle(color = Color.Transparent, background = Color.Transparent)"))
+        assertTrue(md.contains("layout.getCursorRect("))
+        val rr = src("ui/chat/ReplyReveal.kt")
+        for (bad in listOf("DataStore", "SettingsRepository", "SharedPreferences", "ChatRunner", "ChatViewModel")) assertFalse(bad, rr.contains(bad))
+        assertTrue("replies that are too long appear at once", rr.contains("OrbChoreography.animates(total)"))
+        assertTrue("the hold is counted from when the question was sent", rr.contains("OrbChoreography.holdRemainingMs(reveal.sentAtMs"))
     }
 
     @Test fun theOrbUsesThemeColoursNoAssetsAndNoNewStoredSetting() {

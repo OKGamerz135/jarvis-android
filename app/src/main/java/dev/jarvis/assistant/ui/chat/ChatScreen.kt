@@ -108,7 +108,10 @@ import dev.jarvis.assistant.ui.components.NoticeKind
 import dev.jarvis.assistant.ui.layout.ResponsiveLayout
 import dev.jarvis.assistant.ui.layout.contentMaxWidth
 import dev.jarvis.assistant.ui.layout.rememberWidthClass
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import dev.jarvis.assistant.ui.orb.JarvisOrb
+import dev.jarvis.assistant.ui.orb.OrbChoreography
 import dev.jarvis.assistant.ui.orb.OrbModel
 import dev.jarvis.assistant.ui.orb.OrbState
 import dev.jarvis.assistant.ui.theme.rememberReducedMotion
@@ -142,17 +145,14 @@ fun ChatScreen(
         }
     }
     val messages = ui.conversation.messages
-    val streaming = ui.streaming
-    // The thinking orb is shown for at least OrbModel.MIN_THINKING_MS before streamed words appear, so it can be seen.
+    // A question sent while this screen is open starts a sequence: the thinking orb waits in the middle for at least
+    // OrbModel.MIN_THINKING_MS, flies to the answer, the letters come out of it, and it returns (see ReplyReveal).
+    // With animations turned off nothing is held back: the answer simply appears.
     val reducedMotion = rememberReducedMotion()
-    var wordsRevealed by remember { mutableStateOf(true) }
-    LaunchedEffect(ui.generating) {
-        wordsRevealed = !ui.generating || OrbModel.revealText(0L, reducedMotion)
-        if (!wordsRevealed) {
-            delay(OrbModel.MIN_THINKING_MS)
-            wordsRevealed = true
-        }
-    }
+    val reveal = remember { ReplyReveal() }
+    ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = !OrbModel.revealText(0L, reducedMotion))
+    val revealTarget = reveal.target(messages)
+    val hiddenId = reveal.hiddenId(messages, ui.generating)
 
     // The list is reversed (newest at the bottom, anchored there), so index 0 is the newest item.
     LaunchedEffect(ui.conversation.id, messages.size, ui.generating) {
@@ -178,14 +178,15 @@ fun ChatScreen(
                     if (providerConnected == false) SetupPrompt(onOpenProvider, Modifier.align(Alignment.BottomCenter))
                 } else {
                     // Resting behind the conversation; red while a failed request's message is on screen. Bubbles are opaque, so
-                    // it never sits between a reader and the words.
-                    if (!ui.generating) {
+                    // it never sits between a reader and the words. While a question is being answered the sequence draws it instead.
+                    if (!reveal.active) {
                         JarvisOrb(
-                            OrbModel.stateFor(generating = false, hasText = false, problem = ui.problem != null),
-                            Modifier.align(Alignment.Center).graphicsLayer { alpha = 0.85f },
+                            OrbModel.stateFor(generating = ui.generating, hasText = false, problem = ui.problem != null),
+                            Modifier.align(Alignment.Center).graphicsLayer { alpha = OrbModel.BEHIND_ALPHA },
                             size = OrbModel.BEHIND_DP.dp,
                         )
                     }
+                    if (reveal.active) ReplyRevealOverlay(reveal, front = false)
                     LazyColumn(
                         state = listState,
                         reverseLayout = true,
@@ -193,21 +194,24 @@ fun ChatScreen(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         // Spacing comes from ConversationLayout: tight inside one speaker's run, open where the speaker changes.
-                        val newestFirst = messages.asReversed()
-                        if (ui.generating) {
-                            val gap = ConversationLayout.gapDp(messages.lastOrNull()?.let(::senderOf), Sender.Assistant)
-                            item(key = "live") { LiveBubble(streaming.takeIf { wordsRevealed }, ui.note, gap) }
+                        val newestFirst = messages.asReversed().let { all -> if (hiddenId == null) all else all.filter { it.id != hiddenId } }
+                        if (ui.generating || (reveal.active && reveal.phase == RevealPhase.Hold && hiddenId != null)) {
+                            val gap = ConversationLayout.gapDp(newestFirst.firstOrNull()?.let(::senderOf), Sender.Assistant)
+                            item(key = "live") { LiveBubble(ui.note, gap) }
                         }
                         itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                             Bubble(
                                 m,
                                 ConversationLayout.gapDp(newestFirst.getOrNull(i + 1)?.let(::senderOf), senderOf(m)),
                                 onRetry = if (i == 0 && m.role != ChatRole.USER && !ui.generating) vm::regenerateLast else null,
+                                reveal = reveal.takeIf { reveal.active && reveal.phase != RevealPhase.Hold && m.id == revealTarget?.id },
                                 // Stays until another message is sent: the newest message is the user's and has no answer yet.
                                 onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) ({ vm.retry() }) else null,
                             )
                         }
                     }
+                    // The orb while it flies, the dot the letters come out of, and the orb flying back: on top of the words.
+                    if (reveal.active) ReplyRevealOverlay(reveal, front = true)
                 }
             }
 
@@ -522,7 +526,7 @@ private fun bubbleShape(mine: Boolean): Shape {
 }
 
 @Composable
-private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?) {
+private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, reveal: ReplyReveal? = null) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
@@ -530,49 +534,52 @@ private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetry
             Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp),
             horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         ) {
-            BubbleBody(mine = mine, text = m.text, interrupted = m.interrupted)
-            MessageMeta(
+            // While the orb is writing the answer the bubble fades in as the orb arrives; its size never changes.
+            BubbleBody(
+                mine = mine,
                 text = m.text,
-                timeMillis = m.timeMillis,
-                modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
-                onRetry = onRetry,
-                onRetryUnsent = onRetryUnsent,
+                interrupted = m.interrupted,
+                modifier = if (reveal == null) Modifier else Modifier.graphicsLayer {
+                    alpha = if (reveal.phase == RevealPhase.Fly) OrbChoreography.smooth(reveal.progress * 2f) else 1f
+                },
+                reveal = reveal,
             )
+            // The row below a reply stays out of sight and out of reach until the letters are all written.
+            Box(Modifier.graphicsLayer { alpha = if (reveal == null) 1f else 0f }.then(if (reveal == null) Modifier else Modifier.clearAndSetSemantics { })) {
+                MessageMeta(
+                    text = m.text,
+                    timeMillis = m.timeMillis,
+                    modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
+                    onRetry = onRetry,
+                    onRetryUnsent = onRetryUnsent,
+                )
+                if (reveal != null) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+            }
         }
     }
 }
 
+/** The line under the waiting orb: what JARVIS is doing ("Thinking..." or a status note). The answer itself is never shown here. */
 @Composable
-private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
+private fun LiveBubble(note: String?, gapDp: Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = Alignment.CenterStart) {
         val cap = Modifier.widthIn(max = ResponsiveLayout.bubbleWidthDp(maxWidth.value).dp)
-        if (!text.isNullOrEmpty()) {
-            Row(verticalAlignment = Alignment.Top) {
-                // The small ball the words come out of.
-                JarvisOrb(OrbState.Responding, Modifier.padding(top = 14.dp, end = 8.dp), size = OrbModel.COMPACT_DP.dp, compact = true)
-                BubbleBody(mine = false, text = text, interrupted = false, streaming = true, modifier = cap)
-            }
-        } else {
-            val chat = JarvisChat.colors
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            JarvisOrb(OrbState.Thinking, size = OrbModel.THINKING_DP.dp)
-            Surface(
-                shape = bubbleShape(mine = false),
-                color = chat.assistantFill,
-                contentColor = chat.onAssistant,
-                border = BorderStroke(1.dp, chat.assistantBorder),
-                modifier = cap,
+        val chat = JarvisChat.colors
+        Surface(
+            shape = bubbleShape(mine = false),
+            color = chat.assistantFill,
+            contentColor = chat.onAssistant,
+            border = BorderStroke(1.dp, chat.assistantBorder),
+            modifier = cap,
+        ) {
+            Row(
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-                    // The words already say what is happening, so with animations turned off the dots are simply left out.
-                    if (!rememberReducedMotion()) ThinkingDots()
-                }
-            }
+                Text(note ?: "Thinking...", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+                // The words already say what is happening, so with animations turned off the dots are simply left out.
+                if (!rememberReducedMotion()) ThinkingDots()
             }
         }
     }
@@ -604,7 +611,7 @@ private fun ThinkingDots() {
 private const val DOT_CYCLE_MS = 1200L
 
 @Composable
-private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifier: Modifier = Modifier, streaming: Boolean = false) {
+private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifier: Modifier = Modifier, reveal: ReplyReveal? = null) {
     val colors = MaterialTheme.colorScheme
     val chat = JarvisChat.colors
     Surface(
@@ -617,7 +624,7 @@ private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifi
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             // The user's own text is shown exactly as typed; only the assistant's reply is rendered as Markdown.
             SelectionContainer {
-                if (mine) Text(text, style = MaterialTheme.typography.bodyLarge) else MarkdownText(text, streaming)
+                if (mine) Text(text, style = MaterialTheme.typography.bodyLarge) else MarkdownText(text, streaming = false, reveal = reveal)
             }
             if (interrupted) {
                 Text(
