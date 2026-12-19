@@ -104,7 +104,7 @@ class MultilingualPromptTest {
 
     @Test fun theProfanityPromptIsStillTheLastWordAndTheReminderCarriesTheLanguage() {
         val p = prompt(3, "Marathi")
-        assertTrue(p.indexOf("Profanity and roast intensity: level 3") > p.indexOf(LanguageGuidance.RULES))
+        assertTrue(p.indexOf("Intensity: level 3 of 4") > p.indexOf(LanguageGuidance.RULES))
         for (level in 1..4) {
             val r = PromptBuilder.styleReminder(JarvisSettings(profanity = level))
             assertTrue(r.contains("Use the language and script I wrote in"))

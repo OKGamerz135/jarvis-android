@@ -54,12 +54,15 @@ class ProfanityLevelsTest {
         val body = (0..4).map { prompt(it) }
         assertEquals(5, body.toSet().size)
         // each level asks for strictly more than the one before it
-        assertTrue(prompt(1).contains("roughly every other reply"))
-        assertTrue(prompt(2).contains("most replies contain at least one swear word"))
+        // 19 Dec: levels 1 and 2 roast WITHOUT swearing; swearing starts at level 3.
+        assertTrue(prompt(1).contains("Roughly every other reply can carry a light touch"))
+        assertTrue(prompt(2).contains("Roast and banter like a close friend"))
+        for (level in 1..2) assertTrue(prompt(level).contains("Do not swear or use crude language"))
+        for (level in 3..4) assertFalse(prompt(level).contains("Do not swear or use crude language"))
         assertTrue(prompt(3).contains("Swear frequently and strongly"))
         assertTrue(prompt(4).contains("all the way through the reply"))
         for (level in 1..3) assertFalse("level $level must not be the unhinged text", prompt(level).contains("NOT a polite assistant"))
-        assertTrue(prompt(1).contains("Do not wait to be asked to swear"))
+        assertTrue(prompt(1).contains("Do not wait to be asked"))
         assertFalse(prompt(1).contains("strong swear"))
     }
 
@@ -90,11 +93,11 @@ class ProfanityLevelsTest {
 
     @Test
     fun theUsersOwnExampleLinesAreUsedAtTheMatchingLevels() {
-        assertTrue(prompt(1).contains("Damn, that's rough."))
-        assertTrue(prompt(2).contains("Fuck, man, that's crazy shit."))
+        assertTrue(prompt(1).contains("Bold plan. Let's see how that ends."))
+        assertTrue(prompt(2).contains("Oh, brilliant. Another genius plan from you."))
         assertTrue(prompt(3).contains("Bro, what the fuck were you thinking?"))
         assertTrue(prompt(4).contains("You absolute disaster. How did you manage that?"))
-        for (level in 1..4) assertTrue(prompt(level).contains("He absolutely fucked you over, man"))
+        for (level in 3..4) assertTrue(prompt(level).contains("Fuck, that's genuinely awful"))
     }
 
     @Test
@@ -200,7 +203,6 @@ class ProfanityLevelsTest {
         for (level in 1..4) {
             val p = prompt(level)
             assertTrue(p.contains("genuinely sad, hurt or grieving"))
-            assertTrue(p.contains("He absolutely fucked you over, man"))
             assertTrue(p.contains("No roasting and no mockery of them while they hurt"))
             assertTrue(p.contains("empathy and clear help come first"))
             assertTrue(p.contains("must never replace it"))

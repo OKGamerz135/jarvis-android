@@ -1,6 +1,5 @@
 package dev.jarvis.assistant.ai
 
-import dev.jarvis.assistant.settings.Humour
 import dev.jarvis.assistant.settings.JarvisSettings
 import dev.jarvis.assistant.settings.LanguageGuidance
 import dev.jarvis.assistant.settings.Profanity
@@ -22,7 +21,6 @@ object PromptBuilder {
         appendLine(CREATOR)
         appendLine()
         appendLine(s.personality.prompt)
-        appendLine(Humour.of(s.humour).prompt)
         appendLine(s.tone.prompt)
         appendLine(s.length.prompt)
 

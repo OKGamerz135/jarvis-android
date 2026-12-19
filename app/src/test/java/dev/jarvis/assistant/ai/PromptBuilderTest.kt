@@ -64,13 +64,19 @@ class PromptBuilderTest {
     }
 
     @Test
-    fun humourLevelsChangeThePromptAndOutOfRangeIsClamped() {
-        val serious = PromptBuilder.build(JarvisSettings(humour = 0))
-        val sassy = PromptBuilder.build(JarvisSettings(humour = 5))
-        assertNotEquals(serious, sassy)
-        assertTrue(serious.contains("Humour: none"))
-        assertEquals(PromptBuilder.build(JarvisSettings(humour = 5)), PromptBuilder.build(JarvisSettings(humour = 99)))
-        assertEquals(PromptBuilder.build(JarvisSettings(humour = 0)), PromptBuilder.build(JarvisSettings(humour = -4)))
+    fun theOldHumourValueNoLongerChangesThePrompt() {
+        // 19 Dec: humour was merged into the one intensity slider; the stored value is kept but ignored.
+        assertEquals(PromptBuilder.build(JarvisSettings(humour = 0)), PromptBuilder.build(JarvisSettings(humour = 5)))
+        assertFalse(PromptBuilder.build(JarvisSettings(humour = 5)).contains("Humour:"))
+    }
+
+    @Test
+    fun theIntensitySliderLevelsMeanWhatTheOwnerAsked() {
+        fun p(l: Int) = PromptBuilder.build(JarvisSettings(profanity = l))
+        assertTrue(p(0).contains("no roasts"))
+        for (l in 1..2) { assertTrue(p(l).contains("Do not swear")); assertTrue(p(l).contains("Accuracy never changes")) }
+        for (l in 3..4) { assertFalse(p(l).contains("Do not swear or use crude language")); assertTrue(p(l).contains("Accuracy never changes")) }
+        assertFalse(p(0).contains("Accuracy never changes"))
     }
 
     @Test

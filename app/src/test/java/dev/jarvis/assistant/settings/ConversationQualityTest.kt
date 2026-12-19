@@ -89,8 +89,9 @@ class ConversationQualityTest {
 
     @Test fun englishProgressionIsTheApprovedLadderFromC9697e5() {
         fun lvl(n: Int) = PromptBuilder.build(JarvisSettings(profanity = n))
-        assertTrue(lvl(1).contains("roughly every other reply"))
-        assertTrue(lvl(2).contains("most replies contain at least one swear word"))
+        // 19 Dec: levels 1 and 2 are roast-only (no swearing); swearing starts at level 3.
+        assertTrue(lvl(1).contains("Roughly every other reply can carry a light touch"))
+        assertTrue(lvl(2).contains("Roast and banter like a close friend"))
         assertTrue(lvl(3).contains("Swear frequently and strongly through the whole reply, not only at the start"))
         assertTrue(lvl(4).contains("all the way through the reply"))
         assertTrue(lvl(4).contains("This is your default voice"))
@@ -99,8 +100,8 @@ class ConversationQualityTest {
         assertFalse(lvl(0).contains("swear word"))
         val notes = (1..4).map { PromptBuilder.styleReminder(JarvisSettings(profanity = it), listOf("Can you tell me what the weather is like today please")) }
         assertEquals(4, notes.toSet().size)
-        assertTrue(notes[0].contains("roughly every other reply") && notes[1].contains("most replies") && notes[2].contains("frequent strong swearing"))
-        assertTrue(notes[3].contains("throughout longer replies where it fits"))
+        assertTrue(notes[0].contains("light teasing and mild roasts") && notes[1].contains("regular roasts and playful banter") && notes[2].contains("frequent strong swearing"))
+        assertTrue(notes[3].contains("swearing throughout"))
     }
 
     @Test fun hindiAndMarathiNeverPromptProfanityAtAnyLevelButTheToneStillRises() {

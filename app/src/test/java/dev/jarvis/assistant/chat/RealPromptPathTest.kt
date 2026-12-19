@@ -70,7 +70,7 @@ class RealPromptPathTest {
         assertTrue(u.contains("Do not add swear words on purpose"))
         assertFalse("no English swearing ladder for a Marathi-base message", u.contains(Profanity.reminder(4, languageClause = false)))
         assertFalse(u.contains("Words for this level"))
-        assertTrue(r.systemPrompt.contains("Profanity and roast intensity: level 4 of 4 (Unhinged)"))
+        assertTrue(r.systemPrompt.contains("Intensity: level 4 of 4 (Unhinged)"))
         assertTrue(r.systemPrompt.indexOf("Reply in Marathi by default") >= 0)
     }
 

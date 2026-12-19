@@ -21,20 +21,21 @@ class PersonalIntelligenceWiringTest {
 
     @Test fun everySettingStillSavesThroughTheSameUpdateCalls() {
         for (call in listOf(
-            "vm.update { it.copy(humour = v) }",
             "vm.update { it.copy(profanity = v) }",
             "vm.update { it.copy(addressAs = t) }",
             "vm.update { it.copy(customInstructions = t) }",
         )) assertTrue(call, screen.contains(call))
-        assertEquals(4, Regex("""vm\.update \{""").findAll(screen).count())
+        assertEquals(3, Regex("""vm\.update \{""").findAll(screen).count())
         // limits are unchanged
         assertTrue(screen.contains("v.take(PromptBuilder.MAX_SHORT_FIELD)"))
         assertTrue(screen.contains("v.take(PromptBuilder.MAX_CUSTOM)"))
     }
 
     @Test fun slidersUseTheSharedRowWithTheRealLevelRanges() {
-        assertEquals(2, Regex("""SliderRow\(""").findAll(screen).count())
-        assertTrue(screen.contains("max = Humour.MAX"))
+        // 19 Dec: the humour slider was merged into the one Humour, roasts and profanity slider.
+        assertEquals(1, Regex("""SliderRow\(""").findAll(screen).count())
+        assertFalse(screen.contains("Humour.MAX"))
+        assertFalse(screen.contains("Humour and sarcasm"))
         assertTrue(screen.contains("max = Profanity.MAX"))
         assertFalse("no bare Slider any more", Regex("""[^a-zA-Z]Slider\(""").containsMatchIn(screen))
     }
@@ -49,8 +50,9 @@ class PersonalIntelligenceWiringTest {
     }
 
     @Test fun theProfanitySafetyTextIsStillShown() {
-        assertTrue(screen.contains("Off by default. Swearing adapts to your mood: supportive when you're upset"))
-        assertTrue(screen.contains("never slurs, threats or hate. Applies to every reply."))
+        assertTrue(screen.contains("Off by default. Mild and Casual roast without swearing; Savage and Unhinged add"))
+        assertTrue(screen.contains("It adapts to your mood: supportive when you're upset, never slurs, threats or hate."))
+        assertTrue(screen.contains("Answers stay correct at every level."))
     }
 
     @Test fun theSliderHelpNoLongerMentionsHindiOrMarathi() {
@@ -58,7 +60,7 @@ class PersonalIntelligenceWiringTest {
         assertTrue(!screen.contains("Hindi"))
         assertTrue(!screen.contains("Marathi"))
         // still the one existing slider and the one existing storage field
-        assertEquals(1, Regex("""title = "Profanity and roast intensity"""").findAll(screen).count())
+        assertEquals(1, Regex("""title = "Humour, roasts and profanity"""").findAll(screen).count())
         assertTrue(screen.contains("vm.update { it.copy(profanity = v) }"))
     }
 

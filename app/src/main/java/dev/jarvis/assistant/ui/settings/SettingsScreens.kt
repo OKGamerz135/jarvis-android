@@ -49,7 +49,6 @@ import dev.jarvis.assistant.providers.ProviderId
 import dev.jarvis.assistant.providers.ProviderStatusModel
 import dev.jarvis.assistant.providers.toId
 import dev.jarvis.assistant.settings.AiProvider
-import dev.jarvis.assistant.settings.Humour
 import dev.jarvis.assistant.settings.Profanity
 import dev.jarvis.assistant.settings.JarvisSettings
 import dev.jarvis.assistant.settings.AppearanceViewModel
@@ -108,7 +107,7 @@ fun SettingsHubScreen(
                 when (entry) {
                     HubEntry.PersonalIntelligence -> NavCard(
                         title = "Personal Intelligence",
-                        subtitle = if (s == null) "" else "${s.personality.label}, humour: ${Humour.of(s.humour).label}, profanity: ${Profanity.of(s.profanity).label}",
+                        subtitle = if (s == null) "" else "Humour, roasts and profanity: ${Profanity.of(s.profanity).label}",
                         onClick = onOpenPersonalIntelligence,
                         modifier = Modifier.tourAnchor(TourAnchor.PersonalityRow),
                     )
@@ -183,22 +182,16 @@ private fun PersonalIntelligenceContent(s: JarvisSettings, vm: SettingsViewModel
         JarvisCard {
             SectionHeader("How JARVIS talks")
             SliderRow(
-                title = "Humour and sarcasm",
-                valueLabel = Humour.of(s.humour).label,
-                value = s.humour,
-                max = Humour.MAX,
-                onValueChange = { v -> vm.update { it.copy(humour = v) } },
-            )
-            SliderRow(
-                title = "Profanity and roast intensity",
+                title = "Humour, roasts and profanity",
                 valueLabel = Profanity.of(s.profanity).label,
                 value = s.profanity,
                 max = Profanity.MAX,
                 onValueChange = { v -> vm.update { it.copy(profanity = v) } },
             )
             Text(
-                Profanity.of(s.profanity).blurb + " Off by default. Swearing adapts to your mood: supportive when you're upset, " +
-                    "never slurs, threats or hate. Applies to every reply.",
+                Profanity.of(s.profanity).blurb + " Off by default. Mild and Casual roast without swearing; Savage and Unhinged add " +
+                    "swearing. It adapts to your mood: supportive when you're upset, never slurs, threats or hate. " +
+                    "Answers stay correct at every level.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

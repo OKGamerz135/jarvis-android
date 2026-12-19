@@ -42,7 +42,7 @@ object OnboardingModel {
         ),
         TourStep(
             TourPart.Personal, "Set my personality",
-            "Personal Intelligence is where you choose how I talk: tone, humour, length and language.",
+            "Personal Intelligence is where you choose how I talk: how much I joke, roast and swear, what I call you, and your own instructions.",
             Screen.Settings, TourAnchor.PersonalityRow,
         ),
         TourStep(

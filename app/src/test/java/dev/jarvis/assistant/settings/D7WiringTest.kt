@@ -27,7 +27,7 @@ class D7WiringTest {
         assertTrue(src("settings/JarvisSettings.kt").contains("const val MAX = 4"))
         val ui = src("ui/settings/SettingsScreens.kt")
         assertTrue(ui.contains("Profanity.MAX"))
-        assertEquals(2, Regex("""SliderRow\(""").findAll(ui).count())
+        assertEquals(1, Regex("""SliderRow\(""").findAll(ui).count())  // 19 Dec: humour merged into this slider
     }
 
     @Test fun theGuidanceReachesTheModelThroughTheSameTwoExistingPaths() {
