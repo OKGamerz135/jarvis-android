@@ -1,5 +1,6 @@
 package dev.jarvis.assistant.ui.orb
 
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -51,6 +52,11 @@ fun JarvisOrb(
     val tint by animateColorAsState(color, tween(500), label = "orbColour")
     var phase by remember { mutableFloatStateOf(0f) }
     var breath by remember { mutableFloatStateOf(0f) }
+    var clock by remember { mutableFloatStateOf(0f) }
+    val rate by animateFloatAsState(OrbModel.timeRate(state), tween(600), label = "orbRate")
+    val energy by animateFloatAsState(OrbModel.energy(state), tween(500), label = "orbEnergy")
+    // Android 13+ draws the liquid-glass shader. Anywhere else (or if the phone refuses it) the canvas version below is used.
+    val shader = remember { if (Build.VERSION.SDK_INT >= 33) OrbShader.create() else null }
     LaunchedEffect(reduced) {
         if (!reduced) {
             var last = 0L
@@ -60,6 +66,7 @@ fun JarvisOrb(
                         val dt = (now - last) / 1_000_000_000f
                         phase = (phase + dt * spin) % 1f
                         breath = (breath + dt * 0.6f) % 1f
+                        clock = (clock + dt * rate) % 2000f
                     }
                     last = now
                 }
@@ -69,6 +76,10 @@ fun JarvisOrb(
     Canvas(modifier.size(size).semantics { contentDescription = OrbModel.description(state) }) {
         val c = Offset(this.size.width / 2f, this.size.height / 2f)
         val full = this.size.minDimension / 2f
+        if (!compact && shader != null && Build.VERSION.SDK_INT >= 33) {
+            drawRect(OrbShader.brush(shader, this.size.width, this.size.height, clock, tint, glow, energy))
+            return@Canvas
+        }
         val breathe = 1f + pulse * sin(breath * 2f * PI.toFloat())
         if (compact) {
             val r = full * 0.5f * breathe

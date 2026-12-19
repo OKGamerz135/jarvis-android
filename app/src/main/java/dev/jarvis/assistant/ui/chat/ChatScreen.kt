@@ -182,7 +182,7 @@ fun ChatScreen(
                     if (!ui.generating) {
                         JarvisOrb(
                             OrbModel.stateFor(generating = false, hasText = false, problem = ui.problem != null),
-                            Modifier.align(Alignment.Center).graphicsLayer { alpha = 0.55f },
+                            Modifier.align(Alignment.Center).graphicsLayer { alpha = 0.85f },
                             size = OrbModel.BEHIND_DP.dp,
                         )
                     }
@@ -555,7 +555,7 @@ private fun LiveBubble(text: String?, note: String?, gapDp: Int) {
         } else {
             val chat = JarvisChat.colors
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            JarvisOrb(OrbState.Thinking, size = OrbModel.MARBLE_DP.dp)
+            JarvisOrb(OrbState.Thinking, size = OrbModel.THINKING_DP.dp)
             Surface(
                 shape = bubbleShape(mine = false),
                 color = chat.assistantFill,
