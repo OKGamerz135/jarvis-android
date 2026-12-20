@@ -109,21 +109,21 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
         drawPath(
             body,
             Brush.verticalGradient(
-                if (dark) listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.07f))
-                else listOf(Color.Black.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.03f), Color.Black.copy(alpha = 0.04f)),
+                if (dark) listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.04f))
+                else listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.02f), Color.Black.copy(alpha = 0.03f)),
             ),
         )
         clipPath(body) {
             // 2. Soft glowing inner edge, three strokes of falling width.
-            for ((w, a) in listOf(10f to 0.035f, 6f to 0.05f, 2.5f to 0.08f)) {
+            for ((w, a) in listOf(8f to 0.012f, 3f to 0.02f)) {
                 drawPath(body, ink.copy(alpha = if (dark) a else a * 0.6f), style = Stroke(width = w.dp.toPx() * 2f))
             }
             // 3. Specular line under the top edge and a faint one above the bottom edge.
             val top = min(size.height * 0.5f, 22.dp.toPx())
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.30f else 0.55f), Color.Transparent), startY = 0f, endY = top))
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.12f else 0.30f), Color.Transparent), startY = 0f, endY = top))
             val bottom = min(size.height * 0.35f, 14.dp.toPx())
             drawRect(
-                Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.10f else 0.25f)), startY = size.height - bottom, endY = size.height),
+                Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.04f else 0.12f)), startY = size.height - bottom, endY = size.height),
             )
             // 4. Glow under the finger.
             val lv = glow.level.value
@@ -131,7 +131,7 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
                 val r = 90.dp.toPx()
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(ink.copy(alpha = 0.55f * lv), ink.copy(alpha = 0.18f * lv), Color.Transparent),
+                        listOf(ink.copy(alpha = 0.26f * lv), ink.copy(alpha = 0.08f * lv), Color.Transparent),
                         center = glow.position,
                         radius = r,
                     ),
@@ -145,11 +145,11 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
         drawPath(
             body,
             Brush.linearGradient(
-                listOf(rim.copy(alpha = 0.85f), rim.copy(alpha = 0.12f), rim.copy(alpha = 0.12f), rim.copy(alpha = 0.60f)),
+                listOf(rim.copy(alpha = 0.55f), rim.copy(alpha = 0.10f), rim.copy(alpha = 0.10f), rim.copy(alpha = 0.40f)),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height),
             ),
-            style = Stroke(width = 1.4.dp.toPx()),
+            style = Stroke(width = 1.1.dp.toPx()),
         )
     }
 }

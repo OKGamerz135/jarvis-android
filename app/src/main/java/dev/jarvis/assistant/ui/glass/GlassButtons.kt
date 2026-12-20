@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Shape
 private fun filledGlassColors(): ButtonColors {
     val s = MaterialTheme.colorScheme
     return ButtonDefaults.buttonColors(
-        containerColor = s.primary.copy(alpha = 0.32f),
+        containerColor = Color.Transparent,
         contentColor = s.onSurface,
         disabledContainerColor = s.onSurface.copy(alpha = 0.08f),
         disabledContentColor = s.onSurface.copy(alpha = 0.38f),
