@@ -62,8 +62,6 @@ import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.ActionPill
 import dev.jarvis.assistant.ui.glass.LocalGlassSource
-import dev.jarvis.assistant.ui.glass.ambientBackdrop
-import dev.jarvis.assistant.ui.glass.glassSource
 import dev.jarvis.assistant.ui.glass.rememberGlassSource
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
@@ -237,10 +235,9 @@ private fun JarvisApp() {
         },
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
-        // T-13: one faint colour layer behind every screen is what the liquid glass blurs and bends.
+        // T-13: dark glass on every button, card and chip (flag only; no backdrop).
         val glassSource = rememberGlassSource()
         Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().glassSource(glassSource).ambientBackdrop())
         androidx.compose.runtime.CompositionLocalProvider(LocalGlassSource provides glassSource) {
         when (screen) {
             Screen.Home -> Box(modifier) {
