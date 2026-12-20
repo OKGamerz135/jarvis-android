@@ -10,8 +10,8 @@ import dev.jarvis.assistant.settings.TextScalePolicy
 
 /**
  * The type scale, with one slot for a font family. With the default family this returns Material's own scale
- * unchanged, so nothing reflows. No custom typeface is adopted in D-1: the typeface and its licence are still being
- * evaluated (PD-2), so no font file or font dependency exists.
+ * unchanged, so nothing reflows. Since T-14 the app passes Inter (see [JarvisFonts]); the font files are resources, not a
+ * dependency.
  *
  * [factor] (D-5e) is the text-size scale already combined with the phone's font scale (see [TextScalePolicy.appliedFactor]).
  * It multiplies every font size and line height. A factor of 1 returns Material's own scale unchanged.

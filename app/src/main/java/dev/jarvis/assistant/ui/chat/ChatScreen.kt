@@ -153,8 +153,10 @@ fun ChatScreen(
     // OrbModel.MIN_THINKING_MS, flies to the answer, the letters come out of it, and it returns (see ReplyReveal).
     // With animations turned off nothing is held back: the answer simply appears.
     val reducedMotion = rememberReducedMotion()
+    // T-17: with the orb turned off nothing is drawn for it and nothing is held back, exactly like reduced motion.
+    val orbVisible = dev.jarvis.assistant.ui.orb.LocalOrbVisible.current
     val reveal = remember { ReplyReveal() }
-    ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = !OrbModel.revealText(0L, reducedMotion))
+    ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = orbVisible && !OrbModel.revealText(0L, reducedMotion))
     val revealTarget = reveal.target(messages)
     val hiddenId = reveal.hiddenId(messages, ui.generating)
 
@@ -183,7 +185,7 @@ fun ChatScreen(
                 } else {
                     // Resting behind the conversation; red while a failed request's message is on screen. Bubbles are opaque, so
                     // it never sits between a reader and the words. While a question is being answered the sequence draws it instead.
-                    if (!reveal.active) {
+                    if (!reveal.active && orbVisible) {
                         JarvisOrb(
                             OrbModel.stateFor(generating = ui.generating, hasText = false, problem = ui.problem != null),
                             Modifier.align(Alignment.Center).graphicsLayer { alpha = OrbModel.BEHIND_ALPHA },
@@ -518,7 +520,7 @@ private fun WelcomeState(providerLabel: String?) {
             )
         }
         // The marble, resting under the words.
-        JarvisOrb(OrbState.Idle, Modifier.padding(top = 28.dp))
+        if (dev.jarvis.assistant.ui.orb.LocalOrbVisible.current) JarvisOrb(OrbState.Idle, Modifier.padding(top = 28.dp))
     }
 }
 

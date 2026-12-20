@@ -3,8 +3,13 @@ package dev.jarvis.assistant.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import dev.jarvis.assistant.ui.glass.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +50,24 @@ fun OrbColorCard(vm: AppearanceViewModel) {
         vm.setOrbColor(OrbColorCodec.fromWheel(p.first, p.second))
     }
 
+    val orbVisible by vm.orbVisible.collectAsStateWithLifecycle()
+    JarvisCard {
+        SectionHeader("Show the orb")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                "The glowing orb on the home screen and behind your chat. Off: no orb, and replies appear straight away.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+            )
+            Switch(
+                checked = orbVisible.visible,
+                onCheckedChange = { vm.setOrbVisible(it) },
+                enabled = orbVisible.loaded,
+                modifier = Modifier.semantics { contentDescription = "Show the orb" },
+            )
+        }
+    }
     JarvisCard {
         SectionHeader("Orb colour")
         Text(

@@ -83,6 +83,7 @@ fun SettingsHubScreen(
     onOpenMemory: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenFutureUpdates: () -> Unit,
+    onOpenHelp: () -> Unit,
     onReplayTour: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = viewModel(),
@@ -135,6 +136,11 @@ fun SettingsHubScreen(
                         subtitle = SettingsHubModel.appearanceSubtitle(appearance, appearanceThemes),
                         onClick = onOpenAppearance,
                         modifier = Modifier.tourAnchor(TourAnchor.AppearanceRow),
+                    )
+                    HubEntry.Help -> NavCard(
+                        title = "Help",
+                        subtitle = "Getting started, what each setting does, keys and licences.",
+                        onClick = onOpenHelp,
                     )
                     HubEntry.Tour -> NavCard(
                         title = "Replay the tour",

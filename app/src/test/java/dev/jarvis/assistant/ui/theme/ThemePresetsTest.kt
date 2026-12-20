@@ -171,7 +171,7 @@ class ThemePresetsTest {
         assertTrue(t.contains("if (darkTheme) JarvisPalettes.dark(background) else JarvisPalettes.light(background)"))
         assertTrue(t.contains("colorResource(if (darkTheme) R.color.jarvis_background_dark else R.color.jarvis_background_light)"))
         assertTrue(t.contains("remember(darkTheme, background, theme)"))
-        assertTrue(t.contains("jarvisTypography(factor = textFactor)"))
+        assertTrue(t.contains("jarvisTypography(family = JarvisFonts.family, factor = textFactor)"))
         assertTrue(t.contains("typography = typography,"))
     }
 

@@ -16,7 +16,7 @@ class SettingsHubModelTest {
                 listOf(HubEntry.PersonalIntelligence, HubEntry.Memory, HubEntry.Drafts),
                 listOf(HubEntry.Providers),
                 listOf(HubEntry.Appearance, HubEntry.AppIcon),
-                listOf(HubEntry.Tour, HubEntry.Diagnostics, HubEntry.FutureUpdates, HubEntry.Updates),
+                listOf(HubEntry.Help, HubEntry.Tour, HubEntry.Diagnostics, HubEntry.FutureUpdates, HubEntry.Updates),
             ),
             SettingsHubModel.layout.map { it.second },
         )
