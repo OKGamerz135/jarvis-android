@@ -403,7 +403,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
             var plusOpen by remember { mutableStateOf(false) }
             // The plus and the round button sit on the bottom row with the same 4 dp, so they stay level with the first line when the box grows.
-            Box(Modifier.align(Alignment.Bottom).padding(bottom = 2.dp)) {
+            Box(Modifier.align(Alignment.Bottom).padding(bottom = 4.dp)) {
                 IconButton(onClick = { plusOpen = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Add, contentDescription = "Add to message", tint = colors.onSurfaceVariant)
                 }
@@ -437,7 +437,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
             val showVoice = !isStop && input.isBlank()
             if (showVoice) {
                 var voiceOpen by remember { mutableStateOf(false) }
-                Box(Modifier.align(Alignment.Bottom).padding(bottom = 2.dp, start = 4.dp)) {
+                Box(Modifier.align(Alignment.Bottom).padding(bottom = 4.dp, start = 4.dp)) {
                     // A plain round surface, not the Send/Stop button: that one stays the only FilledIconButton here.
                     Box(
                         Modifier.size(48.dp)
@@ -457,7 +457,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 FilledIconButton(
                     onClick = if (isStop) onStop else onSend,
                     enabled = action.enabled,
-                    modifier = Modifier.padding(bottom = 2.dp, start = 4.dp).size(48.dp).semantics {
+                    modifier = Modifier.padding(bottom = 4.dp, start = 4.dp).size(48.dp).semantics {
                         contentDescription = if (isStop) "Stop generating" else "Send message"
                     },
                     colors = IconButtonDefaults.filledIconButtonColors(
