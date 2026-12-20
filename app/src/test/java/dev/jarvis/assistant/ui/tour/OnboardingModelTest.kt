@@ -89,8 +89,8 @@ class OnboardingModelTest {
         assertTrue("Skip tour is on every step but the last", t.contains("if (!last) TextButton(onClick = onSkipAll)"))
         assertTrue("Back is on every step but the first", t.contains("if (!first) TextButton(onClick = onBack)"))
         val main = src("MainActivity.kt")
-        assertTrue(main.contains("onFinish = { tourStep = -1; onboardingVm.markDone() }"))
-        assertTrue(main.contains("OnboardingModel.shouldAutoStart(onboarding.done)"))
+        assertTrue(main.contains("onFinish = { tourStep = -1; onboardingVm.markDone(); askAddress = true }"))
+        assertTrue(main.contains("WelcomeModel.startTour(onboarding.done, welcomeEnded, tourStep)") && !main.contains("if (OnboardingModel.shouldAutoStart(onboarding.done) && tourStep < 0)"))
         assertTrue(main.contains("onReplayTour = { tourStep = 0 }"))
     }
 }

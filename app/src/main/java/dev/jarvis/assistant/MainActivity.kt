@@ -33,6 +33,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.jarvis.assistant.ui.settings.HelpScreen
+import dev.jarvis.assistant.ui.tour.AddressPromptDialog
+import dev.jarvis.assistant.ui.tour.AddressPromptModel
+import dev.jarvis.assistant.ui.tour.WelcomeModel
+import dev.jarvis.assistant.ui.tour.WelcomeOverlay
+import dev.jarvis.assistant.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import dev.jarvis.assistant.settings.OnboardingViewModel
 import dev.jarvis.assistant.ui.tour.LocalTourAnchors
@@ -43,6 +55,7 @@ import dev.jarvis.assistant.ui.tour.TourHost
 import dev.jarvis.assistant.ui.tour.tourAnchor
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.jarvis.assistant.ui.orb.LocalOrbColor
+import dev.jarvis.assistant.ui.orb.LocalOrbVisible
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -124,8 +137,12 @@ class MainActivity : ComponentActivity() {
             val themeState by appearance.themeState.collectAsStateWithLifecycle()
             val theme = remember(themeState) { activeThemeFor(themeState) }
             val orbColor by appearance.orbColor.collectAsStateWithLifecycle()
+            val orbVisible by appearance.orbVisible.collectAsStateWithLifecycle()
             JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme) {
-                CompositionLocalProvider(LocalOrbColor provides orbColor.color?.let { androidx.compose.ui.graphics.Color(it) }) {
+                CompositionLocalProvider(
+                    LocalOrbColor provides orbColor.color?.let { androidx.compose.ui.graphics.Color(it) },
+                    LocalOrbVisible provides orbVisible.visible,
+                ) {
                     JarvisApp()
                 }
             }
@@ -210,7 +227,28 @@ private fun JarvisApp() {
     val onboarding by onboardingVm.state.collectAsStateWithLifecycle()
     val tourAnchors = remember { TourAnchors() }
     var tourStep by rememberSaveable { mutableStateOf(-1) }
-    LaunchedEffect(onboarding.done) { if (OnboardingModel.shouldAutoStart(onboarding.done) && tourStep < 0) tourStep = 0 }
+    // T-18: a first run starts with the welcome; the floating pill fades in when it ends, then the tour starts. Nobody who finished or
+    // skipped the tour sees the welcome again. When the tour ends, the name prompt is asked once (only while the name is still "sir").
+    var welcomeEnded by rememberSaveable { mutableStateOf(false) }
+    var askAddress by rememberSaveable { mutableStateOf(false) }
+    val showWelcome = WelcomeModel.show(onboarding.done, welcomeEnded)
+    val reducedMotion = rememberReducedMotion()
+    val coreBarAlpha by animateFloatAsState(
+        targetValue = if (showWelcome) 0f else 1f,
+        animationSpec = tween(if (reducedMotion) 0 else WelcomeModel.CORE_BAR_FADE_MS),
+        label = "coreBar",
+    )
+    LaunchedEffect(onboarding.done, welcomeEnded) {
+        if (WelcomeModel.startTour(onboarding.done, welcomeEnded, tourStep)) {
+            if (!reducedMotion) delay(WelcomeModel.CORE_BAR_FADE_MS.toLong())
+            if (tourStep < 0) tourStep = 0
+        }
+    }
+    val settingsVm: SettingsViewModel = viewModel()
+    val savedSettings by settingsVm.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(askAddress, savedSettings) {
+        if (askAddress && savedSettings != null && !AddressPromptModel.shouldAsk(savedSettings?.addressAs)) askAddress = false
+    }
     BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
 
@@ -237,7 +275,7 @@ private fun JarvisApp() {
             Screen.Home -> Box(modifier) {
                 // No top bar on Home: the chat starts below a clear strip and the three buttons float in the top right corner.
                 ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
-                Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)) {
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp).graphicsLayer { alpha = coreBarAlpha }) {
                     ActionPill {
                         // At large text or on a narrow window the label becomes an icon so the pill never wraps.
                         if (compactActions()) {
@@ -280,6 +318,7 @@ private fun JarvisApp() {
                 onOpenMemory = { nav = nav.open(Screen.Memory) },
                 onOpenAppearance = { nav = nav.open(Screen.Appearance) },
                 onOpenFutureUpdates = { nav = nav.open(Screen.FutureUpdates) },
+                onOpenHelp = { nav = nav.open(Screen.Help) },
                 onReplayTour = { tourStep = 0 },
                 modifier = modifier,
             )
@@ -309,6 +348,7 @@ private fun JarvisApp() {
             Screen.Memory -> MemoryScreen(modifier)
             Screen.Appearance -> AppearanceStudioScreen(modifier)
             Screen.FutureUpdates -> FutureUpdatesScreen(modifier)
+            Screen.Help -> HelpScreen(providers = registry.all(), onReplayTour = { tourStep = 0 }, modifier = modifier)
         }
     }
     if (tourStep >= 0) {
@@ -325,7 +365,17 @@ private fun JarvisApp() {
                     }
                 }
             },
-            onFinish = { tourStep = -1; onboardingVm.markDone() },
+            onFinish = { tourStep = -1; onboardingVm.markDone(); askAddress = true },
+        )
+    }
+    AnimatedVisibility(visible = showWelcome, exit = fadeOut(tween(if (reducedMotion) 0 else 400))) {
+        WelcomeOverlay(onEnded = { welcomeEnded = true })
+    }
+    if (askAddress && AddressPromptModel.shouldAsk(savedSettings?.addressAs)) {
+        AddressPromptDialog(
+            current = savedSettings?.addressAs.orEmpty(),
+            onSave = { name -> settingsVm.update { it.copy(addressAs = name) }; askAddress = false },
+            onNotNow = { askAddress = false },
         )
     }
     }

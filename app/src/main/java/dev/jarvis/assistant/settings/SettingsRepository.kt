@@ -49,6 +49,16 @@ class SettingsRepository(context: Context) {
         store.edit { if (argb == null) it.remove(ORB_COLOR) else it[ORB_COLOR] = OrbColorCodec.encode(argb) }
     }
 
+    /** Whether the orb is shown (T-17). A missing value means shown. Reading never writes. */
+    val orbVisible: Flow<Boolean> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[ORB_VISIBLE] ?: OrbVisibility.DEFAULT }
+
+    /** A separate single-key write, like [setOrbColor]: no other setting is touched. */
+    suspend fun setOrbVisible(visible: Boolean) {
+        store.edit { it[ORB_VISIBLE] = visible }
+    }
+
     /** Whether the onboarding tour was finished or skipped. Reading never writes; a missing value means "not yet". */
     val onboardingDone: Flow<Boolean> = store.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -62,6 +72,7 @@ class SettingsRepository(context: Context) {
     private companion object {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ORB_COLOR = stringPreferencesKey(OrbColorCodec.KEY_NAME)
+        val ORB_VISIBLE = booleanPreferencesKey(OrbVisibility.KEY_NAME)
         val APPEARANCE = stringPreferencesKey(AppearanceCodec.KEY_NAME)
         val PERSONALITY = stringPreferencesKey("personality")
         val TONE = stringPreferencesKey("tone")

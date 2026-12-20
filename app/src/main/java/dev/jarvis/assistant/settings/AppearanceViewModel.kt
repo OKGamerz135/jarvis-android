@@ -31,6 +31,11 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
     /** The orb colour the person chose (null = follow the theme). Read on its own, so a problem here never blocks the rest. */
     val orbColor: StateFlow<OrbColorState> = _orbColor.asStateFlow()
 
+    private val _orbVisible = MutableStateFlow(OrbVisibleState())
+
+    /** Whether the orb is shown (T-17). Shown until the saved value says otherwise; read on its own like the colour. */
+    val orbVisible: StateFlow<OrbVisibleState> = _orbVisible.asStateFlow()
+
     private val _themeState = MutableStateFlow(ThemeState())
 
     /** The saved theme choice. Read independently of the mode, so a problem with one never blocks the other. */
@@ -52,6 +57,16 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 // JARVIS and no custom themes stay in effect; nothing is written.
                 _themeState.value = ThemeState(status = AppearanceLoadStatus.Failed)
+            }
+        }
+        viewModelScope.launch {
+            try {
+                repo.orbVisible.collect { _orbVisible.value = OrbVisibleState(it, loaded = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The orb stays shown; nothing is written.
+                _orbVisible.value = OrbVisibleState(OrbVisibility.DEFAULT, loaded = false)
             }
         }
         viewModelScope.launch {
@@ -102,6 +117,12 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
     fun setOrbColor(argb: Int?) {
         if (!_orbColor.value.loaded) return
         launchWrite("could not save orb colour") { repo.setOrbColor(argb) }
+    }
+
+    /** Saves "show the orb" (T-17). Ignored until the saved value has really been read. */
+    fun setOrbVisible(visible: Boolean) {
+        if (!_orbVisible.value.loaded) return
+        launchWrite("could not save orb visibility") { repo.setOrbVisible(visible) }
     }
 
     /** Saves a built-in theme the person picked. Ignored until the saved theme has really been read, like [setMode]. */

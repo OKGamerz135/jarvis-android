@@ -64,7 +64,7 @@ class OrbTest {
                 chat.indexOf("LazyColumn(\n                        state = listState") < chat.indexOf("ReplyRevealOverlay(reveal, front = true)"))
         assertTrue("the thinking note is all the live item shows: the answer is never streamed into it", chat.contains("item(key = \"live\") { LiveBubble(ui.note, gap) }"))
         assertTrue("the answer is held out of the list until the hold is over", chat.contains("all.filter { it.id != hiddenId }"))
-        assertTrue(chat.contains("ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = !OrbModel.revealText(0L, reducedMotion))"))
+        assertTrue(chat.contains("ReplyRevealEffect(reveal, ui.conversation.id, messages, ui.generating, holdOn = orbVisible && !OrbModel.revealText(0L, reducedMotion))"))
         assertTrue("copy and share stay unreachable while the letters are written", chat.contains("detectTapGestures { }"))
         assertTrue("the old delay that only hid streamed text is gone", !chat.contains("wordsRevealed"))
     }

@@ -36,7 +36,7 @@ fun JarvisTheme(
     val tokens = remember { JarvisTokens() }
     // D-5e: the text-size step combined with the phone's own font scale; 1.0 for the default, which keeps Material's scale as is.
     val textFactor = TextScalePolicy.appliedFactor(theme?.textSize ?: TextSize.Default, LocalDensity.current.fontScale)
-    val typography = remember(textFactor) { jarvisTypography(factor = textFactor) }
+    val typography = remember(textFactor) { jarvisTypography(family = JarvisFonts.family, factor = textFactor) }
     // Only a non-default theme carries its own chat colours; for JARVIS the chat reads them from the colour scheme as before.
     val chatPalette = theme?.variant(darkTheme)?.chat
     CompositionLocalProvider(LocalJarvisTokens provides tokens, LocalChatPalette provides chatPalette) {
