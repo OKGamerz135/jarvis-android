@@ -105,33 +105,25 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
         val radius = if (shape is CornerBasedShape) min(shape.topStart.toPx(size, this), maxRadius) else maxRadius
         val body = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
         val ink = if (dark) Color.White else Color.Black
-        // 1. Lit body: lighter at the top, almost clear at the bottom.
+        // Smooth dark-grey body with a hair-thin soft outline, like the ChatGPT message pill: flat, quiet, no bevel.
         drawPath(
             body,
             Brush.verticalGradient(
-                if (dark) listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.04f))
-                else listOf(Color.Black.copy(alpha = 0.04f), Color.Black.copy(alpha = 0.02f), Color.Black.copy(alpha = 0.03f)),
+                if (dark) listOf(Color.White.copy(alpha = 0.145f), Color.White.copy(alpha = 0.115f))
+                else listOf(Color.Black.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.05f)),
             ),
         )
         clipPath(body) {
-            // 2. Soft glowing inner edge, three strokes of falling width.
-            for ((w, a) in listOf(8f to 0.012f, 3f to 0.02f)) {
-                drawPath(body, ink.copy(alpha = if (dark) a else a * 0.6f), style = Stroke(width = w.dp.toPx() * 2f))
-            }
-            // 3. Specular line under the top edge and a faint one above the bottom edge.
-            val top = min(size.height * 0.5f, 22.dp.toPx())
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.12f else 0.30f), Color.Transparent), startY = 0f, endY = top))
-            val bottom = min(size.height * 0.35f, 14.dp.toPx())
-            drawRect(
-                Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.04f else 0.12f)), startY = size.height - bottom, endY = size.height),
-            )
-            // 4. Glow under the finger.
+            // Very faint light along the top edge.
+            val top = min(size.height * 0.4f, 16.dp.toPx())
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.05f else 0.2f), Color.Transparent), startY = 0f, endY = top))
+            // Ambient glow under the finger.
             val lv = glow.level.value
             if (lv > 0.01f) {
                 val r = 90.dp.toPx()
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(ink.copy(alpha = 0.26f * lv), ink.copy(alpha = 0.08f * lv), Color.Transparent),
+                        listOf(ink.copy(alpha = 0.22f * lv), ink.copy(alpha = 0.07f * lv), Color.Transparent),
                         center = glow.position,
                         radius = r,
                     ),
@@ -140,16 +132,14 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
                 )
             }
         }
-        // 5. Rim: bright top-left and bottom-right, faint in between.
-        val rim = if (dark) Color.White else Color.Black
         drawPath(
             body,
             Brush.linearGradient(
-                listOf(rim.copy(alpha = 0.55f), rim.copy(alpha = 0.10f), rim.copy(alpha = 0.10f), rim.copy(alpha = 0.40f)),
+                listOf(ink.copy(alpha = 0.22f), ink.copy(alpha = 0.10f), ink.copy(alpha = 0.16f)),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height),
             ),
-            style = Stroke(width = 1.1.dp.toPx()),
+            style = Stroke(width = 1.dp.toPx()),
         )
     }
 }
