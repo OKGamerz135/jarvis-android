@@ -45,10 +45,10 @@ class D7WiringTest {
     }
 
     @Test fun theLanguageFieldWasRemovedFromTheScreenButTheSettingAndPromptRulesRemain() {
-        // The owner removed the Preferred language field (19 Dec 2026). The stored value and its prompt handling are unchanged.
+        // The owner removed the Preferred language field (19 Dec 2026). The stored value stays; since 20 Dec 2026 the prompt defaults to English and ignores Hindi/Marathi values.
         val ui = src("ui/settings/SettingsScreens.kt")
         assertFalse(ui.contains("Preferred language"))
         assertTrue(src("settings/JarvisSettings.kt").contains("val language: String = \"\""))
-        assertTrue(src("ai/PromptBuilder.kt").contains("Reply in the language the user writes in."))
+        assertTrue(src("ai/PromptBuilder.kt").contains("Reply in English by default. Never switch language on your own."))
     }
 }
