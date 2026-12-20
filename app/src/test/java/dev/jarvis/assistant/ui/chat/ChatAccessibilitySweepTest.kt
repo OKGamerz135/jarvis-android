@@ -16,8 +16,9 @@ class ChatAccessibilitySweepTest {
     @Test fun everyIconButtonHasANameAndATouchTargetOfAtLeast48dp() {
         val buttons = Regex("""(FilledIconButton|IconButton)\(""").findAll(chat).count()
         assertEquals("send/stop, delete, the message Copy, Share and More, and the composer plus", 6, buttons)
-        assertEquals(6, Regex("""\.size\(48\.dp\)""").findAll(chat).count())
-        assertEquals(6, Regex("""contentDescription = (if \(isStop\)|"Add to message"|"Delete chat|if \(copied\) "Copied" else "Copy message"|"Share message"|"More about this message")""").findAll(chat).count())
+        // T-08: the waveform placeholder is a plain round surface (not an icon button) with a name and a 48 dp target; counted separately below.
+        assertEquals(7, Regex("""\.size\(48\.dp\)""").findAll(chat).count())
+        assertEquals(7, Regex("""contentDescription = (if \(isStop\)|"Voice \(coming later\)"|"Add to message"|"Delete chat|if \(copied\) "Copied" else "Copy message"|"Share message"|"More about this message")""").findAll(chat).count())
     }
 
     @Test fun iconsInsideNamedButtonsAreDecorative() {
