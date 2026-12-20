@@ -105,7 +105,7 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
         val radius = if (shape is CornerBasedShape) min(shape.topStart.toPx(size, this), maxRadius) else maxRadius
         val body = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
         val ink = if (dark) Color.White else Color.Black
-        // Smooth dark-grey body with a hair-thin soft outline, like the ChatGPT message pill: flat, quiet, no bevel.
+        // Smooth dark-grey body with no outline and no highlight lines: flat and quiet.
         drawPath(
             body,
             Brush.verticalGradient(
@@ -114,9 +114,6 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
             ),
         )
         clipPath(body) {
-            // Very faint light along the top edge.
-            val top = min(size.height * 0.4f, 16.dp.toPx())
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.05f else 0.2f), Color.Transparent), startY = 0f, endY = top))
             // Ambient glow under the finger.
             val lv = glow.level.value
             if (lv > 0.01f) {
@@ -132,15 +129,6 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
                 )
             }
         }
-        drawPath(
-            body,
-            Brush.linearGradient(
-                listOf(ink.copy(alpha = 0.22f), ink.copy(alpha = 0.10f), ink.copy(alpha = 0.16f)),
-                start = Offset.Zero,
-                end = Offset(size.width, size.height),
-            ),
-            style = Stroke(width = 1.dp.toPx()),
-        )
     }
 }
 

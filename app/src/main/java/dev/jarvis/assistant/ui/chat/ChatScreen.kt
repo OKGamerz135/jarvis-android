@@ -657,6 +657,8 @@ private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRe
     var copied by remember(text) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    // Flat icons under the message: no glass bubble around Copy, Share or the three dots.
+    androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (text.isNotBlank()) {
             IconButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }, modifier = Modifier.size(48.dp)) {
@@ -699,6 +701,7 @@ private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRe
                 }
             }
         }
+    }
     }
 }
 
