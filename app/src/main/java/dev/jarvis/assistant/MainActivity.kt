@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.ActionPill
+import dev.jarvis.assistant.ui.glass.glassSource
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
@@ -236,8 +237,12 @@ private fun JarvisApp() {
         when (screen) {
             Screen.Home -> Box(modifier) {
                 // No top bar on Home: the chat starts below a clear strip and the three buttons float in the top right corner.
-                ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
+                val glassSource = dev.jarvis.assistant.ui.glass.rememberGlassSource()
+                Box(Modifier.matchParentSize().glassSource(glassSource)) {
+                    ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
+                }
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)) {
+                  androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalGlassSource provides glassSource) {
                     ActionPill {
                         // At large text or on a narrow window the label becomes an icon so the pill never wraps.
                         if (compactActions()) {
@@ -254,6 +259,7 @@ private fun JarvisApp() {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings")
                         }
                     }
+                  }
                 }
                 DraftBubble(
                     vm = chatVm,

@@ -17,6 +17,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import dev.jarvis.assistant.ui.glass.GlassGlow
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.glassTouch
+import dev.jarvis.assistant.ui.glass.liquidGlass
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -86,8 +91,19 @@ fun JarvisTopBar(
 /** The actions sit together in one rounded tonal pill. It is only composed when the screen passes actions (Home only). */
 @Composable
 internal fun ActionPill(actions: @Composable RowScope.() -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
-        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+    val glassSource = LocalGlassSource.current
+    if (glassSource == null) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = CircleShape) {
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+        }
+    } else {
+        // T-13 spike: real glass over the chat, with a glow where the pill is touched.
+        val glow = remember { GlassGlow() }
+        Row(
+            Modifier.glassTouch(glow).liquidGlass(glassSource, glow).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = actions,
+        )
     }
 }
 
