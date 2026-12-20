@@ -92,12 +92,23 @@ class ComposerWiringTest {
         assertTrue("the old fixed text is gone", !chat.contains("Text(\"Message JARVIS\")"))
     }
 
-    @Test fun theHintStaysOnOneLineAndShrinksBeforeItIsCut() {
+    @Test fun aLongHintWrapsAndTheBoxGrowsInsteadOfCuttingIt() {
         val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
         val hint = chat.substring(chat.indexOf("private fun HintText("), chat.indexOf("One rounded surface holding"))
-        assertTrue(hint.contains("maxLines = 1") && hint.contains("softWrap = false") && hint.contains("TextOverflow.Ellipsis"))
-        assertTrue(hint.contains("mutableFloatStateOf(16f)") && hint.contains("it.didOverflowWidth && size > 12f"))
+        assertTrue(hint.contains("maxLines = 3") && hint.contains("TextOverflow.Ellipsis") && !hint.contains("softWrap = false") && !hint.contains("maxLines = 1"))
+        assertTrue("one size, no shrinking", hint.contains("fontSize = 16.sp") && !hint.contains("didOverflowWidth"))
         assertTrue(chat.contains("HintText(it)"))
+        assertTrue("plus and round button share the same bottom gap", chat.contains("Modifier.align(Alignment.Bottom).padding(bottom = 4.dp)"))
+    }
+
+    @Test fun theWaveformIsAnInertPlaceholderAndNeedsNoPermission() {
+        val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
+        assertTrue(chat.contains("val showVoice = !isStop && input.isBlank()"))
+        val voice = chat.substring(chat.indexOf("if (showVoice) {"), chat.indexOf("} else {", chat.indexOf("if (showVoice) {")))
+        assertTrue(voice.contains("Voice (coming later)") && voice.contains("enabled = false"))
+        assertTrue("it never sends, records or asks for anything", !voice.contains("onSend") && !voice.contains("vm.") && !voice.contains("RECORD_AUDIO") && !voice.contains("SpeechRecognizer"))
+        val manifest = File(listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").first { File(it).isFile }).readText()
+        assertTrue(!manifest.contains("RECORD_AUDIO") && !manifest.contains("android.permission.CAMERA"))
     }
 
     @Test fun anUnansweredNewestMessageAlwaysOffersRetryUntilAnotherMessageIsSent() {
