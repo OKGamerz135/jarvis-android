@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.glassInteractive
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 
 /** Standard cards pad 16 dp with 8 dp between items; compact cards (lists of items) pad 12 dp with 4 dp between items. */
@@ -33,12 +36,21 @@ fun JarvisCard(
     val spacing = JarvisTokens.current.spacing
     val inner = if (size == CardSize.Standard) spacing.lg else spacing.md
     val gap = if (size == CardSize.Standard) spacing.sm else spacing.xs
-    val colors = CardDefaults.cardColors(containerColor = containerColor)
+    val glass = onClick != null && LocalGlassSource.current != null
+    val colors = CardDefaults.cardColors(containerColor = if (glass) containerColor.copy(alpha = 0.40f) else containerColor)
     val body: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.padding(inner), verticalArrangement = Arrangement.spacedBy(gap), content = content)
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
+        // Clickable cards are liquid glass (T-13 spike); the shape is set here so the glass matches the card's corners exactly.
+        Card(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth().glassInteractive(16.dp, pressScale = 0.012f),
+            shape = JarvisTokens.current.shapes.medium,
+            colors = colors,
+            border = border,
+            content = body,
+        )
     } else {
         Card(modifier = modifier.fillMaxWidth(), colors = colors, border = border, content = body)
     }

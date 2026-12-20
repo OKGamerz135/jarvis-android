@@ -61,7 +61,10 @@ import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.ActionPill
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.ambientBackdrop
 import dev.jarvis.assistant.ui.glass.glassSource
+import dev.jarvis.assistant.ui.glass.rememberGlassSource
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
@@ -234,15 +237,16 @@ private fun JarvisApp() {
         },
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+        // T-13: one faint colour layer behind every screen is what the liquid glass blurs and bends.
+        val glassSource = rememberGlassSource()
+        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().glassSource(glassSource).ambientBackdrop())
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassSource provides glassSource) {
         when (screen) {
             Screen.Home -> Box(modifier) {
                 // No top bar on Home: the chat starts below a clear strip and the three buttons float in the top right corner.
-                val glassSource = dev.jarvis.assistant.ui.glass.rememberGlassSource()
-                Box(Modifier.matchParentSize().glassSource(glassSource)) {
-                    ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
-                }
+                ChatScreen(onOpenProvider = { nav = nav.open(Screen.Providers) }, vm = chatVm, modifier = Modifier.padding(top = 56.dp))
                 Box(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 12.dp)) {
-                  androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalGlassSource provides glassSource) {
                     ActionPill {
                         // At large text or on a narrow window the label becomes an icon so the pill never wraps.
                         if (compactActions()) {
@@ -259,7 +263,6 @@ private fun JarvisApp() {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings")
                         }
                     }
-                  }
                 }
                 DraftBubble(
                     vm = chatVm,
@@ -315,6 +318,8 @@ private fun JarvisApp() {
             Screen.Memory -> MemoryScreen(modifier)
             Screen.Appearance -> AppearanceStudioScreen(modifier)
             Screen.FutureUpdates -> FutureUpdatesScreen(modifier)
+        }
+        }
         }
     }
     if (tourStep >= 0) {

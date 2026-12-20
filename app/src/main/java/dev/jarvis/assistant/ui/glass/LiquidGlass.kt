@@ -93,11 +93,11 @@ fun rememberGlassSource(): GlassSourceState {
 
 /** Presses the glass in a little and records where the finger is. Does not consume touches, so the buttons still work. */
 @Composable
-fun Modifier.glassTouch(glow: GlassGlow): Modifier {
+fun Modifier.glassTouch(glow: GlassGlow, pressScale: Float = 0.035f): Modifier {
     val scope = rememberCoroutineScope()
     return this
         .graphicsLayer {
-            val s = 1f + 0.035f * glow.level.value
+            val s = 1f + pressScale * glow.level.value
             scaleX = s
             scaleY = s
         }
@@ -153,9 +153,9 @@ private fun buildEffect(w: Float, h: Float, radius: Float, blurPx: Float): andro
     return e.asComposeRenderEffect()
 }
 
-/** Draws the pill as liquid glass over [state]'s content, with the touch glow from [glow]. The pill is fully rounded. */
+/** Draws liquid glass over [state]'s content, with the touch glow from [glow]. [corner] null means a fully rounded pill. */
 @Composable
-fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow): Modifier {
+fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, corner: androidx.compose.ui.unit.Dp? = null): Modifier {
     val glassLayer = rememberGraphicsLayer()
     val cache = remember { EffectCache() }
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -167,7 +167,8 @@ fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow): Modifier {
             val w = size.width.roundToInt()
             val h = size.height.roundToInt()
             if (w <= 0 || h <= 0) return@drawBehind
-            val radius = min(size.width, size.height) / 2f
+            val maxRadius = min(size.width, size.height) / 2f
+            val radius = if (corner == null) maxRadius else min(corner.toPx(), maxRadius)
             val pill = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
             val source = state.layer
             var glassDrawn = false
@@ -221,4 +222,33 @@ fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow): Modifier {
                 style = Stroke(width = 1.2.dp.toPx()),
             )
         }
+}
+
+/**
+ * Glass for any button, card or chip: touch glow + press-in + the glass itself, all in one. Without a [LocalGlassSource] (for
+ * example in a preview) it does nothing. [corner] must match the shape of the element; null means fully rounded.
+ */
+@Composable
+fun Modifier.glassInteractive(corner: androidx.compose.ui.unit.Dp? = null, pressScale: Float = 0.035f): Modifier {
+    val source = LocalGlassSource.current ?: return this
+    val glow = remember { GlassGlow() }
+    return this.glassTouch(glow, pressScale).liquidGlass(source, glow, corner)
+}
+
+/** The faint colour behind every screen that the glass blurs and bends. Stays dark so the black theme stays black. */
+@Composable
+fun Modifier.ambientBackdrop(): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val bg = scheme.background
+    val a = scheme.primary
+    val b = scheme.tertiary
+    return this.drawBehind {
+        drawRect(bg)
+        drawRect(
+            Brush.radialGradient(listOf(a.copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width * 0.9f, size.height * 0.05f), radius = size.width * 0.9f),
+        )
+        drawRect(
+            Brush.radialGradient(listOf(b.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.05f, size.height * 0.95f), radius = size.width * 0.9f),
+        )
+    }
 }

@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.jarvis.assistant.chat.SendResult
 import androidx.compose.foundation.lazy.LazyColumn
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.glassInteractive
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -391,9 +393,10 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
     val focused by interaction.collectIsFocusedAsState()
     Surface(
         shape = JarvisTokens.current.shapes.large,
-        color = colors.surfaceContainerHigh,
+        color = if (LocalGlassSource.current != null) colors.surfaceContainerHigh.copy(alpha = 0.40f) else colors.surfaceContainerHigh,
         border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer)
+            .glassInteractive(28.dp, pressScale = 0.008f),
     ) {
         Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.

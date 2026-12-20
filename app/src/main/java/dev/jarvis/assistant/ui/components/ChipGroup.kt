@@ -8,6 +8,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.jarvis.assistant.ui.glass.glassInteractive
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 
 /** A pick-one row of chips. Whole chips wrap onto the next line when the window is narrow or the font is large. */
@@ -33,6 +34,8 @@ fun <T> ChipGroup(
                 onClick = { onSelect(option) },
                 enabled = enabled,
                 label = { Text(label(option)) },
+                modifier = Modifier.glassInteractive(8.dp, pressScale = 0.02f),
+                shape = JarvisTokens.current.shapes.small,
             )
         }
     }
