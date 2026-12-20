@@ -10,7 +10,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +66,8 @@ import kotlin.math.roundToInt
 
 /** Holds the layer the chat is recorded into and where the chat sits on screen. */
 class GlassSourceState {
+    /** The window the glass lives in. Dialogs and menus are other windows and must not use this layer. */
+    var window: android.view.View? = null
     var layer: GraphicsLayer? = null
     var origin: Offset by mutableStateOf(Offset.Zero)
 }
@@ -75,18 +81,19 @@ class GlassGlow {
 }
 
 /** Mark the content that sits BEHIND glass. Glass must be a sibling of this content, never inside it. */
-fun Modifier.glassSource(state: GlassSourceState): Modifier =
+fun Modifier.glassSource(state: GlassSourceState, visible: Boolean = false): Modifier =
     this.onGloballyPositioned { state.origin = it.positionInRoot() }.drawWithContent {
         val layer = state.layer ?: return@drawWithContent drawContent()
         layer.record(this, layoutDirection, IntSize(size.width.roundToInt(), size.height.roundToInt())) {
             this@drawWithContent.drawContent()
         }
-        drawLayer(layer)
+        if (visible) drawLayer(layer)
     }
 
 @Composable
 fun rememberGlassSource(): GlassSourceState {
     val state = remember { GlassSourceState() }
+    state.window = androidx.compose.ui.platform.LocalView.current.rootView
     state.layer = rememberGraphicsLayer()
     return state
 }
@@ -130,13 +137,18 @@ half4 main(float2 p) {
     float2 c = size * 0.5;
     float2 q = abs(p - c) - (c - float2(radius));
     float d = length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - radius;
-    float rim = clamp(-d / (radius * 0.9), 0.0, 1.0);
-    float bend = pow(1.0 - rim, 2.0);
+    float rim = clamp(-d / (radius * 1.1), 0.0, 1.0);
+    float bend = pow(1.0 - rim, 2.2);
     float2 dir = p - c;
     dir = dir / max(length(dir), 0.001);
-    float2 src = p - dir * bend * radius * 0.7;
-    src = clamp(src, float2(0.5), size - float2(0.5));
-    return content.eval(src);
+    float2 src = p - dir * bend * radius * 1.1;
+    float2 lo = float2(0.5);
+    float2 hi = size - float2(0.5);
+    half4 g = content.eval(clamp(src, lo, hi));
+    half4 r = content.eval(clamp(src + dir * bend * 3.0, lo, hi));
+    half4 b = content.eval(clamp(src - dir * bend * 3.0, lo, hi));
+    half3 col = half3(r.r, g.g, b.b) + half3(pow(1.0 - rim, 3.0) * 0.22);
+    return half4(col, g.a);
 }
 """
 
@@ -148,14 +160,14 @@ private fun buildEffect(w: Float, h: Float, radius: Float, blurPx: Float): andro
         shader.setFloatUniform("radius", radius)
         e = RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"), e)
     }
-    val cm = AndroidColorMatrix().apply { setSaturation(1.5f) }
+    val cm = AndroidColorMatrix().apply { setSaturation(1.8f) }
     e = RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(cm)), e)
     return e.asComposeRenderEffect()
 }
 
 /** Draws liquid glass over [state]'s content, with the touch glow from [glow]. [corner] null means a fully rounded pill. */
 @Composable
-fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, corner: androidx.compose.ui.unit.Dp? = null): Modifier {
+fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, shape: Shape = CircleShape): Modifier {
     val glassLayer = rememberGraphicsLayer()
     val cache = remember { EffectCache() }
     var position by remember { mutableStateOf(Offset.Zero) }
@@ -168,14 +180,14 @@ fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, corner: andro
             val h = size.height.roundToInt()
             if (w <= 0 || h <= 0) return@drawBehind
             val maxRadius = min(size.width, size.height) / 2f
-            val radius = if (corner == null) maxRadius else min(corner.toPx(), maxRadius)
+            val radius = if (shape is CornerBasedShape) min(shape.topStart.toPx(size, this), maxRadius) else maxRadius
             val pill = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
             val source = state.layer
             var glassDrawn = false
             if (source != null) {
                 try {
                     if (cache.effect == null || cache.w != w || cache.h != h) {
-                        cache.effect = buildEffect(size.width, size.height, radius, 10.dp.toPx())
+                        cache.effect = buildEffect(size.width, size.height, radius, 5.dp.toPx())
                         cache.w = w
                         cache.h = h
                     }
@@ -191,8 +203,8 @@ fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, corner: andro
                     glassDrawn = false
                 }
             }
-            // Tint: a light veil so the glass reads against any chat, a stronger one if the real effect could not be drawn.
-            val veil = if (dark) Color.White.copy(alpha = if (glassDrawn) 0.10f else 0.14f) else Color.White.copy(alpha = if (glassDrawn) 0.30f else 0.55f)
+            // Tint: only a very light veil, so the colour behind the glass shows through.
+            val veil = if (dark) Color.White.copy(alpha = if (glassDrawn) 0.05f else 0.12f) else Color.White.copy(alpha = if (glassDrawn) 0.22f else 0.5f)
             drawPath(pill, veil)
             // Ambient glow under the finger.
             val lv = glow.level.value
@@ -202,53 +214,78 @@ fun Modifier.liquidGlass(state: GlassSourceState, glow: GlassGlow, corner: andro
                 clipPath(pill) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(tint.copy(alpha = 0.62f * lv), tint.copy(alpha = 0.20f * lv), Color.Transparent),
+                            colors = listOf(tint.copy(alpha = 0.70f * lv), tint.copy(alpha = 0.24f * lv), Color.Transparent),
                             center = centre,
-                            radius = 76.dp.toPx(),
+                            radius = 84.dp.toPx(),
                         ),
-                        radius = 76.dp.toPx(),
+                        radius = 84.dp.toPx(),
                         center = centre,
                     )
                 }
             }
-            // Rim: bright at the top-left, soft along the bottom, like light catching a glass edge.
+            // Specular band along the top inside edge, like light on the curve of the glass.
+            clipPath(pill) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.30f), Color.Transparent),
+                        startY = 0f,
+                        endY = min(size.height * 0.45f, 26.dp.toPx()),
+                    ),
+                )
+            }
+            // Rim: bright at the top-left and again at the bottom-right, faint in between (as in the reference).
             drawPath(
                 path = pill,
                 brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.70f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.30f)),
+                    colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.70f)),
                     start = Offset.Zero,
                     end = Offset(size.width, size.height),
                 ),
-                style = Stroke(width = 1.2.dp.toPx()),
+                style = Stroke(width = 1.6.dp.toPx()),
             )
         }
 }
 
 /**
  * Glass for any button, card or chip: touch glow + press-in + the glass itself, all in one. Without a [LocalGlassSource] (for
- * example in a preview) it does nothing. [corner] must match the shape of the element; null means fully rounded.
+ * example in a preview) it does nothing. [shape] must match the shape of the element.
  */
 @Composable
-fun Modifier.glassInteractive(corner: androidx.compose.ui.unit.Dp? = null, pressScale: Float = 0.035f): Modifier {
+fun Modifier.glassInteractive(shape: Shape = CircleShape, pressScale: Float = 0.035f): Modifier {
     val source = LocalGlassSource.current ?: return this
+    if (androidx.compose.ui.platform.LocalView.current.rootView !== source.window) return this
     val glow = remember { GlassGlow() }
-    return this.glassTouch(glow, pressScale).liquidGlass(source, glow, corner)
+    return this.glassTouch(glow, pressScale).liquidGlass(source, glow, shape)
 }
 
-/** The faint colour behind every screen that the glass blurs and bends. Stays dark so the black theme stays black. */
+/** True inside a glass element, so buttons inside it do not add a second layer of glass. */
+val LocalInsideGlass = staticCompositionLocalOf { false }
+
+/**
+ * The colour field the glass blurs and bends. It is recorded for the glass only and never drawn on screen, so black screens
+ * stay black and the colour shows only through glass elements. Blobs are spread across the screen so neighbouring glass
+ * elements show different parts of it.
+ */
 @Composable
 fun Modifier.ambientBackdrop(): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val bg = scheme.background
-    val a = scheme.primary
-    val b = scheme.tertiary
+    val colors = listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+    val base = lerp(scheme.background, scheme.primary, 0.10f)
+    val blobs = listOf(
+        Triple(0.88f, 0.06f, 0), Triple(0.15f, 0.12f, 1), Triple(0.55f, 0.22f, 2), Triple(0.90f, 0.40f, 1),
+        Triple(0.10f, 0.45f, 0), Triple(0.50f, 0.52f, 1), Triple(0.85f, 0.68f, 2), Triple(0.20f, 0.74f, 2),
+        Triple(0.60f, 0.86f, 0), Triple(0.05f, 0.96f, 1), Triple(0.95f, 0.95f, 1), Triple(0.35f, 0.33f, 0),
+    )
     return this.drawBehind {
-        drawRect(bg)
-        drawRect(
-            Brush.radialGradient(listOf(a.copy(alpha = 0.22f), Color.Transparent), center = Offset(size.width * 0.9f, size.height * 0.05f), radius = size.width * 0.9f),
-        )
-        drawRect(
-            Brush.radialGradient(listOf(b.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.05f, size.height * 0.95f), radius = size.width * 0.9f),
-        )
+        drawRect(base)
+        val r = size.width * 0.55f
+        blobs.forEach { (fx, fy, ci) ->
+            val centre = Offset(size.width * fx, size.height * fy)
+            drawCircle(
+                brush = Brush.radialGradient(listOf(colors[ci].copy(alpha = 0.95f), colors[ci].copy(alpha = 0.35f), Color.Transparent), center = centre, radius = r),
+                radius = r,
+                center = centre,
+            )
+        }
     }
 }

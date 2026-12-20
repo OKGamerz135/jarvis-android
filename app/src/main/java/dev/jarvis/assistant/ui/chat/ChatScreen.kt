@@ -58,13 +58,13 @@ import dev.jarvis.assistant.ui.glass.glassInteractive
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
+import dev.jarvis.assistant.ui.glass.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import dev.jarvis.assistant.ui.glass.OutlinedButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
+import dev.jarvis.assistant.ui.glass.FilledIconButton
+import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
@@ -72,7 +72,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.jarvis.assistant.ui.glass.TextButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.sp
@@ -391,12 +391,13 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
     Surface(
         shape = JarvisTokens.current.shapes.large,
         color = if (LocalGlassSource.current != null) colors.surfaceContainerHigh.copy(alpha = 0.40f) else colors.surfaceContainerHigh,
         border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer)
-            .glassInteractive(28.dp, pressScale = 0.008f),
+            .glassInteractive(JarvisTokens.current.shapes.large, pressScale = 0.008f),
     ) {
         Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
@@ -450,6 +451,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 }
             }
         }
+    }
     }
 }
 

@@ -3,9 +3,9 @@ package dev.jarvis.assistant.ui.settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import dev.jarvis.assistant.ui.glass.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.jarvis.assistant.ui.glass.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

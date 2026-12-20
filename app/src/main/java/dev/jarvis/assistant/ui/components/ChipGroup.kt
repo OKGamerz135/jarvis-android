@@ -8,7 +8,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.jarvis.assistant.ui.glass.glassInteractive
 import dev.jarvis.assistant.ui.theme.JarvisTokens
 
@@ -35,7 +34,7 @@ fun <T> ChipGroup(
                 onClick = { onSelect(option) },
                 enabled = enabled,
                 label = { Text(label(option)) },
-                modifier = Modifier.glassInteractive(8.dp, pressScale = 0.02f),
+                modifier = Modifier.glassInteractive(JarvisTokens.current.shapes.small, pressScale = 0.02f),
                 shape = JarvisTokens.current.shapes.small,
             )
         }

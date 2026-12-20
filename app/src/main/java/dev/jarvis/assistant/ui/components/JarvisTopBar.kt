@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -95,11 +95,13 @@ internal fun ActionPill(actions: @Composable RowScope.() -> Unit) {
         }
     } else {
         // T-13 spike: real glass over the chat, with a glow where the pill is touched.
-        Row(
-            Modifier.glassInteractive().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = actions,
-        )
+        androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
+            Row(
+                Modifier.glassInteractive().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
     }
 }
 
