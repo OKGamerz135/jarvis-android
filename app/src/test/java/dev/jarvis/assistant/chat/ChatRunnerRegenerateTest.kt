@@ -79,4 +79,37 @@ class ChatRunnerRegenerateTest {
         assertEquals(SendResult.EMPTY, runner.regenerateLast())
         assertEquals(0, calls.get())
     }
+
+    @Test
+    fun editReplacesTheNewestMessageAndItsAnswerAndKeepsOlderOnes() = runBlocking {
+        sendAndWait("one", 2)
+        sendAndWait("two", 4)
+        withTimeout(5000) { while (runner.editLast("two, fixed") != SendResult.ACCEPTED) delay(5) }
+        val after = idleWith(4).conversation.messages
+        assertEquals(listOf("one", "answer 1", "two, fixed", "answer 3"), after.map { it.text })
+        val saved = storage.load(runner.state.value.conversation.id)!!
+        assertEquals("the file agrees with the screen", after.map { it.text }, saved.messages.map { it.text })
+        assertEquals("the request did not include the old message or its answer", listOf("one", "answer 1", "two, fixed"), requests.last().messages.map { it.text })
+    }
+
+    @Test
+    fun editAlsoWorksWhenTheNewestMessageHasNoAnswerYet() = runBlocking {
+        sendAndWait("one", 2)
+        // Remove the answer to leave a user message waiting for a reply.
+        val conv = runner.state.value.conversation
+        storage.save(conv.copy(messages = conv.messages.take(1)))
+        runner.open(conv.id)
+        withTimeout(5000) { runner.state.first { it.conversation.messages.size == 1 && !it.generating } }
+        withTimeout(5000) { while (runner.editLast("one again") != SendResult.ACCEPTED) delay(5) }
+        assertEquals(listOf("one again", "answer 2"), idleWith(2).conversation.messages.map { it.text })
+    }
+
+    @Test
+    fun editRefusesEmptyTextAndAnEmptyChat() = runBlocking {
+        withTimeout(5000) { runner.state.first { it.loaded } }
+        assertEquals(SendResult.EMPTY, runner.editLast("hello"))
+        sendAndWait("one", 2)
+        assertEquals(SendResult.EMPTY, runner.editLast("   "))
+        assertEquals(1, calls.get())
+    }
 }

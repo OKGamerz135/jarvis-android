@@ -203,6 +203,7 @@ fun ChatScreen(
                             val gap = ConversationLayout.gapDp(newestFirst.firstOrNull()?.let(::senderOf), Sender.Assistant)
                             item(key = "live") { LiveBubble(ui.note, gap) }
                         }
+                        val latestUserId = newestFirst.firstOrNull { it.role == ChatRole.USER }?.id
                         itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                             Bubble(
                                 m,
@@ -211,6 +212,8 @@ fun ChatScreen(
                                 reveal = reveal.takeIf { reveal.active && reveal.phase != RevealPhase.Hold && m.id == revealTarget?.id },
                                 // Stays until another message is sent: the newest message is the user's and has no answer yet.
                                 onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) ({ vm.retry() }) else null,
+                                // Edit: only on your newest message.
+                                onEdit = if (m.role == ChatRole.USER && m.id == latestUserId && !ui.generating) ({ t: String -> vm.editLast(t) }) else null,
                             )
                         }
                     }
@@ -533,7 +536,7 @@ private fun bubbleShape(mine: Boolean): Shape {
 }
 
 @Composable
-private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, reveal: ReplyReveal? = null) {
+private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, reveal: ReplyReveal? = null, onEdit: ((String) -> Unit)? = null) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
@@ -559,6 +562,7 @@ private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetry
                     modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
                     onRetry = onRetry,
                     onRetryUnsent = onRetryUnsent,
+                    onEdit = onEdit,
                 )
                 if (reveal != null) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
             }
@@ -651,12 +655,16 @@ private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifi
  * message's plain text exactly as stored. No permission is needed.
  */
 @Composable
-private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?) {
+private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, onEdit: ((String) -> Unit)? = null) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember(text) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    if (editing && onEdit != null) {
+        EditMessageDialog(text = text, onSend = { editing = false; onEdit(it) }, onDismiss = { editing = false })
+    }
     // Flat icons under the message: no glass bubble around Copy, Share or the three dots.
     androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -699,10 +707,36 @@ private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRe
                 if (onRetry != null) {
                     DropdownMenuItem(text = { Text("Retry") }, onClick = { menuOpen = false; onRetry() })
                 }
+                if (onEdit != null) {
+                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menuOpen = false; editing = true })
+                }
             }
         }
     }
     }
+}
+
+/** Edit your newest message. Sending replaces that message and JARVIS's answer to it. Cancel, tapping outside and Back change nothing. */
+@Composable
+private fun EditMessageDialog(text: String, onSend: (String) -> Unit, onDismiss: () -> Unit) {
+    var draft by remember(text) { mutableStateOf(text) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit message") },
+        text = {
+            Column {
+                TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 8)
+                Text(
+                    "Sending replaces this message and JARVIS's reply to it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSend(draft) }, enabled = draft.isNotBlank()) { Text("Send") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** Two overlapping sheets (the usual "copy" icon), drawn here because the extended icon set is not a dependency. */

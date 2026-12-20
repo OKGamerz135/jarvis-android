@@ -76,6 +76,18 @@ class ChatEngine(
     }
 
     /**
+     * Removes the newest user message and the answer after it (if there is one), saves the shorter chat and returns it. Used by
+     * Edit. Only the newest exchange can go; if the chat holds no user message it is returned unchanged.
+     */
+    fun dropLastExchange(conv: Conversation): Conversation {
+        val lastUser = conv.messages.indexOfLast { it.role == ChatRole.USER }
+        if (lastUser < 0) return conv
+        val updated = conv.copy(messages = conv.messages.take(lastUser))
+        storage.save(updated)
+        return updated
+    }
+
+    /**
      * Asks the provider to answer the conversation as it stands. Saves the reply, or a partial reply marked
      * interrupted. Cancellation (the Stop button) saves the partial reply and then propagates.
      */
