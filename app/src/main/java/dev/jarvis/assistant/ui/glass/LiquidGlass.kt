@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -32,7 +33,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
@@ -97,13 +100,16 @@ fun Modifier.glassTouch(glow: GlassGlow, pressScale: Float = 0.035f): Modifier {
  * the top-left and bottom-right. Touching it adds a white glow under the finger. [shape] must match the element's shape.
  */
 @Composable
-fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier {
+fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape, visualHeight: Dp = Dp.Unspecified): Modifier {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return this.drawBehind {
         if (size.width <= 0f || size.height <= 0f) return@drawBehind
-        val maxRadius = min(size.width, size.height) / 2f
-        val radius = if (shape is CornerBasedShape) min(shape.topStart.toPx(size, this), maxRadius) else maxRadius
-        val body = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radius))) }
+        // Some Material parts (chips) are taller than they look because of the 48 dp touch area; the glass follows the visible part.
+        val bodyHeight = if (visualHeight.isSpecified) min(visualHeight.toPx(), size.height) else size.height
+        val top = (size.height - bodyHeight) / 2f
+        val maxRadius = min(size.width, bodyHeight) / 2f
+        val radius = if (shape is CornerBasedShape) min(shape.topStart.toPx(Size(size.width, bodyHeight), this), maxRadius) else maxRadius
+        val body = Path().apply { addRoundRect(RoundRect(0f, top, size.width, top + bodyHeight, CornerRadius(radius))) }
         val ink = if (dark) Color.White else Color.Black
         // Smooth dark-grey body with no outline and no highlight lines: flat and quiet.
         drawPath(
@@ -137,11 +143,11 @@ fun Modifier.liquidGlass(glow: GlassGlow, shape: Shape = CircleShape): Modifier 
  * example in a preview) it does nothing. [shape] must match the shape of the element.
  */
 @Composable
-fun Modifier.glassInteractive(shape: Shape = CircleShape, pressScale: Float = 0.035f): Modifier {
+fun Modifier.glassInteractive(shape: Shape = CircleShape, pressScale: Float = 0.035f, visualHeight: Dp = Dp.Unspecified): Modifier {
     val source = LocalGlassSource.current ?: return this
     if (androidx.compose.ui.platform.LocalView.current.rootView !== source.window) return this
     val glow = remember { GlassGlow() }
-    return this.glassTouch(glow, pressScale).liquidGlass(glow, shape)
+    return this.glassTouch(glow, pressScale).liquidGlass(glow, shape, visualHeight)
 }
 
 /** True inside a glass element, so buttons inside it do not add a second layer of glass. */

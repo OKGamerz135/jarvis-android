@@ -402,7 +402,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer)
             .glassInteractive(JarvisTokens.current.shapes.large, pressScale = 0.008f),
     ) {
-        Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
             var plusOpen by remember { mutableStateOf(false) }
             Box(Modifier.align(Alignment.Bottom)) {
@@ -437,7 +437,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
             FilledIconButton(
                 onClick = if (isStop) onStop else onSend,
                 enabled = action.enabled,
-                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp).size(48.dp).semantics {
+                modifier = Modifier.padding(bottom = 2.dp, start = 4.dp).size(48.dp).semantics {
                     contentDescription = if (isStop) "Stop generating" else "Send message"
                 },
                 colors = IconButtonDefaults.filledIconButtonColors(
