@@ -181,7 +181,7 @@ object Profanity {
         return "[App note, not part of my message; never quote or mention it: keep the humour, roast and profanity setting, level $l " +
             "(${levels[l].label}): $what. That frequency is a guideline, not a quota. Facts and answers stay fully correct whatever the level. Plain, short or serious messages get little or none. Roast only what I actually said or did, invent nothing, skip the roast when there is " +
             "nothing to roast, keep the reply as short as my message deserves, and be warm instead if I am hurting." +
-            (if (languageClause) " Use the language and script I wrote in (Hindi, Marathi, Romanized or mixed), not English by default." else "") + "]"
+            (if (languageClause) " Reply in English unless my own message is clearly in another language." else "") + "]"
     }
 
     fun of(level: Int): ProfanityLevel = levels[level.coerceIn(0, MAX)]

@@ -14,7 +14,7 @@ class PromptBuilderTest {
         val p = PromptBuilder.build(JarvisSettings())
         assertTrue(p.startsWith("You are JARVIS"))
         assertTrue(p.contains("Address the user as \"sir\"."))
-        assertTrue(p.contains("Reply in the language the user writes in."))
+        assertTrue(p.contains("Reply in English by default. Never switch language on your own."))
         assertTrue(p.contains("say so plainly instead of guessing"))
         assertFalse(p.contains("The user's own instructions"))
     }
@@ -45,9 +45,9 @@ class PromptBuilderTest {
 
     @Test
     fun languageIsUsedWhenSet() {
-        val p = PromptBuilder.build(JarvisSettings(language = "Hindi"))
-        assertTrue(p.contains("Reply in Hindi"))
-        assertFalse(p.contains("language the user writes in"))
+        val p = PromptBuilder.build(JarvisSettings(language = "French"))
+        assertTrue(p.contains("Reply in French"))
+        assertFalse(p.contains("Reply in English by default. Never switch"))
     }
 
     @Test

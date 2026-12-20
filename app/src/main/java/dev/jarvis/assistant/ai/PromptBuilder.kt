@@ -24,9 +24,10 @@ object PromptBuilder {
         appendLine(s.tone.prompt)
         appendLine(s.length.prompt)
 
-        val language = oneLine(s.language)
+        // Hindi and Marathi are not supported; an old stored value naming them is ignored so it cannot pull replies into them.
+        val language = oneLine(s.language).takeUnless { it.contains("hindi", true) || it.contains("marathi", true) || it.contains("हिं") || it.contains("मराठी") }.orEmpty()
         if (language.isEmpty()) {
-            appendLine("Reply in the language the user writes in.")
+            appendLine("Reply in English by default. Never switch language on your own.")
         } else {
             appendLine("Reply in $language by default. If the user's own message is clearly in another language or script, or they ask for another language, follow that instead.")
         }
