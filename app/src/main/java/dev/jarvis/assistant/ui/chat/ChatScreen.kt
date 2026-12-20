@@ -68,6 +68,9 @@ import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
@@ -370,20 +373,12 @@ fun ChatScreen(
 }
 
 /**
- * The hint on one line, so the box keeps the same height for every sentence. A long sentence shrinks a step at a time
- * (16 sp down to 12 sp) until it fits; only if it still does not fit is it cut with an ellipsis.
+ * The hint wraps onto a second or third line instead of being cut, so a long sentence makes the box a little taller and the
+ * whole sentence stays readable. It keeps one size; only after three lines is it cut with an ellipsis.
  */
 @Composable
 private fun HintText(text: String) {
-    var size by remember(text) { mutableFloatStateOf(16f) }
-    Text(
-        text,
-        fontSize = size.sp,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (it.didOverflowWidth && size > 12f) size -= 1f },
-    )
+    Text(text, fontSize = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
 }
 
 /**
@@ -407,7 +402,8 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
         Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
             var plusOpen by remember { mutableStateOf(false) }
-            Box(Modifier.align(Alignment.Bottom)) {
+            // The plus and the round button sit on the bottom row with the same 4 dp, so they stay level with the first line when the box grows.
+            Box(Modifier.align(Alignment.Bottom).padding(bottom = 2.dp)) {
                 IconButton(onClick = { plusOpen = true }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Add, contentDescription = "Add to message", tint = colors.onSurfaceVariant)
                 }
@@ -436,27 +432,66 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 ),
             )
             val isStop = action.button == ComposerButton.Stop
-            FilledIconButton(
-                onClick = if (isStop) onStop else onSend,
-                enabled = action.enabled,
-                modifier = Modifier.padding(bottom = 2.dp, start = 4.dp).size(48.dp).semantics {
-                    contentDescription = if (isStop) "Stop generating" else "Send message"
-                },
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = if (isStop) colors.errorContainer else colors.primary,
-                    contentColor = if (isStop) colors.onErrorContainer else colors.onPrimary,
-                    disabledContainerColor = if (isStop) colors.errorContainer else colors.surfaceContainerHighest,
-                    disabledContentColor = if (isStop) colors.onErrorContainer else colors.onSurfaceVariant,
-                ),
-            ) {
-                if (isStop) {
-                    Box(Modifier.size(14.dp).background(LocalContentColor.current, JarvisTokens.current.shapes.small))
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+            // T-08: with nothing typed and nothing generating, the round button shows a waveform. It is a placeholder for voice: it does
+            // nothing but list "Voice (coming later)", asks for no permission and records nothing. Typing brings the Send arrow back.
+            val showVoice = !isStop && input.isBlank()
+            if (showVoice) {
+                var voiceOpen by remember { mutableStateOf(false) }
+                Box(Modifier.align(Alignment.Bottom).padding(bottom = 2.dp, start = 4.dp)) {
+                    // A plain round surface, not the Send/Stop button: that one stays the only FilledIconButton here.
+                    Box(
+                        Modifier.size(48.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(colors.surfaceContainerHighest)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Voice, coming later") { voiceOpen = true }
+                            .semantics { contentDescription = "Voice (coming later)" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { WaveformIcon() }
+                    }
+                    DropdownMenu(expanded = voiceOpen, onDismissRequest = { voiceOpen = false }) {
+                        DropdownMenuItem(text = { Text("Voice (coming later)") }, enabled = false, onClick = { })
+                    }
+                }
+            } else {
+                FilledIconButton(
+                    onClick = if (isStop) onStop else onSend,
+                    enabled = action.enabled,
+                    modifier = Modifier.padding(bottom = 2.dp, start = 4.dp).size(48.dp).semantics {
+                        contentDescription = if (isStop) "Stop generating" else "Send message"
+                    },
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = if (isStop) colors.errorContainer else colors.primary,
+                        contentColor = if (isStop) colors.onErrorContainer else colors.onPrimary,
+                        disabledContainerColor = if (isStop) colors.errorContainer else colors.surfaceContainerHighest,
+                        disabledContentColor = if (isStop) colors.onErrorContainer else colors.onSurfaceVariant,
+                    ),
+                ) {
+                    if (isStop) {
+                        Box(Modifier.size(14.dp).background(LocalContentColor.current, JarvisTokens.current.shapes.small))
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                    }
                 }
             }
         }
     }
+    }
+}
+
+/** Five rounded bars, drawn by hand so no icon library is needed. Decoration only. */
+@Composable
+private fun WaveformIcon() {
+    val color = LocalContentColor.current
+    androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+        val heights = floatArrayOf(0.30f, 0.60f, 0.90f, 0.55f, 0.25f)
+        val gap = size.width / 5f
+        val stroke = 3.dp.toPx()
+        heights.forEachIndexed { i, h ->
+            val x = gap * (i + 0.5f)
+            val half = size.height * h / 2f
+            drawLine(color, androidx.compose.ui.geometry.Offset(x, size.height / 2f - half), androidx.compose.ui.geometry.Offset(x, size.height / 2f + half), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
     }
 }
 
