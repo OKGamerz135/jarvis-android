@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,11 +29,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.jarvis.assistant.ui.glass.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.glassInteractive
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -83,12 +87,16 @@ internal fun DraftBubble(
         enter = fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.6f),
         exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.6f),
     ) {
+        val glass = LocalGlassSource.current != null
+        val bubbleShape = RoundedCornerShape(24.dp)
+        // Liquid glass like the other floating buttons: a flat dark-grey body, no blue fill and no shadow.
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            tonalElevation = 3.dp,
-            shadowElevation = 6.dp,
+            shape = bubbleShape,
+            color = if (glass) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (glass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+            tonalElevation = if (glass) 0.dp else 3.dp,
+            shadowElevation = if (glass) 0.dp else 6.dp,
+            modifier = if (glass) Modifier.background(MaterialTheme.colorScheme.background, bubbleShape).glassInteractive(bubbleShape, pressScale = 0.012f) else Modifier,
         ) {
             AnimatedContent(
                 targetState = expanded,
@@ -171,7 +179,7 @@ private fun DraftPanel(
     val now = remember(items) { System.currentTimeMillis() }
     Column(Modifier.widthIn(max = 340.dp).fillMaxWidth(0.92f).padding(bottom = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).semantics { contentDescription = DraftBubbleModel.panelDescription(count) },
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 8.dp).semantics { contentDescription = DraftBubbleModel.panelDescription(count) },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -195,9 +203,9 @@ private fun DraftPanel(
                     Text(
                         "Saved ${HistoryGrouping.whenLabel(item.savedAtMillis, now, zone, locale)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSecondaryContainer.copy(alpha = 0.7f),
+                        color = if (LocalGlassSource.current != null) colors.onSurfaceVariant else colors.onSecondaryContainer.copy(alpha = 0.7f),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (item.canBind) {
                             TextButton(onClick = { onPaste(item) }, enabled = DraftBubbleModel.canAct(busy, item.canBind), modifier = Modifier.heightIn(min = 48.dp)) { Text("Paste") }
                             TextButton(onClick = { onRestore(item) }, enabled = DraftBubbleModel.canRestore(busy, item.canBind, original), modifier = Modifier.heightIn(min = 48.dp)) { Text("Restore") }

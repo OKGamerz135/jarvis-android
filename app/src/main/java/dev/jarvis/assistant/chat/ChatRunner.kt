@@ -277,6 +277,25 @@ class ChatRunner(
         return SendResult.ACCEPTED
     }
 
+    /**
+     * Edit: replaces the newest user message, and the answer to it, with [text], then asks for a new answer. Only the newest
+     * user message can be edited; older messages and answers are left alone. BUSY while a reply is being generated.
+     */
+    fun editLast(text: String): SendResult {
+        val clean = text.trim()
+        if (clean.isEmpty()) return SendResult.EMPTY
+        if (_state.value.conversation.messages.none { it.role == ChatRole.USER }) return SendResult.EMPTY
+        synchronized(runLock) {
+            if (!gate.tryAcquire()) {
+                _state.update { it.copy(rejection = REJECTION) }
+                return SendResult.BUSY
+            }
+            begin()
+            launchGeneration(userText = clean, attempt = null, replaceExchange = true)
+        }
+        return SendResult.ACCEPTED
+    }
+
     private fun begin() {
         // Sending a message while the "switch back?" question is showing counts as "stay for now".
         _state.value.recoveryOffer?.let { recoveryDeclinedFor = it }
@@ -406,8 +425,8 @@ class ChatRunner(
 
     // ------------------------------------------------------------------ the generation loop
 
-    private fun launchGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false) {
-        val j = scope.launch { runGeneration(userText, attempt, replaceLast) }
+    private fun launchGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false, replaceExchange: Boolean = false) {
+        val j = scope.launch { runGeneration(userText, attempt, replaceLast, replaceExchange) }
         job = j
         // Runs however the job ends, even if it was cancelled before it started: the lock can never get stuck.
         j.invokeOnCompletion {
@@ -439,8 +458,13 @@ class ChatRunner(
         return saved
     }
 
-    private suspend fun runGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false) {
+    private suspend fun runGeneration(userText: String?, attempt: SendAttempt?, replaceLast: Boolean = false, replaceExchange: Boolean = false) {
         try {
+            if (replaceExchange) {
+                // Same rule as Retry: removal is saved and shown together, and cannot be cancelled half-way.
+                val trimmed = withContext(NonCancellable + io) { engine.dropLastExchange(_state.value.conversation) }
+                _state.update { it.copy(conversation = trimmed) }
+            }
             if (replaceLast) {
                 // Not cancellable half-way: the removal is saved and shown together, so the file and the screen agree.
                 val trimmed = withContext(NonCancellable + io) { engine.dropLastAnswer(_state.value.conversation) }

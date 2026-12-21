@@ -28,11 +28,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.jarvis.assistant.ui.glass.TextButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -74,6 +74,8 @@ import kotlinx.coroutines.launch
 import dev.jarvis.assistant.chat.ChatViewModel
 import dev.jarvis.assistant.diag.DiagnosticsLog
 import dev.jarvis.assistant.ui.components.ActionPill
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.rememberGlassSource
 import dev.jarvis.assistant.ui.components.JarvisTopBar
 import dev.jarvis.assistant.ui.components.compactActions
 import dev.jarvis.assistant.ui.chat.ChatScreen
@@ -271,6 +273,10 @@ private fun JarvisApp() {
         },
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding)
+        // T-13: dark glass on every button, card and chip (flag only; no backdrop).
+        val glassSource = rememberGlassSource()
+        Box(Modifier.fillMaxSize()) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassSource provides glassSource) {
         when (screen) {
             Screen.Home -> Box(modifier) {
                 // No top bar on Home: the chat starts below a clear strip and the three buttons float in the top right corner.
@@ -349,6 +355,8 @@ private fun JarvisApp() {
             Screen.Appearance -> AppearanceStudioScreen(modifier)
             Screen.FutureUpdates -> FutureUpdatesScreen(modifier)
             Screen.Help -> HelpScreen(providers = registry.all(), onReplayTour = { tourStep = 0 }, modifier = modifier)
+        }
+        }
         }
     }
     if (tourStep >= 0) {

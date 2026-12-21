@@ -132,6 +132,8 @@ class ChatViewModel(app: Application, savedStateHandle: SavedStateHandle) : Andr
 
     /** Replaces the newest assistant answer with a fresh one. Only the newest is ever replaced. */
     fun regenerateLast() { runner.regenerateLast() }
+    /** Edit the newest user message: it and its answer are replaced by [text] and a new answer is requested. */
+    fun editLast(text: String) { runner.editLast(text) }
     fun acceptRecovery() = runner.acceptRecovery()
     fun declineRecovery() = runner.declineRecovery()
     fun checkRecovery() = runner.checkRecovery()

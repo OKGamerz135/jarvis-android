@@ -53,16 +53,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.jarvis.assistant.chat.SendResult
 import androidx.compose.foundation.lazy.LazyColumn
+import dev.jarvis.assistant.ui.glass.LocalGlassSource
+import dev.jarvis.assistant.ui.glass.glassInteractive
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
+import dev.jarvis.assistant.ui.glass.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import dev.jarvis.assistant.ui.glass.OutlinedButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButton
+import dev.jarvis.assistant.ui.glass.FilledIconButton
+import dev.jarvis.assistant.ui.glass.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
@@ -73,7 +75,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.jarvis.assistant.ui.glass.TextButton
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.unit.sp
@@ -206,6 +208,7 @@ fun ChatScreen(
                             val gap = ConversationLayout.gapDp(newestFirst.firstOrNull()?.let(::senderOf), Sender.Assistant)
                             item(key = "live") { LiveBubble(ui.note, gap) }
                         }
+                        val latestUserId = newestFirst.firstOrNull { it.role == ChatRole.USER }?.id
                         itemsIndexed(newestFirst, key = { _, m -> m.id }) { i, m ->
                             Bubble(
                                 m,
@@ -214,6 +217,8 @@ fun ChatScreen(
                                 reveal = reveal.takeIf { reveal.active && reveal.phase != RevealPhase.Hold && m.id == revealTarget?.id },
                                 // Stays until another message is sent: the newest message is the user's and has no answer yet.
                                 onRetryUnsent = if (i == 0 && m.role == ChatRole.USER && ui.conversation.awaitingReply && !ui.generating) ({ vm.retry() }) else null,
+                                // Edit: only on your newest message.
+                                onEdit = if (m.role == ChatRole.USER && m.id == latestUserId && !ui.generating) ({ t: String -> vm.editLast(t) }) else null,
                             )
                         }
                     }
@@ -386,13 +391,15 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
     Surface(
         shape = JarvisTokens.current.shapes.large,
-        color = colors.surfaceContainerHigh,
+        color = if (LocalGlassSource.current != null) colors.surfaceContainerHigh.copy(alpha = 0.40f) else colors.surfaceContainerHigh,
         border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outlineVariant),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tourAnchor(TourAnchor.Composer)
+            .glassInteractive(JarvisTokens.current.shapes.large, pressScale = 0.008f),
     ) {
-        Row(Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
             // Placeholder for now: the entries are listed so the button has a clear place, but they do nothing yet.
             var plusOpen by remember { mutableStateOf(false) }
             // The plus and the round button sit on the bottom row with the same 4 dp, so they stay level with the first line when the box grows.
@@ -466,6 +473,7 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 }
             }
         }
+    }
     }
 }
 
@@ -563,7 +571,7 @@ private fun bubbleShape(mine: Boolean): Shape {
 }
 
 @Composable
-private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, reveal: ReplyReveal? = null) {
+private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, reveal: ReplyReveal? = null, onEdit: ((String) -> Unit)? = null) {
     val mine = m.role == ChatRole.USER
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = gapDp.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
         // The bubble holds only the message. Copy, Share and the model name sit below it, outside its border.
@@ -589,6 +597,7 @@ private fun Bubble(m: StoredMessage, gapDp: Int, onRetry: (() -> Unit)?, onRetry
                     modelLine = if (mine) null else m.provider?.let { it + (m.model?.let { model -> " · $model" } ?: "") },
                     onRetry = onRetry,
                     onRetryUnsent = onRetryUnsent,
+                    onEdit = onEdit,
                 )
                 if (reveal != null) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
             }
@@ -681,12 +690,18 @@ private fun BubbleBody(mine: Boolean, text: String, interrupted: Boolean, modifi
  * message's plain text exactly as stored. No permission is needed.
  */
 @Composable
-private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?) {
+private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRetry: (() -> Unit)?, onRetryUnsent: (() -> Unit)?, onEdit: ((String) -> Unit)? = null) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var copied by remember(text) { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    if (editing && onEdit != null) {
+        EditMessageDialog(text = text, onSend = { editing = false; onEdit(it) }, onDismiss = { editing = false })
+    }
+    // Flat icons under the message: no glass bubble around Copy, Share or the three dots.
+    androidx.compose.runtime.CompositionLocalProvider(dev.jarvis.assistant.ui.glass.LocalInsideGlass provides true) {
     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (text.isNotBlank()) {
             IconButton(onClick = { clipboard.setText(AnnotatedString(text)); copied = true }, modifier = Modifier.size(48.dp)) {
@@ -727,9 +742,36 @@ private fun MessageMeta(text: String, timeMillis: Long, modelLine: String?, onRe
                 if (onRetry != null) {
                     DropdownMenuItem(text = { Text("Retry") }, onClick = { menuOpen = false; onRetry() })
                 }
+                if (onEdit != null) {
+                    DropdownMenuItem(text = { Text("Edit") }, onClick = { menuOpen = false; editing = true })
+                }
             }
         }
     }
+    }
+}
+
+/** Edit your newest message. Sending replaces that message and JARVIS's answer to it. Cancel, tapping outside and Back change nothing. */
+@Composable
+private fun EditMessageDialog(text: String, onSend: (String) -> Unit, onDismiss: () -> Unit) {
+    var draft by remember(text) { mutableStateOf(text) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit message") },
+        text = {
+            Column {
+                TextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 8)
+                Text(
+                    "Sending replaces this message and JARVIS's reply to it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSend(draft) }, enabled = draft.isNotBlank()) { Text("Send") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** Two overlapping sheets (the usual "copy" icon), drawn here because the extended icon set is not a dependency. */
