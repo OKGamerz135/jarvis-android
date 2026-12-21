@@ -103,8 +103,9 @@ class ComposerWiringTest {
 
     @Test fun theWaveformIsAnInertPlaceholderAndNeedsNoPermission() {
         val chat = File(listOf("src/main/java", "app/src/main/java").first { File(it).isDirectory }, "dev/jarvis/assistant/ui/chat/ChatScreen.kt").readText()
-        assertTrue(chat.contains("val showVoice = !isStop && input.isBlank()"))
-        val voice = chat.substring(chat.indexOf("if (showVoice) {"), chat.indexOf("} else {", chat.indexOf("if (showVoice) {")))
+        val voice = chat.substring(chat.indexOf("var voiceOpen"), chat.indexOf("FilledIconButton("))
+        assertTrue("the waveform sits next to Send, it does not replace it", !chat.contains("showVoice"))
+        for (entry in listOf("Camera", "Photos", "Documents", "Other tools")) assertTrue(entry, chat.contains("Text(\"$entry (coming later)\")"))
         assertTrue(voice.contains("Voice (coming later)") && voice.contains("enabled = false"))
         assertTrue("it never sends, records or asks for anything", !voice.contains("onSend") && !voice.contains("vm.") && !voice.contains("RECORD_AUDIO") && !voice.contains("SpeechRecognizer"))
         val manifest = File(listOf("src/main/AndroidManifest.xml", "app/src/main/AndroidManifest.xml").first { File(it).isFile }).readText()
