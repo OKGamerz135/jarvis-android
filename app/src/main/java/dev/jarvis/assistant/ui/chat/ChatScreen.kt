@@ -401,8 +401,10 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                     Icon(Icons.Filled.Add, contentDescription = "Add to message", tint = colors.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = plusOpen, onDismissRequest = { plusOpen = false }) {
-                    DropdownMenuItem(text = { Text("Photo from gallery (coming later)") }, enabled = false, onClick = { })
-                    DropdownMenuItem(text = { Text("Take a photo (coming later)") }, enabled = false, onClick = { })
+                    DropdownMenuItem(text = { Text("Camera (coming later)") }, enabled = false, onClick = { })
+                    DropdownMenuItem(text = { Text("Photos (coming later)") }, enabled = false, onClick = { })
+                    DropdownMenuItem(text = { Text("Documents (coming later)") }, enabled = false, onClick = { })
+                    DropdownMenuItem(text = { Text("Other tools (coming later)") }, enabled = false, onClick = { })
                 }
             }
             TextField(
@@ -425,46 +427,42 @@ private fun ChatComposer(input: String, onInput: (String) -> Unit, action: Compo
                 ),
             )
             val isStop = action.button == ComposerButton.Stop
-            // T-08: with nothing typed and nothing generating, the round button shows a waveform. It is a placeholder for voice: it does
-            // nothing but list "Voice (coming later)", asks for no permission and records nothing. Typing brings the Send arrow back.
-            val showVoice = !isStop && input.isBlank()
-            if (showVoice) {
-                var voiceOpen by remember { mutableStateOf(false) }
-                Box(Modifier.align(Alignment.Bottom).padding(bottom = 4.dp, start = 4.dp)) {
-                    // A plain round surface, not the Send/Stop button: that one stays the only FilledIconButton here.
-                    Box(
-                        Modifier.size(48.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(colors.surfaceContainerHighest)
-                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Voice, coming later") { voiceOpen = true }
-                            .semantics { contentDescription = "Voice (coming later)" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { WaveformIcon() }
-                    }
-                    DropdownMenu(expanded = voiceOpen, onDismissRequest = { voiceOpen = false }) {
-                        DropdownMenuItem(text = { Text("Voice (coming later)") }, enabled = false, onClick = { })
-                    }
-                }
-            } else {
-                FilledIconButton(
-                    onClick = if (isStop) onStop else onSend,
-                    enabled = action.enabled,
-                    modifier = Modifier.padding(bottom = 4.dp, start = 4.dp).size(48.dp).semantics {
-                        contentDescription = if (isStop) "Stop generating" else "Send message"
-                    },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isStop) colors.errorContainer else colors.primary,
-                        contentColor = if (isStop) colors.onErrorContainer else colors.onPrimary,
-                        disabledContainerColor = if (isStop) colors.errorContainer else colors.surfaceContainerHighest,
-                        disabledContentColor = if (isStop) colors.onErrorContainer else colors.onSurfaceVariant,
-                    ),
+            // T-08: a waveform button sits next to Send. It is a placeholder for voice: it does nothing but list "Voice (coming later)",
+            // asks for no permission and records nothing.
+            var voiceOpen by remember { mutableStateOf(false) }
+            Box(Modifier.align(Alignment.Bottom).padding(bottom = 4.dp, start = 4.dp)) {
+                // A plain round surface, not the Send/Stop button: that one stays the only FilledIconButton here.
+                Box(
+                    Modifier.size(48.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(colors.surfaceContainerHighest)
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Voice, coming later") { voiceOpen = true }
+                        .semantics { contentDescription = "Voice (coming later)" },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (isStop) {
-                        Box(Modifier.size(14.dp).background(LocalContentColor.current, JarvisTokens.current.shapes.small))
-                    } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                    }
+                    CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { WaveformIcon() }
+                }
+                DropdownMenu(expanded = voiceOpen, onDismissRequest = { voiceOpen = false }) {
+                    DropdownMenuItem(text = { Text("Voice (coming later)") }, enabled = false, onClick = { })
+                }
+            }
+            FilledIconButton(
+                onClick = if (isStop) onStop else onSend,
+                enabled = action.enabled,
+                modifier = Modifier.padding(bottom = 4.dp, start = 4.dp).size(48.dp).semantics {
+                    contentDescription = if (isStop) "Stop generating" else "Send message"
+                },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (isStop) colors.errorContainer else colors.primary,
+                    contentColor = if (isStop) colors.onErrorContainer else colors.onPrimary,
+                    disabledContainerColor = if (isStop) colors.errorContainer else colors.surfaceContainerHighest,
+                    disabledContentColor = if (isStop) colors.onErrorContainer else colors.onSurfaceVariant,
+                ),
+            ) {
+                if (isStop) {
+                    Box(Modifier.size(14.dp).background(LocalContentColor.current, JarvisTokens.current.shapes.small))
+                } else {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 }
             }
         }
