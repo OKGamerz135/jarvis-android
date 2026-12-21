@@ -13,7 +13,7 @@ import java.io.File
  * where the themes themselves are defined). It does not see colours that come from a variable, a resource or the theme, and it
  * says nothing about how anything looks; that needs the phone. Transparent and Unspecified are not colours and are allowed.
  *
- * Every fixed colour that exists today is listed below with the reason, and the count per file is exact. A new one fails the
+ * Every fixed colour that exists today (including the glass tint, added to the list when the glass look joined this branch on 21 Dec 2026) is listed below with the reason, and the count per file is exact. A new one fails the
  * test; so does removing one without updating the list, so the list cannot go stale. To add an exception, add the file and its
  * reason here on purpose.
  */
@@ -25,6 +25,7 @@ class ColorLiteralScanTest {
         "ui/orb/JarvisOrb.kt" to (4 to "the orb's own white highlights and dark core; its tint comes from the theme or the orb colour"),
         "ui/chat/DraftLaunchOverlay.kt" to (1 to "a black scrim behind the launch popup, black at 45% in every theme"),
         "ui/chat/ChatScreen.kt" to (1 to "the fill of the hand-drawn Copy icon; it is tinted by the button, so the value is never shown"),
+        "ui/glass/LiquidGlass.kt" to (3 to "the glass tint is white in dark mode and black in light mode, drawn as a faint translucent layer over whatever theme is behind it"),
         "ui/settings/ThemeEditor.kt" to (3 to "the colour wheel itself: neutral grey centre fade and the white and black handle ring"),
     )
 
@@ -71,7 +72,7 @@ class ColorLiteralScanTest {
 
     @Test fun everyExceptionHasAReasonAndTheListIsSmall() {
         assertTrue(allowed.values.all { it.second.length > 20 })
-        assertEquals("keep the list short; each entry is a decision", 4, allowed.size)
+        assertEquals("keep the list short; each entry is a decision", 5, allowed.size)
         assertTrue(allowed.keys.none { it.startsWith("ui/theme/") })
     }
 }
