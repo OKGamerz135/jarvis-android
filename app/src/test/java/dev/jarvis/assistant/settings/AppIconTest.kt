@@ -62,7 +62,7 @@ class AppIconTest {
     }
 
     @Test fun everyIconHasItsAdaptiveFileAndA512PixelPicture() {
-        for ((icon, name) in listOf(AppIcon.J to "j", AppIcon.Orbit to "orbit", AppIcon.Halo to "halo", AppIcon.Facet to "facet")) {
+        for ((icon, name) in listOf(AppIcon.J to "j", AppIcon.Orbit to "orbit", AppIcon.Halo to "halo", AppIcon.Facet to "facet", AppIcon.Streak to "streak", AppIcon.Loop to "loop", AppIcon.Node to "node")) {
             val xml = File(main, "res/mipmap-anydpi/" + (if (icon == AppIcon.J) "ic_launcher" else "ic_launcher_$name") + ".xml").readText()
             assertTrue(xml.contains("@drawable/icon_$name"))
             val png = File(main, "res/drawable-nodpi/icon_$name.png")

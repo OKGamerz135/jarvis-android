@@ -10,6 +10,9 @@ enum class AppIcon(val label: String, val aliasName: String, val defaultEnabled:
     Orbit("Orbit", "LauncherOrbit", false),
     Halo("Halo", "LauncherHalo", false),
     Facet("Facet", "LauncherFacet", false),
+    Streak("Streak", "LauncherStreak", false),
+    Loop("Loop", "LauncherLoop", false),
+    Node("Node", "LauncherNode", false),
 }
 
 /** What Android reports for one alias, without Android types so the JVM can test the choice. */

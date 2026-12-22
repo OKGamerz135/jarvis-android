@@ -11,7 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,12 +63,16 @@ private fun drawableOf(icon: AppIcon): Int = when (icon) {
     AppIcon.Orbit -> R.drawable.icon_orbit
     AppIcon.Halo -> R.drawable.icon_halo
     AppIcon.Facet -> R.drawable.icon_facet
+    AppIcon.Streak -> R.drawable.icon_streak
+    AppIcon.Loop -> R.drawable.icon_loop
+    AppIcon.Node -> R.drawable.icon_node
 }
 
 /**
- * Settings -> App icon. Four icons that ship with JARVIS; tapping one switches the launcher icon. Nothing is stored by
+ * Settings -> App icon. Seven icons that ship with JARVIS; tapping one switches the launcher icon. Nothing is stored by
  * JARVIS, and no permission is needed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppIconCard() {
     val context = LocalContext.current
@@ -91,7 +96,11 @@ fun AppIconCard() {
     JarvisCard(size = CardSize.Compact) {
         Text("App icon", style = MaterialTheme.typography.titleMedium)
         Text(AppIconModel.HINT, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             AppIcon.entries.forEach { icon ->
                 val isCurrent = icon == current
                 Column(
