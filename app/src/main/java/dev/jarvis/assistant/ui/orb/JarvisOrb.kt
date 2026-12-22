@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
+import dev.jarvis.assistant.settings.OrbLook
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -54,8 +55,10 @@ fun JarvisOrb(
     val tintAnim by animateColorAsState(color, tween(500), label = "orbColour")
     // On a light screen the glow has nothing dark to shine against and looks hazy, so the colour is made deeper and the glow weaker.
     val lightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val tint = if (lightScreen) lerp(tintAnim, Color.Black, 0.40f) else tintAnim
-    val glow = if (lightScreen) glowAnim * 0.45f else glowAnim
+    // The person's own Darkness and Glow levels (Appearance) replace those automatic amounts once they have moved a slider.
+    val look = LocalOrbLook.current
+    val tint = lerp(tintAnim, Color.Black, OrbLook.darkenAmount(look.darkness, lightScreen))
+    val glow = glowAnim * OrbLook.glowScale(look.glow, lightScreen)
     var phase by remember { mutableFloatStateOf(0f) }
     var breath by remember { mutableFloatStateOf(0f) }
     var clock by remember { mutableFloatStateOf(0f) }

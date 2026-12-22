@@ -55,6 +55,7 @@ import dev.jarvis.assistant.ui.tour.TourHost
 import dev.jarvis.assistant.ui.tour.tourAnchor
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.jarvis.assistant.ui.orb.LocalOrbColor
+import dev.jarvis.assistant.ui.orb.LocalOrbLook
 import dev.jarvis.assistant.ui.orb.LocalOrbVisible
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -140,10 +141,12 @@ class MainActivity : ComponentActivity() {
             val theme = remember(themeState) { activeThemeFor(themeState) }
             val orbColor by appearance.orbColor.collectAsStateWithLifecycle()
             val orbVisible by appearance.orbVisible.collectAsStateWithLifecycle()
+            val orbLook by appearance.orbLook.collectAsStateWithLifecycle()
             JarvisTheme(darkTheme = resolve(state, systemDark).dark, theme = theme) {
                 CompositionLocalProvider(
                     LocalOrbColor provides orbColor.color?.let { androidx.compose.ui.graphics.Color(it) },
                     LocalOrbVisible provides orbVisible.visible,
+                    LocalOrbLook provides orbLook.levels,
                 ) {
                     JarvisApp()
                 }

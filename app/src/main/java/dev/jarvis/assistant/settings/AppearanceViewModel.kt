@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,11 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Whether the orb is shown (T-17). Shown until the saved value says otherwise; read on its own like the colour. */
     val orbVisible: StateFlow<OrbVisibleState> = _orbVisible.asStateFlow()
+
+    private val _orbLook = MutableStateFlow(OrbLookState())
+
+    /** The orb darkness and glow levels (null = automatic). Read on its own, like the colour. */
+    val orbLook: StateFlow<OrbLookState> = _orbLook.asStateFlow()
 
     private val _themeState = MutableStateFlow(ThemeState())
 
@@ -67,6 +73,17 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 // The orb stays shown; nothing is written.
                 _orbVisible.value = OrbVisibleState(OrbVisibility.DEFAULT, loaded = false)
+            }
+        }
+        viewModelScope.launch {
+            try {
+                combine(repo.orbDarkness, repo.orbGlow) { d, g -> OrbLookLevels(d, g) }
+                    .collect { _orbLook.value = OrbLookState(it, loaded = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The automatic look stays in effect; nothing is written.
+                _orbLook.value = OrbLookState(OrbLookLevels(), loaded = false)
             }
         }
         viewModelScope.launch {
@@ -117,6 +134,18 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
     fun setOrbColor(argb: Int?) {
         if (!_orbColor.value.loaded) return
         launchWrite("could not save orb colour") { repo.setOrbColor(argb) }
+    }
+
+    /** Saves the orb darkness level, or clears it (null = automatic). Ignored until the saved values have been read. */
+    fun setOrbDarkness(level: Int?) {
+        if (!_orbLook.value.loaded) return
+        launchWrite("could not save orb darkness") { repo.setOrbDarkness(level) }
+    }
+
+    /** Saves the orb glow level, or clears it (null = automatic). Ignored until the saved values have been read. */
+    fun setOrbGlow(level: Int?) {
+        if (!_orbLook.value.loaded) return
+        launchWrite("could not save orb glow") { repo.setOrbGlow(level) }
     }
 
     /** Saves "show the orb" (T-17). Ignored until the saved value has really been read. */

@@ -46,9 +46,8 @@ class OrbTest {
     @Test fun onALightScreenTheOrbIsDeeperAndLessGlowy() {
         val f = src("ui/orb/JarvisOrb.kt")
         assertTrue(f.contains("val lightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f"))
-        assertTrue(f.contains("lerp(tintAnim, Color.Black, 0.40f)"))
-        assertTrue(f.contains("glowAnim * 0.45f"))
-        assertTrue("the dark look is unchanged", f.contains("else tintAnim") && f.contains("else glowAnim"))
+        assertTrue(f.contains("lerp(tintAnim, Color.Black, OrbLook.darkenAmount(look.darkness, lightScreen))"))
+        assertTrue(f.contains("glowAnim * OrbLook.glowScale(look.glow, lightScreen)"))
     }
 
     @Test fun theShaderIsGuardedAndTheCanvasVersionStaysAsFallback() {

@@ -59,6 +59,24 @@ class SettingsRepository(context: Context) {
         store.edit { it[ORB_VISIBLE] = visible }
     }
 
+    /** The orb darkness and glow levels (null = automatic). Reading never writes. */
+    val orbDarkness: Flow<Int?> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[ORB_DARKNESS]?.coerceIn(0, OrbLook.MAX_LEVEL) }
+
+    val orbGlow: Flow<Int?> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { it[ORB_GLOW]?.coerceIn(0, OrbLook.MAX_LEVEL) }
+
+    /** Separate single-key writes, like [setOrbColor]: no other setting is touched. Null removes the key (automatic). */
+    suspend fun setOrbDarkness(level: Int?) {
+        store.edit { if (level == null) it.remove(ORB_DARKNESS) else it[ORB_DARKNESS] = level.coerceIn(0, OrbLook.MAX_LEVEL) }
+    }
+
+    suspend fun setOrbGlow(level: Int?) {
+        store.edit { if (level == null) it.remove(ORB_GLOW) else it[ORB_GLOW] = level.coerceIn(0, OrbLook.MAX_LEVEL) }
+    }
+
     /** Whether the onboarding tour was finished or skipped. Reading never writes; a missing value means "not yet". */
     val onboardingDone: Flow<Boolean> = store.data
         .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
@@ -73,6 +91,8 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val ORB_COLOR = stringPreferencesKey(OrbColorCodec.KEY_NAME)
         val ORB_VISIBLE = booleanPreferencesKey(OrbVisibility.KEY_NAME)
+        val ORB_DARKNESS = intPreferencesKey(OrbLook.KEY_DARKNESS)
+        val ORB_GLOW = intPreferencesKey(OrbLook.KEY_GLOW)
         val APPEARANCE = stringPreferencesKey(AppearanceCodec.KEY_NAME)
         val PERSONALITY = stringPreferencesKey("personality")
         val TONE = stringPreferencesKey("tone")
