@@ -6,6 +6,9 @@ package dev.jarvis.assistant.settings
  * for shaping the picture; the Android parts live in ui/settings/CustomIconShortcut.kt.
  */
 object CustomIconModel {
+    /** Shown under the button, always: why this adds a second icon instead of changing JARVIS's own. */
+    const val RESTRICTION_NOTE = "Because of Android restrictions, an app can't change its own icon to a picture you choose. This adds a separate shortcut with your picture to the home screen instead."
+
     /** An adaptive icon layer is 108 dp; at 4x that is 432 px. The launcher shows the middle 72 dp (two thirds) of it. */
     const val LAYER_PX = 432
     const val VISIBLE_PX = 288

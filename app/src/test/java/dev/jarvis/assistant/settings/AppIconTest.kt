@@ -87,6 +87,13 @@ class AppIconTest {
 }
 
 class CustomIconTest {
+    @Test fun theRestrictionNoteIsAlwaysShownUnderTheCustomIconButton() {
+        assertTrue(CustomIconModel.RESTRICTION_NOTE.contains("Android restrictions"))
+        val card = java.io.File("src/main/java/dev/jarvis/assistant/ui/settings/AppIconCard.kt").readText()
+        val button = card.indexOf("Add custom icon to home screen")
+        assertTrue(button > 0 && card.indexOf("CustomIconModel.RESTRICTION_NOTE", button) > button)
+    }
+
     private val main = listOf(File("src/main"), File("app/src/main")).first { File(it, "AndroidManifest.xml").isFile }
     private fun src(rel: String) = File(main, "java/dev/jarvis/assistant/$rel").readText()
 

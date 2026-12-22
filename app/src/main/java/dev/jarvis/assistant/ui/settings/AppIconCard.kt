@@ -132,6 +132,7 @@ fun AppIconCard() {
             onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             modifier = Modifier.padding(top = 8.dp),
         ) { Text("Add custom icon to home screen") }
+        Text(CustomIconModel.RESTRICTION_NOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         customNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (failed) Text("Couldn't change the icon. Nothing was changed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
