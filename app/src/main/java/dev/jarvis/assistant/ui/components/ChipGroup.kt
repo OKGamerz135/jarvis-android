@@ -3,9 +3,13 @@ package dev.jarvis.assistant.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +45,10 @@ fun <T> ChipGroup(
                 onClick = { onSelect(option) },
                 enabled = enabled,
                 label = { Text(label(option)) },
+                // A tick as well as the brighter glass, so a picked chip is not told apart by brightness alone.
+                leadingIcon = if (option == selected) {
+                    { Icon(Icons.Filled.Done, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                } else null,
                 modifier = Modifier.glassInteractive(JarvisTokens.current.shapes.small, pressScale = 0.02f, visualHeight = 32.dp),
                 shape = JarvisTokens.current.shapes.small,
                 colors = FilterChipDefaults.filterChipColors(

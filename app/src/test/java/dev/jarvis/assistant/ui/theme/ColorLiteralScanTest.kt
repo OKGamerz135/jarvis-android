@@ -22,7 +22,7 @@ class ColorLiteralScanTest {
 
     /** file (relative to the app package) -> number of lines with a fixed colour, and why they are allowed. */
     private val allowed: Map<String, Pair<Int, String>> = mapOf(
-        "ui/orb/JarvisOrb.kt" to (4 to "the orb's own white highlights and dark core; its tint comes from the theme or the orb colour"),
+        "ui/orb/JarvisOrb.kt" to (5 to "the orb's own white highlights and dark core, and the black it is mixed with on a light screen to deepen it; its tint comes from the theme or the orb colour"),
         "ui/chat/DraftLaunchOverlay.kt" to (1 to "a black scrim behind the launch popup, black at 45% in every theme"),
         "ui/chat/ChatScreen.kt" to (1 to "the fill of the hand-drawn Copy icon; it is tinted by the button, so the value is never shown"),
         "ui/glass/LiquidGlass.kt" to (3 to "the glass tint is white in dark mode and black in light mode, drawn as a faint translucent layer over whatever theme is behind it"),

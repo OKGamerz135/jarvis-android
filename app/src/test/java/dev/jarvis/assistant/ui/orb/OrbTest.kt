@@ -43,6 +43,14 @@ class OrbTest {
         assertEquals("the ball drawn inside the compact box is half its width", OrbModel.DOT_DP * 2, OrbModel.COMPACT_DP)
     }
 
+    @Test fun onALightScreenTheOrbIsDeeperAndLessGlowy() {
+        val f = src("ui/orb/JarvisOrb.kt")
+        assertTrue(f.contains("val lightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f"))
+        assertTrue(f.contains("lerp(tintAnim, Color.Black, 0.40f)"))
+        assertTrue(f.contains("glowAnim * 0.45f"))
+        assertTrue("the dark look is unchanged", f.contains("else tintAnim") && f.contains("else glowAnim"))
+    }
+
     @Test fun theShaderIsGuardedAndTheCanvasVersionStaysAsFallback() {
         val f = src("ui/orb/JarvisOrb.kt")
         assertTrue(f.contains("if (Build.VERSION.SDK_INT >= 33) OrbShader.create() else null"))

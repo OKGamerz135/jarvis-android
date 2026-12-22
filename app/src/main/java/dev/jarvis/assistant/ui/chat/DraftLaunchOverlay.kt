@@ -91,7 +91,7 @@ internal fun DraftLaunchOverlay(count: Int, onOpenList: () -> Unit, onFinished: 
                 .fillMaxSize()
                 .graphicsLayer { alpha = enter.value * (1f - p) }
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Not now") {
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Not now", role = Role.Button) {
                     leave(PopupExit.Vanish)
                 },
         )

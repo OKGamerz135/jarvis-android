@@ -18,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -47,9 +49,13 @@ fun JarvisOrb(
 ) {
     val reduced = rememberReducedMotion()
     val spin by animateFloatAsState(OrbModel.speed(state), tween(600), label = "orbSpeed")
-    val glow by animateFloatAsState(OrbModel.glow(state), tween(500), label = "orbGlow")
+    val glowAnim by animateFloatAsState(OrbModel.glow(state), tween(500), label = "orbGlow")
     val pulse by animateFloatAsState(OrbModel.pulse(state), tween(500), label = "orbPulse")
-    val tint by animateColorAsState(color, tween(500), label = "orbColour")
+    val tintAnim by animateColorAsState(color, tween(500), label = "orbColour")
+    // On a light screen the glow has nothing dark to shine against and looks hazy, so the colour is made deeper and the glow weaker.
+    val lightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val tint = if (lightScreen) lerp(tintAnim, Color.Black, 0.40f) else tintAnim
+    val glow = if (lightScreen) glowAnim * 0.45f else glowAnim
     var phase by remember { mutableFloatStateOf(0f) }
     var breath by remember { mutableFloatStateOf(0f) }
     var clock by remember { mutableFloatStateOf(0f) }
